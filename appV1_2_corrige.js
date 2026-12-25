@@ -11,7 +11,7 @@
     article: $('articleInput'), quantity: $('quantityInput'), type: $('typeInput'),
     search: $('searchInput'), table: $('tableBody'), add: $('addBtn'),
     save: $('saveBtn'), reset: $('resetBtn'), export: $('exportBtn'),
-    exportCsv: $('exportCsvBtn'), import: $('importBtn'), importFile: $('importFile'),
+    exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
     inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote'), hint: $('entryHint')
@@ -347,11 +347,11 @@ async function reset() {
     downloadFile(JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2), 'application/json;charset=utf-8', 'json');
     showStatus('Export JSON terminé.');
   }
-  function downloadFile(content, type, extension) {
+  function downloadFile(content, type, extension, name = activeInventoryId) {
     const url = URL.createObjectURL(new Blob([content], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${activeInventoryId.replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`;
+    link.download = `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -374,6 +374,26 @@ async function reset() {
     // Le caractere BOM initial permet a Excel de lire correctement les accents.
     downloadFile('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', 'csv');
     showStatus('Export CSV terminé.');
+  }
+  // Tous les inventaires non vides de ce navigateur, tries par identifiant.
+  function allInventories() {
+    const prefix = `${KEYS.inventory}:`;
+    const ids = new Set([activeInventoryId]);
+    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).startsWith(prefix)) ids.add(localStorage.key(i).slice(prefix.length));
+    return [...ids].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(id => {
+      if (id === activeInventoryId) return { id, rows };
+      const saved = readJSON(prefix + id, []);
+      return { id, rows: cleanRows(Array.isArray(saved) ? saved : []) };
+    }).filter(inventory => inventory.rows.length);
+  }
+  function exportExcel() {
+    const inventories = allInventories();
+    if (!inventories.length) { showStatus('Aucune ligne à exporter.'); return; }
+    const header = ['Article', 'Quantité', 'Type'].map(title => tr(title));
+    const sheets = inventories.map(({ id, rows: list }) => ({ name: id, rows: [header, ...list.map(row => [row.article, row.quantity, tr(row.type)])] }));
+    const active = Math.max(0, inventories.findIndex(({ id }) => id === activeInventoryId));
+    downloadFile(InventoryExcel.build(sheets, active), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx', 'inventaires');
+    showStatus(tr('Export Excel terminé : {n} inventaire(s).').replace('{n}', sheets.length));
   }
   async function importJSON(file) {
     let data;
@@ -444,6 +464,7 @@ async function reset() {
       const panel = el.search.closest('.panel-tools');
       if (panel) panel.hidden = settings.quickSearch === false;
     }
+    if (el.exportExcel) el.exportExcel.hidden = settings.exportExcel === false;
     if (el.exportCsv) el.exportCsv.hidden = settings.exportCsv === false;
     const colors = {
       '--primary': settings.primaryColor,
@@ -497,6 +518,7 @@ async function reset() {
     el.save?.addEventListener('click', manualSave);
     el.reset?.addEventListener('click', reset);
     el.export?.addEventListener('click', exportJSON);
+    el.exportExcel?.addEventListener('click', exportExcel);
     el.exportCsv?.addEventListener('click', exportCSV);
     el.import?.addEventListener('click', () => el.importFile?.click());
     el.importFile?.addEventListener('change', async () => {

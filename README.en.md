@@ -11,7 +11,8 @@ It runs directly in the browser, with nothing to install.
 - Mark each item as **Stock** or **Defective**
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
-- Export the list as JSON (backup) or CSV (for Excel)
+- Export all inventories in the browser to a single Excel file, with one tab per inventory
+- Export the displayed list as JSON (backup) or CSV
 - Import a JSON backup
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
 - Close or archive the inventory (⚙ → Inventories → Status): the list can still be viewed and exported, but no longer changed
@@ -45,6 +46,7 @@ They are not sent to GitHub or to any server.
 | `settings_multilingue.html` | Settings page |
 | `settings_multilingue.js` | Settings page logic |
 | `settings.css` | Settings page styles |
+| `excel.js` | Creates the Excel file |
 | `i18n.js` | French / English translations |
 | `README.md` / `README.en.md` | Overview in French / English |
 | `tests/check.js` | Automatic check: `node tests/check.js` (requires Playwright) |
@@ -56,7 +58,7 @@ These options are displayed with a "Soon" badge and cannot be used yet:
 
 - Sending to SharePoint and Power Automate
 - Item catalog
-- Excel (.xlsx) and PDF export
+- PDF export
 - Managing several inventories, name and description
 - Spanish, German and Hebrew
 

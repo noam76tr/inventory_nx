@@ -41,12 +41,13 @@ no dependency. Data stays in the browser. Sending to SharePoint is **not built y
 | `appV1_2_corrige.js` | Entry logic, one IIFE |
 | `settings_multilingue.html` / `.js` | Settings: `apply`, `collect`, `validate`, `load` |
 | `i18n.js` | Translations; `window.InventoryI18n` (`t`, `setLanguage`, `getLanguage`), event `inventory:language` |
+| `excel.js` | `.xlsx` writer without dependency: `InventoryExcel.build(sheets, active)` |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
 | `tests/check.js` | Browser check (Playwright) |
 | `README.md` / `README.en.md` | User docs, FR and EN: same content, change both |
 
 `appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
-list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `importJSON` ·
+list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `allInventories` `exportExcel` `importJSON` ·
 start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `init`.
 
 ## localStorage keys
@@ -67,7 +68,8 @@ Never rename a key or change the row shape without a migration: users would lose
 ## Rules
 - Show user input with `textContent`, never `innerHTML`.
 - `type` is stored as `Stock` or `Défectueux`; only the display is translated.
-- JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = for Excel, not re-importable.
+- JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = current list only.
+  Excel = one file, one tab per inventory stored in the browser, rebuilt in full each time. Neither is re-importable.
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
 - `inventoryStatus` `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
@@ -76,4 +78,4 @@ Never rename a key or change the row shape without a migration: users would lose
 ## Not built yet
 Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
 adjust the counts in `tests/check.js`: SharePoint, several inventories, name/description, catalog,
-.xlsx and PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.
+PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.

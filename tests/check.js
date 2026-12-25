@@ -52,7 +52,7 @@ function same(name, actual, expected) {
   same('options sans effet', await s.goto(SETTINGS).then(() => s.evaluate(() => {
     const soon = [...document.querySelectorAll('.soon')].map(e => e.closest('label,button'));
     return [soon.length, soon.every(e => e.disabled || e.querySelector(':disabled')), document.querySelectorAll('[name]:disabled').length];
-  })), [14, true, 12]);
+  })), [13, true, 11]);
 
   // Inventaire ferme ou archive : lecture seule, export possible
   const l = await open(APP); await add(l, 'L1');
@@ -84,6 +84,16 @@ function same(name, actual, expected) {
   same('frappe normale non ajoutee', [await count(c), await c.inputValue('#articleInput')], [1, 'ABCDE']);
   await c.keyboard.press('Enter');
   same('frappe normale puis Entree', await count(c), 2);
+
+  // Excel : un onglet par inventaire (zip non compresse, donc lisible comme du texte)
+  const x = await open(APP);
+  for (const id of ['INV-10', 'INV-2/A', 'INV-10 vide']) {
+    await x.goto(SETTINGS); await x.fill('[name=inventoryId]', id); await x.click('#saveSettings'); await x.goto(APP);
+    if (!id.includes('vide')) { await add(x, '00123', 4); await add(x, '=1+1 <&"é'); }
+  }
+  const book = await download(x, '#exportExcelBtn', 'x.xlsx');
+  same('onglets', [...book.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), ['INV-2-A', 'INV-10']);
+  same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), book.includes('<v>4</v>')], [3, true, true]);
 
   // Saisie et langue
   const p = await open(APP);

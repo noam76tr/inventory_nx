@@ -11,7 +11,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter la liste en JSON (sauvegarde) ou en CSV (pour Excel)
+- Exporter tous les inventaires du navigateur dans un seul fichier Excel, avec un onglet par inventaire
+- Exporter la liste affichée en JSON (sauvegarde) ou en CSV
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
 - Fermer ou archiver l'inventaire (⚙ → Inventaires → Statut) : la liste reste visible et exportable, mais n'est plus modifiable
@@ -45,6 +46,7 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 | `settings_multilingue.html` | Page des paramètres |
 | `settings_multilingue.js` | Fonctionnement des paramètres |
 | `settings.css` | Apparence des paramètres |
+| `excel.js` | Création du fichier Excel |
 | `i18n.js` | Traductions français / anglais |
 | `README.md` / `README.en.md` | Présentation en français / en anglais |
 | `tests/check.js` | Vérification automatique : `node tests/check.js` (nécessite Playwright) |
@@ -56,7 +58,7 @@ Ces options sont affichées avec la mention « Bientôt » et ne sont pas encore
 
 - Envoi vers SharePoint et Power Automate
 - Catalogue d'articles
-- Export Excel (.xlsx) et PDF
+- Export PDF
 - Gestion de plusieurs inventaires, nom et description
 - Espagnol, allemand et hébreu
 
