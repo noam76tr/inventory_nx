@@ -69,11 +69,9 @@
         </section>
 
         <section class="settings-card" id="scanner" aria-labelledby="scannerTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">▥</span><div><h2 id="scannerTitle">Scan code-barres</h2><p>Un lecteur en mode clavier écrit déjà dans le champ Article, sans réglage ici.</p></div></div>
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">▥</span><div><h2 id="scannerTitle">Scan code-barres</h2><p>Pour un lecteur USB ou Bluetooth qui écrit comme un clavier.</p></div></div>
           <div class="option-list">
-            <label class="switch-row"><span><strong>Scanner USB <em class="soon">Bientôt</em></strong><small>Lecteur se comportant comme un clavier.</small></span><input type="checkbox" name="scannerUsb" disabled checked></label>
-            <label class="switch-row"><span><strong>Scanner Bluetooth <em class="soon">Bientôt</em></strong><small>Lecteur se comportant comme un clavier.</small></span><input type="checkbox" name="scannerBluetooth" disabled checked></label>
-            <label class="switch-row"><span><strong>Ajout automatique après scan <em class="soon">Bientôt</em></strong><small>Fonctionnalité prévue dans une prochaine version.</small></span><input type="checkbox" name="autoAddScan" disabled></label>
+            <label class="switch-row"><span><strong>Ajout automatique après scan</strong><small>Dès qu'un code est scanné dans le champ Article, il est ajouté avec la quantité et le type affichés.</small></span><input type="checkbox" name="autoAddScan"></label>
             <label class="switch-row"><span><strong>Focus automatique sur Article</strong><small>Revenir dans le champ après chaque ajout.</small></span><input type="checkbox" name="focusArticle" checked></label>
           </div>
           <label class="field short-field">Quantité par défaut<input name="defaultQuantity" type="number" min="1" max="999999" step="1" value="1"></label>

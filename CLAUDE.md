@@ -71,8 +71,9 @@ Never rename a key or change the row shape without a migration: users would lose
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
 - `inventoryStatus` `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
+- `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
 
 ## Not built yet
 Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
-adjust the counts in `tests/check.js`: SharePoint, several inventories, name/description, catalog, scanner options,
+adjust the counts in `tests/check.js`: SharePoint, several inventories, name/description, catalog,
 .xlsx and PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.

@@ -14,7 +14,7 @@
     exportCsv: $('exportCsvBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
-    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote')
+    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote'), hint: $('entryHint')
   };
   const required = ['article', 'quantity', 'type', 'table', 'add'];
   if (required.some(key => !el[key])) {
@@ -32,7 +32,7 @@
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
     defaultQuantity: '1', autoSave: true, quickSearch: true, allowEdit: true,
     confirmDelete: true, confirmReset: true, freeEntry: true,
-    theme: 'light', defaultLanguage: 'fr', focusArticle: true,
+    theme: 'light', defaultLanguage: 'fr', focusArticle: true, autoAddScan: false,
     primaryColor: '#2563eb', stockColor: '#ecfdf3',
     defectColor: '#fff1f2', selectedColor: '#dbeafe'
   };
@@ -401,6 +401,28 @@ async function reset() {
     render();
     showStatus(tr('Import terminé : {n} ligne(s).').replace('{n}', rows.length));
   }
+  function showHint() {
+    if (el.hint) el.hint.textContent = tr(settings.autoAddScan === true ? '▥ Scan activé' : '↵ Entrée pour ajouter');
+  }
+  // Un lecteur tape bien plus vite qu'une personne : au moins 4 caracteres, espaces de moins de 50 ms.
+  // Il peut finir par Entree, Tab ou rien : le code est ajoute une seule fois dans tous les cas.
+  function bindScanner() {
+    if (settings.autoAddScan !== true) return;
+    let count = 0, last = 0, timer = 0, addedAt = -Infinity;
+    el.article.addEventListener('input', event => {
+      clearTimeout(timer);
+      count = event.inputType === 'insertText' && event.timeStamp - last < 50 ? count + 1 : 1;
+      last = event.timeStamp;
+      if (count < 4 || count !== el.article.value.length || editId !== null) return;
+      timer = setTimeout(() => { addedAt = performance.now(); addOrUpdate(); }, 120);
+    });
+    el.article.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      clearTimeout(timer);
+      // Entree arrivee apres l'ajout automatique : ne pas signaler un champ vide.
+      if (!el.article.value && performance.now() - addedAt < 500) { event.preventDefault(); event.stopImmediatePropagation(); }
+    });
+  }
   function isLocked() { return ['closed', 'archived'].includes(settings.inventoryStatus); }
   function applyLock() {
     const locked = isLocked();
@@ -461,6 +483,7 @@ async function reset() {
       });
   }
   function bind() {
+    bindScanner(); // Avant l'ecouteur Entree ci-dessous.
     el.add.addEventListener('click', addOrUpdate);
     for (const input of [el.article, el.quantity, el.type]) {
       input.addEventListener('keydown', event => {
@@ -488,6 +511,7 @@ async function reset() {
     document.addEventListener('inventory:language', () => {
       if (el.status) el.status.textContent = tr(({open:'Ouvert',closed:'Fermé',archived:'Archivé'})[settings.inventoryStatus] || 'Ouvert');
       el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
+      showHint();
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
       render();
     });
@@ -495,7 +519,7 @@ async function reset() {
     window.addEventListener('pagehide', () => { if (settings.autoSave !== false) persist(); });
   }
   function init() {
-    applySettings(); applyLock(); loadInventory(); bind(); render();
+    applySettings(); applyLock(); showHint(); loadInventory(); bind(); render();
     showStatus('Application prête');
     el.article.focus();
   }

@@ -13,6 +13,7 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Sauvegarder la liste dans le navigateur
 - Exporter la liste en JSON (sauvegarde) ou en CSV (pour Excel)
 - Importer une sauvegarde JSON
+- Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
 - Fermer ou archiver l'inventaire (⚙ → Inventaires → Statut) : la liste reste visible et exportable, mais n'est plus modifiable
 - Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs
 
@@ -54,7 +55,7 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 Ces options sont affichées avec la mention « Bientôt » et ne sont pas encore utilisables :
 
 - Envoi vers SharePoint et Power Automate
-- Catalogue d'articles et réglages du scan de codes-barres
+- Catalogue d'articles
 - Export Excel (.xlsx) et PDF
 - Gestion de plusieurs inventaires, nom et description
 - Espagnol, allemand et hébreu

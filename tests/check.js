@@ -52,7 +52,7 @@ function same(name, actual, expected) {
   same('options sans effet', await s.goto(SETTINGS).then(() => s.evaluate(() => {
     const soon = [...document.querySelectorAll('.soon')].map(e => e.closest('label,button'));
     return [soon.length, soon.every(e => e.disabled || e.querySelector(':disabled')), document.querySelectorAll('[name]:disabled').length];
-  })), [17, true, 15]);
+  })), [14, true, 12]);
 
   // Inventaire ferme ou archive : lecture seule, export possible
   const l = await open(APP); await add(l, 'L1');
@@ -64,6 +64,26 @@ function same(name, actual, expected) {
       [label, locked, locked, locked, locked, locked, 1, locked ? 0 : 1]);
     same(`export ${status}`, (await download(l, '#exportCsvBtn', 'l.csv')).includes('L1;1;Stock'), true);
   }
+
+  // Lecteur de codes-barres simule : frappe rapide, fin par rien, Entree, Tab ou Entree tardive
+  const c = await open(APP);
+  const scan = async (code, end, delay = 0, gap = 5) => {
+    await c.focus('#articleInput'); await c.keyboard.type(code, { delay: gap });
+    if (delay) await c.waitForTimeout(delay);
+    if (end) await c.keyboard.press(end);
+    await c.waitForTimeout(300);
+  };
+  const quantities = () => c.locator('#tableBody tr td:nth-child(3)').allInnerTexts();
+  await scan('3760123456789');
+  same('scan desactive', [await count(c), await c.inputValue('#articleInput')], [0, '3760123456789']);
+  await c.goto(SETTINGS); await c.check('[name=autoAddScan]', { force: true }); await c.click('#saveSettings'); await c.goto(APP);
+  same('scan indique', await text(c, '#entryHint'), '▥ Scan activé');
+  await scan('3760123456789'); await scan('3760123456789', 'Enter'); await scan('3760123456789', 'Tab'); await scan('3760123456789', 'Enter', 200);
+  same('scan ajoute une fois', [await quantities(), await c.locator('.is-invalid').count()], [['4'], 0]);
+  await scan('ABCDE', '', 0, 90);
+  same('frappe normale non ajoutee', [await count(c), await c.inputValue('#articleInput')], [1, 'ABCDE']);
+  await c.keyboard.press('Enter');
+  same('frappe normale puis Entree', await count(c), 2);
 
   // Saisie et langue
   const p = await open(APP);
