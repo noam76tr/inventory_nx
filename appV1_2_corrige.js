@@ -11,6 +11,7 @@
     article: $('articleInput'), quantity: $('quantityInput'), type: $('typeInput'),
     search: $('searchInput'), table: $('tableBody'), add: $('addBtn'),
     save: $('saveBtn'), reset: $('resetBtn'), send: $('sendBtn'), export: $('exportBtn'),
+    exportCsv: $('exportCsvBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
     inventoryId: $('inventoryId')
@@ -342,14 +343,62 @@ async function reset() {
 }
   function exportJSON() {
     if (!rows.length) { showStatus('Aucune ligne à exporter.'); return; }
-    const blob = new Blob([JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    downloadFile(JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2), 'application/json;charset=utf-8', 'json');
+    showStatus('Export JSON terminé.');
+  }
+  function downloadFile(content, type, extension) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${activeInventoryId.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
+    link.download = `${activeInventoryId.replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showStatus('Export JSON terminé.');
+  }
+  function csvArticle(article) {
+    // Excel transforme certains numeros (00123, 3760123456789, 1E5, MAR12) et execute les formules.
+    // La forme ="..." les garde en texte ; les numeros sans risque restent tels quels.
+    const safe = /^[1-9]\d{0,10}$/.test(article) || /^(?![A-ZÀ-Ý]{3,9}[-. ]?\d{1,4}$)[A-ZÀ-Ý]/.test(article);
+    return safe ? article : `="${article.replaceAll('"', '""')}"`;
+  }
+  function exportCSV() {
+    if (!rows.length) { showStatus('Aucune ligne à exporter.'); return; }
+    // Excel attend ; dans les regions a virgule decimale (France), et , ailleurs.
+    const separator = (1.5).toLocaleString().includes(',') ? ';' : ',';
+    const cell = value => {
+      const text = String(value);
+      return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    };
+    const lines = [['Article', 'Quantité', 'Type'].map(title => tr(title)),
+      ...rows.map(row => [csvArticle(row.article), row.quantity, tr(row.type)])];
+    // Le caractere BOM initial permet a Excel de lire correctement les accents.
+    downloadFile('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', 'csv');
+    showStatus('Export CSV terminé.');
+  }
+  async function importJSON(file) {
+    let data;
+    try { data = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); } catch { data = null; }
+    const source = Array.isArray(data) ? data : data?.articles;
+    if (!Array.isArray(source)) { showStatus('Fichier non reconnu. Choisissez un export JSON de cette application.'); return; }
+    const imported = cleanRows(source);
+    if (!imported.length) { showStatus('Aucun article valide dans ce fichier. La liste n’a pas été modifiée.'); return; }
+
+    const ignored = source.length - imported.length;
+    const otherId = data.inventaireId && String(data.inventaireId) !== activeInventoryId ? String(data.inventaireId) : '';
+    const message = [
+      tr(rows.length ? 'Remplacer les {actuel} ligne(s) actuelles par les {nouveau} ligne(s) du fichier ?' : 'Importer les {nouveau} ligne(s) du fichier ?')
+        .replace('{actuel}', rows.length).replace('{nouveau}', imported.length),
+      otherId && tr('Ce fichier vient d’un autre inventaire : {id}.').replace('{id}', () => otherId),
+      ignored && tr('{n} ligne(s) non valides seront ignorées.').replace('{n}', ignored)
+    ].filter(Boolean).join(' ');
+    if (!await showConfirm(message, tr(rows.length ? 'Remplacer' : 'Importer'))) return;
+
+    // Enregistrer d'abord : en cas d'echec, la liste actuelle reste intacte.
+    if (!writeJSON(currentStorageKey(), imported)) return;
+    rows = imported;
+    clearForm();
+    if (el.search) el.search.value = '';
+    render();
+    showStatus(tr('Import terminé : {n} ligne(s).').replace('{n}', rows.length));
   }
   function sendInventory() {
     if (!rows.length) { showStatus('Ajoutez au moins un article avant l’envoi.'); return; }
@@ -370,6 +419,7 @@ async function reset() {
       const panel = el.search.closest('.panel-tools');
       if (panel) panel.hidden = settings.quickSearch === false;
     }
+    if (el.exportCsv) el.exportCsv.hidden = settings.exportCsv === false;
     const colors = {
       '--primary': settings.primaryColor,
       '--stock-bg': settings.stockColor,
@@ -394,12 +444,18 @@ async function reset() {
         if (Array.isArray(saved) && saved.length) writeJSON(currentStorageKey(), saved);
       } else saved = [];
     }
-    rows = Array.isArray(saved) ? saved.filter(item => item && typeof item.article === 'string' &&
+    rows = Array.isArray(saved) ? cleanRows(saved) : [];
+  }
+  function cleanRows(list) {
+    const ids = new Set();
+    return list.filter(item => item && typeof item.article === 'string' && item.article.trim() &&
       Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0 &&
-      ['Stock', 'Défectueux'].includes(item.type)).map(item => ({
-        ...item, article: normalizeArticle(item.article), quantity: Number(item.quantity),
-        clientRowId: item.clientRowId || newId()
-      })) : [];
+      ['Stock', 'Défectueux'].includes(item.type)).map(item => {
+        // Deux lignes avec le meme identifiant seraient supprimees ensemble.
+        const clientRowId = item.clientRowId && !ids.has(item.clientRowId) ? item.clientRowId : newId();
+        ids.add(clientRowId);
+        return { ...item, article: normalizeArticle(item.article), quantity: Number(item.quantity), clientRowId };
+      });
   }
   function bind() {
     el.add.addEventListener('click', addOrUpdate);
@@ -415,6 +471,13 @@ async function reset() {
     el.save?.addEventListener('click', manualSave);
     el.reset?.addEventListener('click', reset);
     el.export?.addEventListener('click', exportJSON);
+    el.exportCsv?.addEventListener('click', exportCSV);
+    el.import?.addEventListener('click', () => el.importFile?.click());
+    el.importFile?.addEventListener('change', async () => {
+      const file = el.importFile.files[0];
+      if (file) await importJSON(file);
+      el.importFile.value = ''; // Permet de rechoisir le meme fichier.
+    });
     el.send?.addEventListener('click', sendInventory);
     el.theme?.addEventListener('click', () => {
       const dark = document.body.classList.toggle('dark');

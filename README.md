@@ -11,7 +11,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter la liste en JSON
+- Exporter la liste en JSON (sauvegarde) ou en CSV (pour Excel)
+- Importer une sauvegarde JSON
 - Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs
 
 ## Utilisation
@@ -30,7 +31,7 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 - Un autre navigateur ou un autre PC n'affiche pas la même liste.
 - Effacer les données du navigateur efface aussi l'inventaire.
 - Déplacer le dossier de l'application peut faire disparaître la liste affichée.
-- L'export JSON garde une copie de la liste, mais l'application ne sait pas encore la réimporter.
+- Pour garder une copie ou changer de PC : **Exporter (JSON)**, puis **Importer (JSON)** sur l'autre appareil. L'import remplace la liste affichée.
 
 ## Fichiers
 
@@ -52,7 +53,7 @@ Certaines options sont déjà affichées, mais n'ont pas encore d'effet :
 
 - Envoi vers SharePoint et Power Automate
 - Catalogue d'articles et réglages du scan de codes-barres
-- Export Excel, PDF et CSV
+- Export Excel (.xlsx) et PDF
 - Création, clôture et archivage d'inventaires
 - Espagnol, allemand et hébreu
 

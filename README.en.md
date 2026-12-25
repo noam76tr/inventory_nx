@@ -11,7 +11,8 @@ It runs directly in the browser, with nothing to install.
 - Mark each item as **Stock** or **Defective**
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
-- Export the list as JSON
+- Export the list as JSON (backup) or CSV (for Excel)
+- Import a JSON backup
 - Change the language (French / English), theme (light / dark) and colors
 
 ## How to use it
@@ -30,7 +31,7 @@ They are not sent to GitHub or to any server.
 - Another browser or another PC will not show the same list.
 - Clearing the browser's data also deletes the inventory.
 - Moving the app folder can make the displayed list disappear.
-- The JSON export keeps a copy of the list, but the app cannot import it back yet.
+- To keep a copy or switch PCs: **Export (JSON)**, then **Import (JSON)** on the other device. Importing replaces the displayed list.
 
 ## Files
 
@@ -52,7 +53,7 @@ Some options are already displayed but have no effect yet:
 
 - Sending to SharePoint and Power Automate
 - Item catalog and barcode scanning settings
-- Excel, PDF and CSV export
+- Excel (.xlsx) and PDF export
 - Creating, closing and archiving inventories
 - Spanish, German and Hebrew
 

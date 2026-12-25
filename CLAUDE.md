@@ -24,7 +24,7 @@ les données saisies via `file://` n'apparaissent pas via `http://localhost`.
 | Fichier | Rôle |
 |---|---|
 | `index_multilingue.html` | Page de saisie ; contient l'objet `CONFIG` (identifiant par défaut) |
-| `appV1_2_corrige.js` | Logique de la saisie : ajout, modification, suppression, sauvegarde, export JSON |
+| `appV1_2_corrige.js` | Logique de la saisie : ajout, modification, suppression, sauvegarde, import/export |
 | `style_statut_titre.css` | Styles de la page de saisie |
 | `settings_multilingue.html` / `.js` | Page des paramètres : lecture, validation, enregistrement |
 | `settings.css` | Styles des paramètres (minifié sur une ligne) |
@@ -45,6 +45,12 @@ les données saisies via `file://` n'apparaissent pas via `http://localhost`.
 
 Ne pas renommer ces clés sans migration : les utilisateurs perdraient l'accès à leurs données.
 Changer l'identifiant d'inventaire ouvre une autre liste ; l'ancienne reste stockée.
+
+## Import et export
+
+- JSON (`exportJSON` / `importJSON`) : sauvegarde complète, `{ inventaireId, articles }`. L'import **remplace** la liste après confirmation.
+- CSV (`exportCSV`) : pour Excel, sans réimport. Séparateur selon la région du navigateur ; `csvArticle` protège les numéros qu'Excel modifierait.
+- `cleanRows` valide les lignes lues, depuis un fichier comme depuis le `localStorage`.
 
 ## Ajouter une traduction
 
@@ -76,7 +82,7 @@ Un texte construit en JavaScript doit être recalculé dans l'écouteur `invento
 - `inventoryName`, `inventoryDescription`, `multipleInventories`
 - `freeEntry`, `catalogRequired`, `catalogValidation`, `catalogList`
 - `scannerUsb`, `scannerBluetooth`, `autoAddScan`
-- `exportExcel`, `exportPdf`, `exportCsv` : seul l'export JSON existe
+- `exportExcel`, `exportPdf` (`exportCsv` affiche ou masque le bouton CSV)
 - Langues espagnol, allemand et hébreu : reviennent au français
 
 ## Vérifier une modification
