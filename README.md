@@ -1,5 +1,7 @@
 # inventory_nx
 
+**Français** | [English](README.en.md)
+
 Application web de saisie rapide d'inventaire, en français et en anglais.
 Elle fonctionne directement dans le navigateur, sans rien installer.
 
@@ -41,6 +43,7 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 | `settings_multilingue.js` | Fonctionnement des paramètres |
 | `settings.css` | Apparence des paramètres |
 | `i18n.js` | Traductions français / anglais |
+| `README.md` / `README.en.md` | Présentation en français / en anglais |
 | `CLAUDE.md` | Guide technique pour Claude Code |
 
 ## Pas encore disponible

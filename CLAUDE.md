@@ -67,6 +67,7 @@ Un texte construit en JavaScript doit être recalculé dans l'écouteur `invento
 - Garder les `id` HTML utilisés par le JavaScript.
 - Ne jamais mettre de mot de passe, jeton ou URL de flux secrète dans le code ou les paramètres.
 - Fichiers en UTF-8.
+- `README.md` (français) et `README.en.md` (anglais) doivent rester identiques sur le fond : modifier les deux.
 
 ## Affiché mais sans effet pour l'instant
 

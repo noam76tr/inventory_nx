@@ -1,0 +1,64 @@
+# inventory_nx
+
+[Français](README.md) | **English**
+
+A web app for quick inventory entry, in French and English.
+It runs directly in the browser, with nothing to install.
+
+## Features
+
+- Add, edit, delete and search for items
+- Mark each item as **Stock** or **Defective**
+- Add up quantities when the same item is entered twice with the same type
+- Save the list in the browser
+- Export the list as JSON
+- Change the language (French / English), theme (light / dark) and colors
+
+## How to use it
+
+1. Download the project: **Code → Download ZIP**, then extract the folder.
+2. Open `index_multilingue.html` in a browser.
+3. Enter the item, quantity and type, then press **Enter**.
+
+Use the ⚙ button to open the settings. The app starts in French: choose **English** from the list at the top of the page.
+
+## Where is the data?
+
+Items and settings stay in the browser of the device you are using.
+They are not sent to GitHub or to any server.
+
+- Another browser or another PC will not show the same list.
+- Clearing the browser's data also deletes the inventory.
+- Moving the app folder can make the displayed list disappear.
+- The JSON export keeps a copy of the list, but the app cannot import it back yet.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index_multilingue.html` | Entry page |
+| `appV1_2_corrige.js` | Entry page logic |
+| `style_statut_titre.css` | Entry page styles |
+| `settings_multilingue.html` | Settings page |
+| `settings_multilingue.js` | Settings page logic |
+| `settings.css` | Settings page styles |
+| `i18n.js` | French / English translations |
+| `README.md` / `README.en.md` | Overview in French / English |
+| `CLAUDE.md` | Technical guide for Claude Code (in French) |
+
+## Not available yet
+
+Some options are already displayed but have no effect yet:
+
+- Sending to SharePoint and Power Automate
+- Item catalog and barcode scanning settings
+- Excel, PDF and CSV export
+- Creating, closing and archiving inventories
+- Spanish, German and Hebrew
+
+## Latest fixes
+
+- The Status, Language and Theme lists are no longer empty when the settings are first opened.
+- The "＋ Add" button follows language changes.
+- The "Application ready" message is translated into English.
+- A failed save is no longer hidden by a success message.
