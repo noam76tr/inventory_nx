@@ -1,1 +1,61 @@
 # inventory_nx
+
+Application web de saisie rapide d'inventaire, en français et en anglais.
+Elle fonctionne directement dans le navigateur, sans rien installer.
+
+## Fonctions
+
+- Ajouter, modifier, supprimer et rechercher des articles
+- Classer chaque article en **Stock** ou **Défectueux**
+- Additionner les quantités quand le même article est ajouté deux fois avec le même type
+- Sauvegarder la liste dans le navigateur
+- Exporter la liste en JSON
+- Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs
+
+## Utilisation
+
+1. Télécharger le projet : **Code → Download ZIP**, puis extraire le dossier.
+2. Ouvrir `index_multilingue.html` dans un navigateur.
+3. Saisir l'article, la quantité et le type, puis appuyer sur **Entrée**.
+
+Les réglages s'ouvrent avec le bouton ⚙.
+
+## Où sont les données ?
+
+Les articles et les réglages restent dans le navigateur de l'appareil utilisé.
+Ils ne sont envoyés ni sur GitHub ni sur un serveur.
+
+- Un autre navigateur ou un autre PC n'affiche pas la même liste.
+- Effacer les données du navigateur efface aussi l'inventaire.
+- Déplacer le dossier de l'application peut faire disparaître la liste affichée.
+- L'export JSON garde une copie de la liste, mais l'application ne sait pas encore la réimporter.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index_multilingue.html` | Page de saisie |
+| `appV1_2_corrige.js` | Fonctionnement de la saisie |
+| `style_statut_titre.css` | Apparence de la page de saisie |
+| `settings_multilingue.html` | Page des paramètres |
+| `settings_multilingue.js` | Fonctionnement des paramètres |
+| `settings.css` | Apparence des paramètres |
+| `i18n.js` | Traductions français / anglais |
+| `CLAUDE.md` | Guide technique pour Claude Code |
+
+## Pas encore disponible
+
+Certaines options sont déjà affichées, mais n'ont pas encore d'effet :
+
+- Envoi vers SharePoint et Power Automate
+- Catalogue d'articles et réglages du scan de codes-barres
+- Export Excel, PDF et CSV
+- Création, clôture et archivage d'inventaires
+- Espagnol, allemand et hébreu
+
+## Dernières corrections
+
+- Les listes Statut, Langue et Thème ne sont plus vides à la première ouverture des paramètres.
+- Le bouton « ＋ Ajouter » suit le changement de langue.
+- Le message « Application prête » est traduit en anglais.
+- Un échec de sauvegarde n'est plus caché par un message de succès.
