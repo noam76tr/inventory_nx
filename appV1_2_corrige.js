@@ -309,11 +309,8 @@ async function deleteRow(id) {
     // Actualiser la liste
     render();
 
-    // Sauvegarder
-    persist();
-
-    // Message
-    showStatus("Ligne supprimée.");
+    // Sauvegarder (en cas d'echec, writeJSON affiche deja l'erreur)
+    if (persist()) showStatus("Ligne supprimée.");
 }
 /* =========================================
    RÉINITIALISER L'INVENTAIRE
@@ -340,11 +337,8 @@ async function reset() {
     // Actualiser le tableau
     render();
 
-    // Sauvegarder immédiatement
-    writeJSON(currentStorageKey(), rows);
-
-    // Message de confirmation
-    showStatus("Liste réinitialisée.");
+    // Sauvegarder immédiatement (en cas d'echec, writeJSON affiche deja l'erreur)
+    if (writeJSON(currentStorageKey(), rows)) showStatus("Liste réinitialisée.");
 }
   function exportJSON() {
     if (!rows.length) { showStatus('Aucune ligne à exporter.'); return; }
@@ -428,7 +422,7 @@ async function reset() {
     });
     document.addEventListener('inventory:language', () => {
       if (el.status) el.status.textContent = tr(({open:'Ouvert',closed:'Fermé',archived:'Archivé'})[settings.inventoryStatus] || 'Ouvert');
-      if (editId !== null) el.add.textContent = tr('Enregistrer modification');
+      el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
       render();
     });
@@ -437,7 +431,7 @@ async function reset() {
   }
   function init() {
     applySettings(); loadInventory(); bind(); render();
-    showStatus('Application prête.');
+    showStatus('Application prête');
     el.article.focus();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

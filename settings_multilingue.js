@@ -9,13 +9,21 @@
   if (!form) return;
 
   const fields = [...form.querySelectorAll('[name]')];
-  const defaults = Object.fromEntries(fields.map(field => [field.name, field.type === 'checkbox' ? field.defaultChecked : field.defaultValue]));
+  // Un <select> n'a pas de defaultValue : prendre l'option marquee par defaut, sinon la premiere.
+  function defaultOf(field) {
+    if (field.type === 'checkbox') return field.defaultChecked;
+    if (field.tagName === 'SELECT') return ([...field.options].find(option => option.defaultSelected) || field.options[0])?.value ?? '';
+    return field.defaultValue;
+  }
+  const defaults = Object.fromEntries(fields.map(field => [field.name, defaultOf(field)]));
 
   function apply(values) {
     for (const field of fields) {
       const value = Object.prototype.hasOwnProperty.call(values, field.name) ? values[field.name] : defaults[field.name];
       if (field.type === 'checkbox') field.checked = value === true;
       else field.value = String(value ?? '');
+      // Valeur enregistree vide ou inconnue : ne pas laisser la liste sans selection.
+      if (field.tagName === 'SELECT' && field.selectedIndex < 0) field.value = defaults[field.name];
     }
   }
 
