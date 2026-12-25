@@ -47,7 +47,7 @@ no dependency. Data stays in the browser. Sending to SharePoint is **not built y
 
 `appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
 list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `importJSON` ·
-start `applySettings` `loadInventory` `cleanRows` `bind` `init`.
+start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `init`.
 
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
@@ -70,7 +70,9 @@ Never rename a key or change the row shape without a migration: users would lose
 - JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = for Excel, not re-importable.
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
-## Shown but without effect yet
-SharePoint sending and test, create/close/archive · `inventoryStatus` (display only) · `inventoryName`,
-`inventoryDescription`, `multipleInventories` · `freeEntry`, `catalogRequired`, `catalogValidation`, `catalogList` ·
-`scannerUsb`, `scannerBluetooth`, `autoAddScan` · `exportExcel`, `exportPdf` · Spanish, German, Hebrew.
+- `inventoryStatus` `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
+
+## Not built yet
+Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
+adjust the counts in `tests/check.js`: SharePoint, several inventories, name/description, catalog, scanner options,
+.xlsx and PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.

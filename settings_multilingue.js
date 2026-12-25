@@ -72,7 +72,7 @@
       if (window.InventoryI18n) InventoryI18n.setLanguage(values.defaultLanguage, false);
       localStorage.setItem('inventory_theme', values.theme);
       announce('Paramètres enregistrés sur cet appareil.');
-      notice.textContent = tr('Enregistrement local réussi. Les autres options seront reliées à app.js et SharePoint dans une prochaine étape.');
+      notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
     } catch {
       announce('Échec de sauvegarde : stockage local indisponible.');
     }
@@ -85,14 +85,6 @@
     if (!confirm(tr('Rétablir les valeurs par défaut ? Les modifications seront enregistrées uniquement après avoir cliqué sur Enregistrer.'))) return;
     apply(defaults);
     announce('Valeurs par défaut chargées. Cliquez sur Enregistrer.');
-  });
-
-  document.querySelectorAll('[data-future]').forEach(button => {
-    button.addEventListener('click', () => {
-      const feature = button.dataset.future;
-      notice.textContent = `${tr(feature)} : ${tr('fonctionnalité prévue après intégration SharePoint. Aucune donnée distante n’a été modifiée.')}`;
-      notice.scrollIntoView({behavior:'smooth', block:'nearest'});
-    });
   });
 
   document.querySelectorAll('.nav-link').forEach(link => {

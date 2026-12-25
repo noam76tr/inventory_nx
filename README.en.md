@@ -13,6 +13,7 @@ It runs directly in the browser, with nothing to install.
 - Save the list in the browser
 - Export the list as JSON (backup) or CSV (for Excel)
 - Import a JSON backup
+- Close or archive the inventory (⚙ → Inventories → Status): the list can still be viewed and exported, but no longer changed
 - Change the language (French / English), theme (light / dark) and colors
 
 ## How to use it
@@ -50,12 +51,12 @@ They are not sent to GitHub or to any server.
 
 ## Not available yet
 
-Some options are already displayed but have no effect yet:
+These options are displayed with a "Soon" badge and cannot be used yet:
 
 - Sending to SharePoint and Power Automate
 - Item catalog and barcode scanning settings
 - Excel (.xlsx) and PDF export
-- Creating, closing and archiving inventories
+- Managing several inventories, name and description
 - Spanish, German and Hebrew
 
 ## Latest fixes

@@ -49,6 +49,22 @@ function same(name, actual, expected) {
   await s.goto(APP);
   same('bouton CSV masque', await s.isVisible('#exportCsvBtn'), false);
 
+  same('options sans effet', await s.goto(SETTINGS).then(() => s.evaluate(() => {
+    const soon = [...document.querySelectorAll('.soon')].map(e => e.closest('label,button'));
+    return [soon.length, soon.every(e => e.disabled || e.querySelector(':disabled')), document.querySelectorAll('[name]:disabled').length];
+  })), [17, true, 15]);
+
+  // Inventaire ferme ou archive : lecture seule, export possible
+  const l = await open(APP); await add(l, 'L1');
+  for (const [status, label] of [['closed', 'Fermé'], ['archived', 'Archivé'], ['open', 'Ouvert']]) {
+    await l.goto(SETTINGS); await l.selectOption('[name=inventoryStatus]', status); await l.click('#saveSettings'); await l.goto(APP);
+    const locked = status !== 'open';
+    same(`statut ${status}`, [await text(l, '#inventoryStatus'), await l.isVisible('#lockNotice'), await l.isDisabled('#addBtn'),
+      await l.isDisabled('#articleInput'), await l.isDisabled('#resetBtn'), await l.isDisabled('#importBtn'), await count(l), await l.locator('.delete-btn').count()],
+      [label, locked, locked, locked, locked, locked, 1, locked ? 0 : 1]);
+    same(`export ${status}`, (await download(l, '#exportCsvBtn', 'l.csv')).includes('L1;1;Stock'), true);
+  }
+
   // Saisie et langue
   const p = await open(APP);
   same('message de depart', await text(p, '#statusMessage'), 'Application prête');

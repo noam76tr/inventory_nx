@@ -10,11 +10,11 @@
   const el = {
     article: $('articleInput'), quantity: $('quantityInput'), type: $('typeInput'),
     search: $('searchInput'), table: $('tableBody'), add: $('addBtn'),
-    save: $('saveBtn'), reset: $('resetBtn'), send: $('sendBtn'), export: $('exportBtn'),
+    save: $('saveBtn'), reset: $('resetBtn'), export: $('exportBtn'),
     exportCsv: $('exportCsvBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
-    inventoryId: $('inventoryId')
+    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote')
   };
   const required = ['article', 'quantity', 'type', 'table', 'add'];
   if (required.some(key => !el[key])) {
@@ -135,6 +135,9 @@
         rowElement.appendChild(td);
       });
       const actions = document.createElement('td');
+      rowElement.appendChild(actions);
+      el.table.appendChild(rowElement);
+      if (isLocked()) return; // Inventaire ferme : lecture seule.
       if (settings.allowEdit !== false) {
         const edit = document.createElement('button');
         edit.type = 'button'; edit.className = 'edit-btn'; edit.textContent = '✏️';
@@ -147,8 +150,6 @@
       del.title = tr('Supprimer'); del.setAttribute('aria-label', `${tr('Supprimer')} ${item.article}`);
       del.addEventListener('click', () => deleteRow(item.clientRowId));
       actions.appendChild(del);
-      rowElement.appendChild(actions);
-      el.table.appendChild(rowElement);
     });
     if (el.count) el.count.textContent = String(rows.length);
     if (el.total) el.total.textContent = String(rows.reduce((sum, row) => sum + row.quantity, 0));
@@ -400,11 +401,13 @@ async function reset() {
     render();
     showStatus(tr('Import terminé : {n} ligne(s).').replace('{n}', rows.length));
   }
-  function sendInventory() {
-    if (!rows.length) { showStatus('Ajoutez au moins un article avant l’envoi.'); return; }
-    // Aucune requete reseau avant la configuration du flux authentifie.
-    showStatus('Envoi SharePoint non configuré : votre liste reste sauvegardée localement.');
-    alert(tr('Envoi SharePoint à venir. Aucune donnée n’a été envoyée.'));
+  function isLocked() { return ['closed', 'archived'].includes(settings.inventoryStatus); }
+  function applyLock() {
+    const locked = isLocked();
+    for (const control of [el.article, el.quantity, el.type, el.add, el.reset, el.import]) if (control) control.disabled = locked;
+    if (el.lockNotice) el.lockNotice.hidden = !locked;
+    if (el.editNote) el.editNote.hidden = locked;
+    el.status?.classList.toggle('is-locked', locked);
   }
   function applySettings() {
     const stored = readJSON(KEYS.settings, {});
@@ -478,7 +481,6 @@ async function reset() {
       if (file) await importJSON(file);
       el.importFile.value = ''; // Permet de rechoisir le meme fichier.
     });
-    el.send?.addEventListener('click', sendInventory);
     el.theme?.addEventListener('click', () => {
       const dark = document.body.classList.toggle('dark');
       try { localStorage.setItem(KEYS.theme, dark ? 'dark' : 'light'); } catch {}
@@ -493,7 +495,7 @@ async function reset() {
     window.addEventListener('pagehide', () => { if (settings.autoSave !== false) persist(); });
   }
   function init() {
-    applySettings(); loadInventory(); bind(); render();
+    applySettings(); applyLock(); loadInventory(); bind(); render();
     showStatus('Application prête');
     el.article.focus();
   }

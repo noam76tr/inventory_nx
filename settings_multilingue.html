@@ -48,32 +48,32 @@
           <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><div><h2 id="inventoriesTitle">Inventaires</h2><p>Campagne active et gestion des périodes de comptage.</p></div></div>
           <div class="fields-grid">
             <label class="field">Identifiant de l'inventaire<input type="text" name="inventoryId" value="INV-2026-12-08" maxlength="80" required></label>
-            <label class="field">Nom de l'inventaire<input type="text" name="inventoryName" placeholder="Inventaire de fin d'année" maxlength="120"></label>
-            <label class="field field-wide">Description<textarea name="inventoryDescription" rows="3" maxlength="500" placeholder="Ex. Comptage de l'entrepôt principal"></textarea></label>
+            <label class="field"><span>Nom de l'inventaire <em class="soon">Bientôt</em></span><input type="text" name="inventoryName" disabled placeholder="Inventaire de fin d'année" maxlength="120"></label>
+            <label class="field field-wide"><span>Description <em class="soon">Bientôt</em></span><textarea name="inventoryDescription" disabled rows="3" maxlength="500" placeholder="Ex. Comptage de l'entrepôt principal"></textarea></label>
             <label class="field">Statut<select name="inventoryStatus"><option value="open">Ouvert</option><option value="closed">Fermé</option><option value="archived">Archivé</option></select></label>
-            <label class="switch-row compact"><span><strong>Inventaires multiples</strong><small>Prévoir plusieurs campagnes distinctes.</small></span><input type="checkbox" name="multipleInventories" checked></label>
+            <label class="switch-row compact"><span><strong>Inventaires multiples <em class="soon">Bientôt</em></strong><small>Prévoir plusieurs campagnes distinctes.</small></span><input type="checkbox" name="multipleInventories" disabled checked></label>
           </div>
-          <div class="section-actions"><button type="button" class="outline-btn" data-future="Création d'inventaire">+ Nouvel inventaire</button><button type="button" class="outline-btn" data-future="Clôture d'inventaire">Fermer l'inventaire</button><button type="button" class="outline-btn" data-future="Archivage d'inventaire">Archiver</button></div>
-          <p class="help-text">Les actions de création, clôture et archivage seront reliées à SharePoint. Le statut ci-dessus est uniquement un paramètre local pour le moment.</p>
+          <div class="section-actions"><button type="button" class="outline-btn" disabled>+ Nouvel inventaire <em class="soon">Bientôt</em></button></div>
+          <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Remettez Ouvert pour reprendre la saisie.</p>
         </section>
 
         <section class="settings-card" id="catalog" aria-labelledby="catalogTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">▦</span><div><h2 id="catalogTitle">Catalogue articles</h2><p>Saisie libre aujourd'hui, catalogue officiel plus tard.</p></div></div>
           <div class="option-list">
-            <label class="switch-row"><span><strong>Autoriser la saisie libre</strong><small>Accepter tout numéro d'article non vide.</small></span><input type="checkbox" name="freeEntry" checked></label>
-            <label class="switch-row"><span><strong>Catalogue obligatoire</strong><small>Réserver les saisies aux références officielles (futur).</small></span><input type="checkbox" name="catalogRequired"></label>
-            <label class="switch-row"><span><strong>Validation automatique</strong><small>Contrôler les références dans CatalogueArticles (futur).</small></span><input type="checkbox" name="catalogValidation"></label>
+            <label class="switch-row"><span><strong>Autoriser la saisie libre <em class="soon">Bientôt</em></strong><small>Accepter tout numéro d'article non vide.</small></span><input type="checkbox" name="freeEntry" disabled checked></label>
+            <label class="switch-row"><span><strong>Catalogue obligatoire <em class="soon">Bientôt</em></strong><small>Réserver les saisies aux références officielles.</small></span><input type="checkbox" name="catalogRequired" disabled></label>
+            <label class="switch-row"><span><strong>Validation automatique <em class="soon">Bientôt</em></strong><small>Contrôler les références dans CatalogueArticles.</small></span><input type="checkbox" name="catalogValidation" disabled></label>
           </div>
-          <label class="field">Nom de la liste catalogue<input name="catalogList" type="text" value="CatalogueArticles"></label>
+          <label class="field"><span>Nom de la liste catalogue <em class="soon">Bientôt</em></span><input name="catalogList" disabled type="text" value="CatalogueArticles"></label>
           <p class="help-text">Les contrôles catalogue nécessitent la connexion SharePoint et ne sont pas actifs dans cette version.</p>
         </section>
 
         <section class="settings-card" id="scanner" aria-labelledby="scannerTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">▥</span><div><h2 id="scannerTitle">Scan code-barres</h2><p>Préparation aux lecteurs USB et Bluetooth en mode clavier.</p></div></div>
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">▥</span><div><h2 id="scannerTitle">Scan code-barres</h2><p>Un lecteur en mode clavier écrit déjà dans le champ Article, sans réglage ici.</p></div></div>
           <div class="option-list">
-            <label class="switch-row"><span><strong>Scanner USB</strong><small>Lecteur se comportant comme un clavier.</small></span><input type="checkbox" name="scannerUsb" checked></label>
-            <label class="switch-row"><span><strong>Scanner Bluetooth</strong><small>Lecteur se comportant comme un clavier.</small></span><input type="checkbox" name="scannerBluetooth" checked></label>
-            <label class="switch-row"><span><strong>Ajout automatique après scan</strong><small>Fonctionnalité prévue dans une prochaine version.</small></span><input type="checkbox" name="autoAddScan"></label>
+            <label class="switch-row"><span><strong>Scanner USB <em class="soon">Bientôt</em></strong><small>Lecteur se comportant comme un clavier.</small></span><input type="checkbox" name="scannerUsb" disabled checked></label>
+            <label class="switch-row"><span><strong>Scanner Bluetooth <em class="soon">Bientôt</em></strong><small>Lecteur se comportant comme un clavier.</small></span><input type="checkbox" name="scannerBluetooth" disabled checked></label>
+            <label class="switch-row"><span><strong>Ajout automatique après scan <em class="soon">Bientôt</em></strong><small>Fonctionnalité prévue dans une prochaine version.</small></span><input type="checkbox" name="autoAddScan" disabled></label>
             <label class="switch-row"><span><strong>Focus automatique sur Article</strong><small>Revenir dans le champ après chaque ajout.</small></span><input type="checkbox" name="focusArticle" checked></label>
           </div>
           <label class="field short-field">Quantité par défaut<input name="defaultQuantity" type="number" min="1" max="999999" step="1" value="1"></label>
@@ -81,26 +81,26 @@
 
         <section class="settings-card" id="languages" aria-labelledby="languagesTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">文</span><div><h2 id="languagesTitle">Langues</h2><p>Choisissez la langue de l'interface.</p></div></div>
-          <label class="field short-field">Langue par défaut<select name="defaultLanguage"><option value="fr">Français</option><option value="en">English</option><option value="es">Español (futur)</option><option value="de">Deutsch (futur)</option><option value="he">עברית (futur)</option></select></label>
-          <p class="help-text">La traduction complète sera activée avec les fichiers de langues. Français et anglais sont les premières langues prévues.</p>
+          <label class="field short-field">Langue par défaut<select name="defaultLanguage"><option value="fr">Français</option><option value="en">English</option><option value="es" disabled>Español (futur)</option><option value="de" disabled>Deutsch (futur)</option><option value="he" disabled>עברית (futur)</option></select></label>
+          <p class="help-text">Le français et l'anglais sont disponibles. D'autres langues viendront plus tard.</p>
         </section>
 
         <section class="settings-card" id="sharepoint" aria-labelledby="sharepointTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">☁</span><div><h2 id="sharepointTitle">SharePoint et Power Automate</h2><p>Paramètres de connexion, sans secrets ni mots de passe.</p></div></div>
           <div class="fields-grid">
-            <label class="field field-wide">URL du site SharePoint<input type="url" name="sharepointSite" placeholder="https://entreprise.sharepoint.com/sites/inventaire"></label>
-            <label class="field">Liste des inventaires<input type="text" name="inventoryList" value="InventaireArticles"></label>
-            <label class="field">Liste catalogue<input type="text" name="sharepointCatalogList" value="CatalogueArticles"></label>
+            <label class="field field-wide"><span>URL du site SharePoint <em class="soon">Bientôt</em></span><input type="url" name="sharepointSite" disabled placeholder="https://entreprise.sharepoint.com/sites/inventaire"></label>
+            <label class="field"><span>Liste des inventaires <em class="soon">Bientôt</em></span><input type="text" name="inventoryList" disabled value="InventaireArticles"></label>
+            <label class="field"><span>Liste catalogue <em class="soon">Bientôt</em></span><input type="text" name="sharepointCatalogList" disabled value="CatalogueArticles"></label>
           </div>
-          <div class="section-actions"><button type="button" class="outline-btn" data-future="Test de connexion SharePoint">Tester la connexion</button></div>
+          <div class="section-actions"><button type="button" class="outline-btn" disabled>Tester la connexion <em class="soon">Bientôt</em></button></div>
           <p class="help-text">Aucune connexion réelle n'est effectuée en V1.0. Ne renseignez jamais de mot de passe, de jeton d'accès ou d'URL de flux contenant une clé secrète dans cette page.</p>
         </section>
 
         <section class="settings-card" id="exports" aria-labelledby="exportsTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">⇩</span><div><h2 id="exportsTitle">Exports et rapports</h2><p>Formats à proposer après connexion des services.</p></div></div>
           <div class="option-list">
-            <label class="switch-row"><span><strong>Excel (.xlsx)</strong><small>Rapports d'inventaire.</small></span><input type="checkbox" name="exportExcel" checked></label>
-            <label class="switch-row"><span><strong>PDF (.pdf)</strong><small>Rapports imprimables.</small></span><input type="checkbox" name="exportPdf" checked></label>
+            <label class="switch-row"><span><strong>Excel (.xlsx) <em class="soon">Bientôt</em></strong><small>Rapports d'inventaire.</small></span><input type="checkbox" name="exportExcel" disabled checked></label>
+            <label class="switch-row"><span><strong>PDF (.pdf) <em class="soon">Bientôt</em></strong><small>Rapports imprimables.</small></span><input type="checkbox" name="exportPdf" disabled checked></label>
             <label class="switch-row"><span><strong>CSV (.csv)</strong><small>Export des lignes.</small></span><input type="checkbox" name="exportCsv" checked></label>
           </div>
           <p class="help-text">L'option CSV affiche ou masque le bouton Exporter (Excel/CSV) de l'application. Les formats .xlsx et PDF ne sont pas encore disponibles.</p>
@@ -115,7 +115,7 @@
             <label class="field">Couleur Défectueux<input type="color" name="defectColor" value="#fff1f2"></label>
             <label class="field">Ligne sélectionnée<input type="color" name="selectedColor" value="#dbeafe"></label>
           </div>
-          <p class="help-text">Les couleurs sont mémorisées comme préférences. Leur application dynamique dans l'écran principal sera ajoutée dans app.js.</p>
+          <p class="help-text">Les couleurs s'appliquent à la prochaine ouverture de l'inventaire.</p>
         </section>
 
         <div class="form-footer"><span id="saveStatus" role="status" aria-live="polite">Modifications non enregistrées</span><div class="footer-buttons"><button type="button" id="resetSettings" class="outline-btn">Valeurs par défaut</button><button type="submit" id="saveSettings" class="save-btn">Enregistrer les paramètres</button></div></div>
