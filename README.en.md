@@ -45,7 +45,8 @@ They are not sent to GitHub or to any server.
 | `settings.css` | Settings page styles |
 | `i18n.js` | French / English translations |
 | `README.md` / `README.en.md` | Overview in French / English |
-| `CLAUDE.md` | Technical guide for Claude Code (in French) |
+| `tests/check.js` | Automatic check: `node tests/check.js` (requires Playwright) |
+| `CLAUDE.md` | Technical guide for Claude Code |
 
 ## Not available yet
 

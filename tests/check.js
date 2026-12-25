@@ -1,0 +1,95 @@
+// Verification complete dans un navigateur : node tests/check.js (necessite Playwright).
+// N'affiche que les echecs et un total.
+const { chromium } = require('playwright');
+const fs = require('fs'), os = require('os'), path = require('path');
+const page = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
+const APP = page('index_multilingue.html'), SETTINGS = page('settings_multilingue.html');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-'));
+let total = 0, failed = 0;
+function same(name, actual, expected) {
+  total++;
+  const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
+  if (a !== e) { failed++; console.log(`ECHEC ${name}\n  obtenu  ${a}\n  attendu ${e}`); }
+}
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const open = async (url, locale = 'fr-FR') => {
+    const p = await (await browser.newContext({ locale })).newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto(url);
+    return p;
+  };
+  const text = (p, id) => p.textContent(id), count = p => p.locator('#tableBody tr').count();
+  const add = async (p, article, quantity = 1) => {
+    await p.fill('#articleInput', article); await p.fill('#quantityInput', String(quantity)); await p.click('#addBtn');
+  };
+  const download = async (p, id, file) => {
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click(id)]);
+    await d.saveAs(path.join(tmp, file));
+    return fs.readFileSync(path.join(tmp, file), 'utf8');
+  };
+  const choose = async (p, content, answer) => {
+    const file = path.join(tmp, 'import.json');
+    fs.writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content));
+    await p.setInputFiles('#importFile', file);
+    if (answer) { await p.waitForSelector('#modalOverlay:not(.hidden)'); await p.click(answer); }
+    await p.waitForTimeout(100);
+  };
+  const breakStorage = p => p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('plein'); }; });
+  const FAILED = 'Impossible de sauvegarder localement. Vérifiez le stockage du navigateur.';
+
+  // Parametres
+  const s = await open(SETTINGS);
+  const selects = () => s.evaluate(() => ['inventoryStatus', 'defaultLanguage', 'theme'].map(n => document.querySelector(`[name=${n}]`).value));
+  same('parametres par defaut', await selects(), ['open', 'fr', 'light']);
+  await s.selectOption('[name=theme]', 'dark'); await s.uncheck('[name=exportCsv]', { force: true });
+  await s.click('#saveSettings'); await s.reload();
+  same('parametres gardes', await selects(), ['open', 'fr', 'dark']);
+  await s.goto(APP);
+  same('bouton CSV masque', await s.isVisible('#exportCsvBtn'), false);
+
+  // Saisie et langue
+  const p = await open(APP);
+  same('message de depart', await text(p, '#statusMessage'), 'Application prête');
+  await add(p, 'a1', 2); await add(p, 'A1', 3); await add(p, '00123');
+  same('lignes et cumul', [await count(p), await p.locator('#tableBody tr').first().locator('td').nth(2).innerText()], [2, '5']);
+  await add(p, 'X', 0);
+  same('quantite 0 refusee', await count(p), 2);
+  await p.selectOption('#languageSelect', 'en');
+  same('anglais', [await text(p, '#addBtn'), await text(p, 'h1')], ['＋ Add', 'Item inventory']);
+  await add(p, 'B2'); await p.selectOption('#languageSelect', 'fr');
+  same('retour francais', await text(p, '#addBtn'), '＋ Ajouter');
+  await p.locator('.edit-btn').first().click(); await p.fill('#quantityInput', '9'); await p.click('#addBtn');
+  await p.reload();
+  same('modifie et recharge', await p.locator('#tableBody tr').first().locator('td').nth(2).innerText(), '9');
+
+  // Export et import
+  const json = await download(p, '#exportBtn', 'x.json');
+  same('CSV francais', await download(p, '#exportCsvBtn', 'x.csv'),
+    '\uFEFFArticle;Quantité;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
+  const other = await open(APP, 'en-US');
+  await choose(other, json, '#modalConfirm'); await other.reload();
+  same('import autre navigateur', await count(other), 3);
+  same('CSV anglais', (await download(other, '#exportCsvBtn', 'y.csv')).split('\r\n')[1], 'A1,9,Stock');
+  for (const bad of ['pas du json', 'null', { articles: [{ article: ' ', quantity: 1, type: 'Stock' }] }]) {
+    await choose(p, bad); same('import refuse', await count(p), 3);
+  }
+  const mix = [{ article: 'z1', quantity: 1, type: 'Stock', clientRowId: 'd' }, { article: 'z2', quantity: 2, type: 'Stock', clientRowId: 'd' }, null];
+  await choose(p, mix, '#modalCancel'); same('import annule', await count(p), 3);
+  await choose(p, mix, '#modalConfirm'); same('import valide', await count(p), 2);
+  await p.locator('.delete-btn').first().click(); await p.click('#modalConfirm');
+  same('suppression', [await count(p), await text(p, '#statusMessage')], [1, 'Ligne supprimée.']);
+
+  // Stockage en echec : jamais de message de succes
+  await breakStorage(p);
+  await choose(p, mix, '#modalConfirm'); same('import en echec', [await count(p), await text(p, '#statusMessage')], [1, FAILED]);
+  await p.click('.delete-btn'); await p.click('#modalConfirm'); same('suppression en echec', await text(p, '#statusMessage'), FAILED);
+  await p.click('#resetBtn'); await p.click('#modalConfirm'); same('reinitialisation en echec', await text(p, '#statusMessage'), FAILED);
+
+  same('erreurs JavaScript', errors, []);
+  await browser.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(failed ? `${failed} echec(s) sur ${total}` : `OK ${total}/${total}`);
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e.message); process.exit(1); });

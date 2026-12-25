@@ -1,91 +1,76 @@
 # CLAUDE.md
 
-Guide pour Claude Code dans ce dépôt. L'utilisateur parle français : lui répondre en français.
+Inventory entry web app (item, quantity, Stock/Défectueux), French/English. Plain HTML, CSS and JS: no build,
+no dependency. Data stays in the browser. Sending to SharePoint is **not built yet**.
 
-## Le projet
+## Working with the user
+- Answer in **French**, simply, without jargon. This file is in English only to use fewer tokens.
+- A question = answer only: change nothing until the user asks for it.
+- Never invent data, fields or business rules: ask, or say it is an open question.
+- After a change: run the check, commit, push to `main` without asking again. Never push if the check fails.
+  Still ask before anything that deletes or changes user data, or alters the repository's settings.
+- Public repository: no secret, password, token, flow URL or company data in it.
 
-Application web de saisie d'inventaire (article, quantité, Stock/Défectueux), en français et en anglais.
-HTML, CSS et JavaScript simples : pas de dépendance, de compilation, ni de tests automatiques.
-Les données restent dans le navigateur (`localStorage`). L'envoi vers SharePoint n'est **pas encore développé**.
+## Saving tokens
+**Reading**
+- Use the file map below, then `grep -n` the function, then read only those lines. No whole-file reads.
+- Don't re-read a file just edited, or what is already in the conversation.
+- `i18n.js` (15 KB) and `style_statut_titre.css` (12 KB) are the largest: search them, never print them.
+- Limit output: `head`, `cut -c1-200`, `git diff --stat`, `git push -q`.
 
-## Lancer l'application
+**Writing**
+- Targeted edits, never regenerate a file. Reuse existing functions. No unrelated refactoring.
+- Group independent commands in one call, and all edits of a change before running the check once.
+- Keep CSS one rule per line and avoid lines over 300 characters: one match must not print a whole file.
+- Don't add `fr` translations identical to their key.
 
-Ouvrir `index_multilingue.html`, ou servir le dossier :
+**Checking**
+- `node tests/check.js` prints only failures. Extend it instead of writing throwaway scripts.
+- Screenshot only for a visual change: one, `deviceScaleFactor: 1`.
+- No subagents for this small project.
 
-```
-python -m http.server 8000
-```
+**Answering**
+- Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
+- One topic per conversation: suggest a new one when the subject changes. This file holds the context.
+- Keep this file under 6 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
-puis aller sur http://localhost:8000/index_multilingue.html. Le `localStorage` dépend de l'adresse :
-les données saisies via `file://` n'apparaissent pas via `http://localhost`.
-
-## Fichiers
-
-| Fichier | Rôle |
+## File map
+| File | Role |
 |---|---|
-| `index_multilingue.html` | Page de saisie ; contient l'objet `CONFIG` (identifiant par défaut) |
-| `appV1_2_corrige.js` | Logique de la saisie : ajout, modification, suppression, sauvegarde, import/export |
-| `style_statut_titre.css` | Styles de la page de saisie |
-| `settings_multilingue.html` / `.js` | Page des paramètres : lecture, validation, enregistrement |
-| `settings.css` | Styles des paramètres (minifié sur une ligne) |
-| `i18n.js` | Traductions et changement de langue, partagé par les deux pages |
+| `index_multilingue.html` | Entry page; `CONFIG` holds the default inventory id |
+| `appV1_2_corrige.js` | Entry logic, one IIFE |
+| `settings_multilingue.html` / `.js` | Settings: `apply`, `collect`, `validate`, `load` |
+| `i18n.js` | Translations; `window.InventoryI18n` (`t`, `setLanguage`, `getLanguage`), event `inventory:language` |
+| `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
+| `tests/check.js` | Browser check (Playwright) |
+| `README.md` / `README.en.md` | User docs, FR and EN: same content, change both |
 
-`i18n.js` doit être chargé avant le script de la page. Il expose `window.InventoryI18n`
-(`t`, `setLanguage`, `getLanguage`) et émet l'événement `inventory:language`.
+`appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
+list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `importJSON` ·
+start `applySettings` `loadInventory` `cleanRows` `bind` `init`.
 
-## Clés `localStorage`
+## localStorage keys
+- `inventory_settings_v1`: all settings (JSON)
+- `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
+- `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
 
-| Clé | Contenu |
-|---|---|
-| `inventory_settings_v1` | Tous les paramètres (JSON) |
-| `inventory_data:<identifiant>` | Lignes de l'inventaire |
-| `inventory_data` | Ancienne clé, lue une fois pour migration |
-| `inventory_language` | `fr` ou `en` ; prioritaire sur `defaultLanguage` |
-| `inventory_theme` | `light` ou `dark` ; prioritaire sur `theme` |
+Never rename a key or change the row shape without a migration: users would lose their data.
 
-Ne pas renommer ces clés sans migration : les utilisateurs perdraient l'accès à leurs données.
-Changer l'identifiant d'inventaire ouvre une autre liste ; l'ancienne reste stockée.
+## What else to change
+- **Text**: the key is the exact French text, punctuation included. Add it to `translations.en`; use `tr('…')` in JS.
+  Text built in JS must be rebuilt in the `inventory:language` listener.
+- **Setting**: field with a `name` in the settings page (saved automatically) + same default in `defaults` of the
+  app + `settings.<name>` + translation.
+- **Rows**: write with `persist()` or `writeJSON()`, announce success only if it returns `true`. Validate in `cleanRows`.
+- **Visible change**: update both READMEs.
 
-## Import et export
+## Rules
+- Show user input with `textContent`, never `innerHTML`.
+- `type` is stored as `Stock` or `Défectueux`; only the display is translated.
+- JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = for Excel, not re-importable.
+- Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
-- JSON (`exportJSON` / `importJSON`) : sauvegarde complète, `{ inventaireId, articles }`. L'import **remplace** la liste après confirmation.
-- CSV (`exportCSV`) : pour Excel, sans réimport. Séparateur selon la région du navigateur ; `csvArticle` protège les numéros qu'Excel modifierait.
-- `cleanRows` valide les lignes lues, depuis un fichier comme depuis le `localStorage`.
-
-## Ajouter une traduction
-
-La clé est le **texte français exact**, ponctuation comprise. Ajouter l'anglais dans `translations.en`
-(l'entrée `fr` est facultative : une clé absente s'affiche telle quelle). Dans le JavaScript, passer par `tr('…')`.
-Un texte construit en JavaScript doit être recalculé dans l'écouteur `inventory:language`.
-
-## Ajouter un paramètre
-
-1. Ajouter un champ avec un `name` dans `settings_multilingue.html` : il est chargé et enregistré automatiquement.
-2. Ajouter sa valeur par défaut dans `defaults` de `appV1_2_corrige.js`, identique à celle du HTML.
-3. L'utiliser via `settings.<nom>`.
-4. Traduire ses libellés dans `i18n.js`.
-
-## Règles
-
-- Afficher les saisies avec `textContent`, jamais `innerHTML`.
-- Écrire les lignes avec `persist()` ou `writeJSON()`, et n'annoncer un succès que si le résultat est `true`.
-- `type` vaut toujours `Stock` ou `Défectueux` dans les données ; seul l'affichage est traduit.
-- Garder les `id` HTML utilisés par le JavaScript.
-- Ne jamais mettre de mot de passe, jeton ou URL de flux secrète dans le code ou les paramètres.
-- Fichiers en UTF-8.
-- `README.md` (français) et `README.en.md` (anglais) doivent rester identiques sur le fond : modifier les deux.
-
-## Affiché mais sans effet pour l'instant
-
-- Envoi SharePoint, test de connexion, création / clôture / archivage d'inventaire
-- `inventoryStatus` : affiché seulement, ne bloque pas la saisie
-- `inventoryName`, `inventoryDescription`, `multipleInventories`
-- `freeEntry`, `catalogRequired`, `catalogValidation`, `catalogList`
-- `scannerUsb`, `scannerBluetooth`, `autoAddScan`
-- `exportExcel`, `exportPdf` (`exportCsv` affiche ou masque le bouton CSV)
-- Langues espagnol, allemand et hébreu : reviennent au français
-
-## Vérifier une modification
-
-Tester dans un navigateur : ajout, modification, suppression, réinitialisation, rechargement de la page,
-passage FR ↔ EN sur les deux pages, et ouverture des paramètres avec un `localStorage` vide.
+## Shown but without effect yet
+SharePoint sending and test, create/close/archive · `inventoryStatus` (display only) · `inventoryName`,
+`inventoryDescription`, `multipleInventories` · `freeEntry`, `catalogRequired`, `catalogValidation`, `catalogList` ·
+`scannerUsb`, `scannerBluetooth`, `autoAddScan` · `exportExcel`, `exportPdf` · Spanish, German, Hebrew.

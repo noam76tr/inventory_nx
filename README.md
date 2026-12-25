@@ -45,7 +45,8 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 | `settings.css` | Apparence des paramètres |
 | `i18n.js` | Traductions français / anglais |
 | `README.md` / `README.en.md` | Présentation en français / en anglais |
-| `CLAUDE.md` | Guide technique pour Claude Code |
+| `tests/check.js` | Vérification automatique : `node tests/check.js` (nécessite Playwright) |
+| `CLAUDE.md` | Guide technique pour Claude Code (en anglais) |
 
 ## Pas encore disponible
 
