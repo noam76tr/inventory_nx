@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Inventory entry web app (item, quantity, Stock/Défectueux), French/English. Plain HTML, CSS and JS: no build,
-no dependency. Data stays in the browser. Sending to SharePoint is **not built yet**.
+no dependency. Two modes: **PC** (data in the browser) or **server** (`server/server.js`, shared by several PCs).
 
 ## Working with the user
 - Answer in **French**, simply, without jargon. This file is in English only to use fewer tokens.
@@ -25,19 +25,20 @@ no dependency. Data stays in the browser. Sending to SharePoint is **not built y
 - Don't add `fr` translations identical to their key.
 
 **Checking**
-- `node tests/check.js` prints only failures. Extend it instead of writing throwaway scripts.
+- `node tests/check.js` (PC mode) and `node tests/server.js` (server mode) print only failures: run both in
+  parallel. Extend them instead of writing throwaway scripts.
 - Screenshot only for a visual change: one, `deviceScaleFactor: 1`.
 - No subagents for this small project.
 
 **Answering**
 - Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
 - One topic per conversation: suggest a new one when the subject changes. This file holds the context.
-- Keep this file under 6 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
+- Keep this file under 7.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
 | File | Role |
 |---|---|
-| `index_multilingue.html` | Entry page; `CONFIG` holds the default inventory id |
+| `index_multilingue.html` | Entry page |
 | `appV1_2_corrige.js` | Entry logic, one IIFE |
 | `settings_multilingue.html` / `.js` | Settings: `apply`, `collect`, `validate`, `load` |
 | `i18n.js` | Translations; `window.InventoryI18n` (`t`, `setLanguage`, `getLanguage`), event `inventory:language` |
@@ -45,7 +46,10 @@ no dependency. Data stays in the browser. Sending to SharePoint is **not built y
 | `users.js` | Users and admin rules: `window.InventoryUsers` (`makeLogin`, `signIn`, `setAdminPassword`…) |
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
-| `tests/check.js` | Browser check (Playwright) |
+| `config.js` | `CONFIG`: default inventory id, `SERVER` (`null` = PC mode; the server sends its own version) |
+| `store.js` / `sync.js` | `InventoryStore`: localStorage or server sync / `diff` and `apply` of rows, shared with the server |
+| `server/server.js` | API, sessions, static files; `server/README.md` is the IT note (FR + EN) |
+| `tests/check.js`, `tests/server.js` | Browser checks (Playwright) |
 | `README.md` / `README.en.md` | User docs, FR and EN: same content, change both |
 
 `appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
@@ -56,9 +60,10 @@ start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn
 - `inventory_settings_v1`: all settings (JSON)
 - `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
-- `inventory_users`: `[{ first, last, login, active }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
+- `inventory_users`: `[{ first, last, login, role, active }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
 - sessionStorage `inventory_session` (login) and `inventory_admin_session`: end with the tab
 
+Rows and settings go through `InventoryStore`; only language and theme use localStorage directly.
 Never rename a key or change the row shape without a migration: users would lose their data.
 
 ## What else to change
@@ -80,8 +85,12 @@ Never rename a key or change the row shape without a migration: users would lose
 - `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
 - Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. No user password (open question).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
-- Admin password set = settings page locked. Browser-only, so **not real security**: never present it as such.
+- `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
+- Admin password set = settings page locked. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
+- Server mode: every rule must also be checked in `server/server.js` (never trust the browser). Quantities travel as
+  differences so that two people can count the same item. A new public file must be added to `PAGES`.
+- `useServer` + `serverUrl` (PC mode): the entry page redirects to the server, or locks if it does not answer.
 
 ## Not built yet
 Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and

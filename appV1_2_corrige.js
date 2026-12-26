@@ -14,7 +14,7 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
-    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
+    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -47,7 +47,7 @@
 
   function readJSON(key, fallback) {
     try {
-      const value = localStorage.getItem(key);
+      const value = InventoryStore.getItem(key);
       return value === null ? fallback : JSON.parse(value);
     } catch (error) {
       console.warn('Lecture locale impossible :', key, error);
@@ -56,7 +56,7 @@
   }
   function writeJSON(key, value) {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      InventoryStore.setItem(key, JSON.stringify(value));
       return true;
     } catch (error) {
       console.warn('Sauvegarde locale impossible :', error);
@@ -79,7 +79,7 @@
     return `${KEYS.inventory}:${activeInventoryId}`;
   }
   function persist() {
-    if (settings.autoSave === false) return true;
+    if (settings.autoSave === false && !InventoryStore.server) return true;
     return writeJSON(currentStorageKey(), rows);
   }
   function manualSave() {
@@ -388,7 +388,7 @@ async function reset() {
   function allInventories() {
     const prefix = `${KEYS.inventory}:`;
     const ids = new Set([activeInventoryId]);
-    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).startsWith(prefix)) ids.add(localStorage.key(i).slice(prefix.length));
+    for (const key of InventoryStore.keys()) if (key.startsWith(prefix)) ids.add(key.slice(prefix.length));
     return [...ids].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(id => {
       if (id === activeInventoryId) return { id, rows };
       const saved = readJSON(prefix + id, []);
@@ -471,11 +471,13 @@ async function reset() {
       if (!el.article.value && performance.now() - addedAt < 500) { event.preventDefault(); event.stopImmediatePropagation(); }
     });
   }
-  function isLocked() { return ['closed', 'archived'].includes(settings.inventoryStatus); }
+  let unreachable = false; // Serveur choisi dans les parametres, mais sans reponse.
+  function isLocked() { return unreachable || ['closed', 'archived'].includes(settings.inventoryStatus); }
   function applyLock() {
     const locked = isLocked();
     for (const control of [el.article, el.quantity, el.type, el.add, el.reset, el.import]) if (control) control.disabled = locked;
-    if (el.lockNotice) el.lockNotice.hidden = !locked;
+    if (el.lockNotice) el.lockNotice.hidden = !locked || unreachable;
+    if (el.serverNotice) el.serverNotice.hidden = !unreachable;
     if (el.editNote) el.editNote.hidden = locked;
     el.status?.classList.toggle('is-locked', locked);
   }
@@ -578,21 +580,40 @@ async function reset() {
       if (user) el.userName.textContent = user.login;
       if (InventoryUsers.signInNeeded() && !el.signIn.open) { el.login.value = ''; el.loginError.textContent = ''; el.signIn.showModal(); }
     };
-    el.signIn.querySelector('form').addEventListener('submit', event => {
+    el.signIn.querySelector('form').addEventListener('submit', async event => {
       event.preventDefault();
-      if (!InventoryUsers.signIn(el.login.value)) { el.loginError.textContent = tr('Nom de connexion inconnu.'); el.login.select(); return; }
+      const refused = await InventoryUsers.signIn(el.login.value);
+      if (refused) { el.loginError.textContent = tr(refused); el.login.select(); return; }
+      if (InventoryStore.server) { location.reload(); return; } // Les listes ne sont envoyees qu'apres connexion.
       el.signIn.close(); showUser(); el.article.focus();
     });
     el.signIn.addEventListener('cancel', event => event.preventDefault());
     el.signIn.addEventListener('close', showUser);
-    el.signOut.addEventListener('click', () => { clearForm(); InventoryUsers.signOut(); showUser(); });
+    el.signOut.addEventListener('click', async () => {
+      clearForm(); await InventoryUsers.signOut();
+      if (InventoryStore.server) location.reload(); else showUser();
+    });
     showUser();
+  }
+  const REFUSALS = { closed: 'Refusé : cet inventaire est fermé.', changed: 'Refusé : l’administrateur a changé d’inventaire. Rechargez la page.', 'sign-in': 'Refusé : reconnectez-vous.' };
+  function bindServer() {
+    InventoryStore.connect(next => { rows = cleanRows(next); render(); }, error => showStatus(error.status
+      ? REFUSALS[error.message] || 'Le serveur a refusé cette modification.'
+      : 'Le serveur ne répond pas. Gardez cette page ouverte : l’envoi reprendra tout seul.'));
+    if (InventoryStore.server || settings.useServer !== true || !settings.serverUrl) return;
+    // Mode PC avec un serveur choisi : ouvrir le serveur, sinon bloquer pour ne pas saisir au mauvais endroit.
+    const address = String(settings.serverUrl).replace(/\/+$/, '');
+    unreachable = true; applyLock(); render();
+    if (el.serverNotice) el.serverNotice.hidden = true;
+    fetch(`${address}/api/ping`, { signal: AbortSignal.timeout(5000) }).then(reply => reply.json())
+      .then(reply => { if (reply.app !== 'inventory') throw new Error(); location.replace(`${address}/`); })
+      .catch(() => { if (el.serverNotice) el.serverNotice.hidden = false; });
   }
   function init() {
     applySettings(); applyLock(); showHint(); loadInventory(); bind(); render();
     showStatus('Application prête');
     el.article.focus();
-    bindSignIn();
+    bindSignIn(); bindServer();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();

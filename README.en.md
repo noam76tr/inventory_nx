@@ -12,6 +12,8 @@ It runs directly in the browser, with nothing to install.
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
 - Export to Excel: one file per year, with one tab per inventory of that year
+- Share between several PCs with an optional server ([server guide](server/README.md#english))
+- Choose who can enter items: all users, or team leaders only
 - Create users (`firstname.l`) and protect the settings with an administrator password (⚙ → Users)
 - Export the displayed list as JSON (backup) or CSV
 - Import a JSON backup
@@ -29,8 +31,8 @@ Use the ⚙ button to open the settings. The app starts in French: choose **Engl
 
 ## Where is the data?
 
-Items and settings stay in the browser of the device you are using.
-They are not sent to GitHub or to any server.
+Without a server, items and settings stay in the browser of the device you are using.
+They are never sent to GitHub. With the server, they are saved on it and shared. Without a server:
 
 - Another browser or another PC will not show the same list.
 - Clearing the browser's data also deletes the inventory.
@@ -52,7 +54,9 @@ They are not sent to GitHub or to any server.
 | `users.js`, `settings_users.js`, `users.css` | Users, administrator and sign-in |
 | `i18n.js` | French / English translations |
 | `README.md` / `README.en.md` | Overview in French / English |
-| `tests/check.js` | Automatic check: `node tests/check.js` (requires Playwright) |
+| `config.js`, `store.js`, `sync.js` | Saving on this PC or on the server |
+| `server/` | Optional server and its guide |
+| `tests/` | Automatic checks (require Playwright) |
 | `CLAUDE.md` | Technical guide for Claude Code |
 
 ## Not available yet

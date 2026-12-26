@@ -7,7 +7,10 @@
   <title>Paramètres | Inventaire</title>
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="users.css">
+  <script src="config.js" defer></script>
   <script src="i18n.js" defer></script>
+  <script src="sync.js" defer></script>
+  <script src="store.js" defer></script>
   <script src="users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
   <script src="settings_users.js" defer></script>
@@ -22,6 +25,7 @@
         <a href="#catalog" class="nav-link">Catalogue articles</a>
         <a href="#scanner" class="nav-link">Scan code-barres</a>
         <a href="#languages" class="nav-link">Langues</a>
+        <a href="#server" class="nav-link">Serveur</a>
         <a href="#sharepoint" class="nav-link">SharePoint</a>
         <a href="#exports" class="nav-link">Exports</a>
         <a href="#appearance" class="nav-link">Apparence</a>
@@ -55,6 +59,7 @@
             <label class="field"><span>Nom de l'inventaire <em class="soon">Bientôt</em></span><input type="text" name="inventoryName" disabled placeholder="Inventaire de fin d'année" maxlength="120"></label>
             <label class="field field-wide"><span>Description <em class="soon">Bientôt</em></span><textarea name="inventoryDescription" disabled rows="3" maxlength="500" placeholder="Ex. Comptage de l'entrepôt principal"></textarea></label>
             <label class="field">Statut<select name="inventoryStatus"><option value="open">Ouvert</option><option value="closed">Fermé</option><option value="archived">Archivé</option></select></label>
+            <label class="field">Qui peut saisir<select name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
             <label class="switch-row compact"><span><strong>Inventaires multiples <em class="soon">Bientôt</em></strong><small>Prévoir plusieurs campagnes distinctes.</small></span><input type="checkbox" name="multipleInventories" disabled checked></label>
           </div>
           <div class="section-actions"><button type="button" class="outline-btn" disabled>+ Nouvel inventaire <em class="soon">Bientôt</em></button></div>
@@ -85,6 +90,18 @@
           <div class="section-heading"><span class="section-icon" aria-hidden="true">文</span><div><h2 id="languagesTitle">Langues</h2><p>Choisissez la langue de l'interface.</p></div></div>
           <label class="field short-field">Langue par défaut<select name="defaultLanguage"><option value="fr">Français</option><option value="en">English</option><option value="es" disabled>Español (futur)</option><option value="de" disabled>Deutsch (futur)</option><option value="he" disabled>עברית (futur)</option></select></label>
           <p class="help-text">Le français et l'anglais sont disponibles. D'autres langues viendront plus tard.</p>
+        </section>
+
+        <section class="settings-card" id="server" aria-labelledby="serverTitle">
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">⇄</span><div><h2 id="serverTitle">Serveur</h2><p>Partager les inventaires entre plusieurs PC.</p></div></div>
+          <p id="serverActive" class="help-text" hidden>Vous utilisez le serveur : les inventaires, les utilisateurs et les paramètres sont partagés entre tous les PC.</p>
+          <div id="serverChoice">
+            <label class="switch-row"><span><strong>Utiliser le serveur de l'entreprise</strong><small>Désactivé : les données restent dans ce navigateur.</small></span><input type="checkbox" name="useServer"></label>
+            <label class="field">Adresse du serveur<input type="url" name="serverUrl" placeholder="http://serveur:3000" maxlength="300"></label>
+            <div class="section-actions"><button type="button" id="testServer" class="outline-btn">Tester le serveur</button></div>
+            <p id="serverResult" class="users-message" role="status" aria-live="polite"></p>
+            <p class="help-text">Le service informatique installe le serveur et donne son adresse. L'application s'ouvrira alors directement sur le serveur. Les inventaires de ce navigateur ne sont pas envoyés : exportez-les d'abord en JSON.</p>
+          </div>
         </section>
 
         <section class="settings-card" id="sharepoint" aria-labelledby="sharepointTitle">
@@ -138,12 +155,13 @@
             <div class="fields-grid">
               <label class="field">Prénom<input type="text" id="userFirst" maxlength="60" autocomplete="off"></label>
               <label class="field">Nom<input type="text" id="userLast" maxlength="60" autocomplete="off"></label>
+              <label class="field">Rôle<select id="userRole"><option value="user">Utilisateur</option><option value="leader">Chef d'équipe</option></select></label>
             </div>
             <p class="help-text"><span>Nom de connexion :</span> <strong id="userLogin">—</strong></p>
             <div class="section-actions"><button type="submit" class="save-btn">Ajouter l'utilisateur</button></div>
           </form>
-          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
-          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Ces comptes existent seulement dans ce navigateur.</p>
+          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent seulement dans ce navigateur.</p>
           <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
         </div>
         <p id="usersMessage" class="users-message" role="status" aria-live="polite"></p>

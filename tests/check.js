@@ -123,22 +123,22 @@ function same(name, actual, expected) {
   await password('motdepasse1', 'motdepasse2'); same('mots de passe differents', await u.isVisible('#usersPanel'), false);
   await password('motdepasse1', 'motdepasse1'); same('admin cree', await u.isVisible('#usersPanel'), true);
   for (const [first, last] of [['Yarden', 'Bitton'], ['Yarden', 'Benamou'], ['Yarden', 'Be'], ['Élie', "D'Or"], ['Yarden', 'B']]) {
-    await u.fill('#userFirst', first); await u.fill('#userLast', last); await u.click('#userForm button');
+    await u.fill('#userFirst', first); await u.fill('#userLast', last); await u.click('#userForm button'); await u.waitForTimeout(30);
   }
   same('logins', await u.locator('#usersBody td:nth-child(2)').allInnerTexts(), ['yarden.b', 'yarden.be', 'yarden.be2', 'elie.d', 'yarden.b2']);
-  await u.locator('#usersBody tr').nth(1).locator('button').nth(1).click();
-  same('desactive', await u.locator('#usersBody tr').nth(1).locator('td').nth(2).innerText(), 'Désactivé');
+  await u.locator('#usersBody tr').nth(1).locator('button').nth(2).click(); await u.waitForTimeout(30);
+  same('desactive', await u.locator('#usersBody tr').nth(1).locator('td').nth(3).innerText(), 'Désactivé');
   same('mot de passe non lisible', await u.evaluate(() => JSON.stringify(localStorage).includes('motdepasse1')), false);
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');
   await u.keyboard.press('Escape'); await u.keyboard.press('Escape'); await u.waitForTimeout(50);
   same('Echap ne contourne pas', await u.isVisible('#signIn'), true);
   const signIn = async login => { await u.fill('#loginInput', login); await u.click('#signIn button'); };
-  await signIn('inconnu.x'); same('login inconnu', await text(u, '#loginError'), 'Nom de connexion inconnu.');
-  await signIn('yarden.be'); same('login desactive refuse', await u.isVisible('#signIn'), true);
-  await signIn(' Yarden.B '); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName')], [false, 'yarden.b']);
+  await signIn('inconnu.x'); await u.waitForTimeout(50); same('login inconnu', await text(u, '#loginError'), 'Nom de connexion inconnu.');
+  await signIn('yarden.be'); await u.waitForTimeout(50); same('login desactive refuse', await u.isVisible('#signIn'), true);
+  await signIn(' Yarden.B '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName')], [false, 'yarden.b']);
   await add(u, 'A1'); await u.reload();
   same('session gardee et auteur', [await u.isVisible('#signIn'), JSON.parse(await u.evaluate(() => localStorage['inventory_data:INV-2026-12-08']))[0].createdBy], [false, 'yarden.b']);
-  await u.click('#signOut'); same('deconnexion', await u.isVisible('#signIn'), true);
+  await u.click('#signOut'); await u.waitForTimeout(50); same('deconnexion', await u.isVisible('#signIn'), true);
   await u.click('#signIn a'); await u.waitForSelector('#adminDialog[open]');
   const admin = async value => { await u.fill('#adminPassword', value); await u.click('#adminDialog button'); await u.waitForTimeout(400); };
   await admin('faux'); same('mauvais mot de passe', [await text(u, '#adminError'), await u.isVisible('#adminDialog')], ['Mot de passe incorrect.', true]);

@@ -104,6 +104,35 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "Serveur": "Server",
+      "Partager les inventaires entre plusieurs PC.": "Share inventories between several PCs.",
+      "Vous utilisez le serveur : les inventaires, les utilisateurs et les paramètres sont partagés entre tous les PC.": "You are using the server: inventories, users and settings are shared between all PCs.",
+      "Utiliser le serveur de l'entreprise": "Use the company server",
+      "Désactivé : les données restent dans ce navigateur.": "Off: data stays in this browser.",
+      "Adresse du serveur": "Server address",
+      "Tester le serveur": "Test the server",
+      "Test en cours…": "Testing…",
+      "Serveur trouvé.": "Server found.",
+      "Aucun serveur d’inventaire à cette adresse.": "No inventory server at this address.",
+      "Le service informatique installe le serveur et donne son adresse. L'application s'ouvrira alors directement sur le serveur. Les inventaires de ce navigateur ne sont pas envoyés : exportez-les d'abord en JSON.": "The IT department installs the server and gives its address. The app will then open directly on the server. Inventories in this browser are not sent: export them as JSON first.",
+      "Paramètres enregistrés sur le serveur.": "Settings saved on the server.",
+      "Échec de sauvegarde : le serveur a refusé ou ne répond pas.": "Save failed: the server refused or is not responding.",
+      "L’adresse du serveur doit commencer par http:// ou https://.": "The server address must start with http:// or https://.",
+      "Qui peut saisir": "Who can enter items",
+      "Tous les utilisateurs": "All users",
+      "Seulement les chefs d'équipe": "Team leaders only",
+      "Rôle": "Role",
+      "Chef d'équipe": "Team leader",
+      "Changer le rôle": "Change role",
+      "La saisie est réservée aux chefs d’équipe.": "Entry is restricted to team leaders.",
+      "Trop d’essais. Attendez 5 minutes.": "Too many attempts. Wait 5 minutes.",
+      "Le serveur ne répond pas.": "The server is not responding.",
+      "Le serveur ne répond pas : la saisie est bloquée. Rechargez la page dans un moment, ou vérifiez son adresse dans les paramètres ⚙.": "The server is not responding: entry is locked. Reload the page in a moment, or check its address in the settings ⚙.",
+      "Refusé : cet inventaire est fermé.": "Refused: this inventory is closed.",
+      "Refusé : l’administrateur a changé d’inventaire. Rechargez la page.": "Refused: the administrator switched inventories. Reload the page.",
+      "Refusé : reconnectez-vous.": "Refused: sign in again.",
+      "Le serveur a refusé cette modification.": "The server refused this change.",
+      "Le serveur ne répond pas. Gardez cette page ouverte : l’envoi reprendra tout seul.": "The server is not responding. Keep this page open: sending will resume by itself.",
       "Un fichier Excel par année, avec un onglet par inventaire de cette année. {annee} est remplacé par l'année. L'année vient de l'identifiant de l'inventaire (INV-2026-12-08 : 2026), sinon de la date de saisie.": "One Excel file per year, with one tab per inventory of that year. {annee} is replaced by the year. The year comes from the inventory ID (INV-2026-12-08: 2026), otherwise from the entry date.",
       "Nom de l'inventaire": "Inventory name",
       "Nom du fichier Excel": "Excel file name",
@@ -127,7 +156,7 @@
       "Prénom": "First name",
       "Nom": "Last name",
       "Ajouter l'utilisateur": "Add the user",
-      "Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Ces comptes existent seulement dans ce navigateur.": "As soon as one user is active, signing in is required for entry. These accounts exist only in this browser.",
+      "Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent seulement dans ce navigateur.": "As soon as one user is active, signing in is required for entry. Without a server, these accounts exist only in this browser.",
       "Changer le mot de passe": "Change the password",
       "Quitter l'espace administrateur": "Leave the administrator area",
       "Entrez le mot de passe pour ouvrir les paramètres.": "Enter the password to open the settings.",
@@ -217,7 +246,7 @@
   window.InventoryI18n = {t:lookup, setLanguage, getLanguage};
   function init() {
     let saved = 'fr';
-    try { saved = localStorage.getItem('inventory_language') || JSON.parse(localStorage.getItem('inventory_settings_v1') || '{}').defaultLanguage || 'fr'; } catch {}
+    try { saved = localStorage.getItem('inventory_language') || window.CONFIG?.SERVER?.settings.defaultLanguage || JSON.parse(localStorage.getItem('inventory_settings_v1') || '{}').defaultLanguage || 'fr'; } catch {}
     setLanguage(saved, false);
     document.querySelectorAll('#languageSelect, [name="defaultLanguage"]').forEach(select => {
       select.addEventListener('change', () => setLanguage(select.value));

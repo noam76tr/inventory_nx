@@ -27,9 +27,9 @@
     node.addEventListener('click', action);
     return node;
   }
-  function change(login, update, message) {
+  async function change(login, update, message) {
     const next = users.list().map(user => user.login === login ? update({ ...user }) : user).filter(Boolean);
-    say(users.save(next) ? message : 'Échec de sauvegarde : stockage local indisponible.');
+    say(await users.save(next) ? message : 'Échec de sauvegarde : stockage local indisponible.');
     render();
   }
   function rename(user) {
@@ -46,7 +46,7 @@
     body.replaceChildren(...users.list().map(user => {
       const row = document.createElement('tr');
       row.className = user.active ? '' : 'is-off';
-      for (const text of [`${user.first} ${user.last}`, user.login, tr(user.active ? 'Actif' : 'Désactivé')]) {
+      for (const text of [`${user.first} ${user.last}`, user.login, tr(user.role === 'leader' ? 'Chef d’équipe' : 'Utilisateur'), tr(user.active ? 'Actif' : 'Désactivé')]) {
         const cell = document.createElement('td');
         cell.textContent = text;
         row.append(cell);
@@ -54,6 +54,7 @@
       const actions = document.createElement('td');
       actions.append(
         button('Modifier', 'outline-btn', () => rename(user)),
+        button('Changer le rôle', 'outline-btn', () => change(user.login, item => ({ ...item, role: item.role === 'leader' ? 'user' : 'leader' }), 'Utilisateur modifié.')),
         button(user.active ? 'Désactiver' : 'Réactiver', 'outline-btn', () => change(user.login, item => ({ ...item, active: !item.active }), 'Utilisateur modifié.')),
         button('Supprimer', 'outline-btn', () => {
           if (confirm(`${tr('Supprimer')} ${user.login} ?`)) change(user.login, () => null, 'Utilisateur supprimé.');
@@ -68,9 +69,12 @@
 
   $('adminDialog').querySelector('form').addEventListener('submit', async event => {
     event.preventDefault();
-    if (await users.signInAdmin($('adminPassword').value)) $('adminDialog').close();
-    else $('adminError').textContent = tr('Mot de passe incorrect.');
+    const refused = await users.signInAdmin($('adminPassword').value);
     $('adminPassword').value = '';
+    $('adminError').textContent = tr(refused);
+    if (refused) return;
+    if (InventoryStore.server) location.reload(); // La liste des utilisateurs n'est envoyee qu'a l'administrateur.
+    else $('adminDialog').close();
   });
   $('adminCreate').addEventListener('submit', async event => {
     event.preventDefault();
@@ -84,13 +88,13 @@
     }
   });
   $('changePassword').addEventListener('click', () => { $('adminCreate').hidden = false; $('newPassword').focus(); });
-  $('adminSignOut').addEventListener('click', () => { users.signOutAdmin(); location.href = 'index_multilingue.html'; });
-  $('userForm').addEventListener('submit', event => {
+  $('adminSignOut').addEventListener('click', async () => { await users.signOutAdmin(); location.href = 'index_multilingue.html'; });
+  $('userForm').addEventListener('submit', async event => {
     event.preventDefault();
     const [first, last] = [$('userFirst').value.trim(), $('userLast').value.trim()];
     const login = users.makeLogin(first, last);
     if (!login) { say('Saisissez un prénom et un nom.'); return; }
-    if (!users.save([...users.list(), { first, last, login, active: true }])) { say('Échec de sauvegarde : stockage local indisponible.'); return; }
+    if (!await users.save([...users.list(), { first, last, login, role: $('userRole').value, active: true }])) { say('Échec de sauvegarde : stockage local indisponible.'); return; }
     event.target.reset(); say('Utilisateur ajouté.'); render(); $('userFirst').focus();
   });
   for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', preview);

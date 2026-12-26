@@ -29,6 +29,7 @@
   <section class="entry-panel" aria-labelledby="entryTitle">
     <div class="section-title"><div><p class="eyebrow">SAISIE RAPIDE</p><h2 id="entryTitle">Ajouter un article</h2><p class="section-subtitle">Renseignez les trois champs, puis ajoutez l'article à votre liste.</p></div><span class="shortcut-hint" id="entryHint">↵ Entrée pour ajouter</span></div>
     <p id="lockNotice" class="lock-notice" hidden>La saisie est bloquée : cet inventaire est fermé ou archivé. Pour la rouvrir, mettez le statut sur Ouvert dans les paramètres ⚙.</p>
+    <p id="serverNotice" class="lock-notice" hidden>Le serveur ne répond pas : la saisie est bloquée. Rechargez la page dans un moment, ou vérifiez son adresse dans les paramètres ⚙.</p>
     <div class="form-row">
       <div class="field article-column"><label for="articleInput">Article <span class="required">*</span></label><input id="articleInput" type="text" placeholder="Ex. A1001" autocomplete="off" spellcheck="false" required aria-describedby="articleError"><small id="articleError" class="field-error" aria-live="polite"></small></div>
       <div class="field quantity-column"><label for="quantityInput">Quantité <span class="required">*</span></label><input id="quantityInput" type="number" min="1" step="1" value="1" inputmode="numeric" required aria-describedby="quantityError"><small id="quantityError" class="field-error" aria-live="polite"></small></div>
@@ -55,8 +56,10 @@
       <a href="settings_multilingue.html">Espace administrateur</a>
     </form>
   </dialog>
-  <script>const CONFIG = {VERSION:'1.0',INVENTORY_ID:'INV-2026-12-08',DEFAULT_LANGUAGE:'fr',ENABLE_DARK_MODE:true,ENABLE_LOCAL_STORAGE:true,SHAREPOINT_SITE:'',INVENTORY_LIST:'InventaireArticles',CATALOG_LIST:'CatalogueArticles'};</script>
+  <script src="config.js"></script>
   <script src="i18n.js"></script>
+  <script src="sync.js"></script>
+  <script src="store.js"></script>
   <script src="excel.js"></script>
   <script src="users.js"></script>
   <script src="appV1_2_corrige.js"></script>

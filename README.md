@@ -12,6 +12,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
 - Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année
+- Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
+- Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe
 - Créer des utilisateurs (`prenom.n`) et protéger les paramètres par un mot de passe administrateur (⚙ → Utilisateurs)
 - Exporter la liste affichée en JSON (sauvegarde) ou en CSV
 - Importer une sauvegarde JSON
@@ -29,8 +31,8 @@ Les réglages s'ouvrent avec le bouton ⚙.
 
 ## Où sont les données ?
 
-Les articles et les réglages restent dans le navigateur de l'appareil utilisé.
-Ils ne sont envoyés ni sur GitHub ni sur un serveur.
+Sans serveur, les articles et les réglages restent dans le navigateur de l'appareil utilisé.
+Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés dessus et partagés. Sans serveur :
 
 - Un autre navigateur ou un autre PC n'affiche pas la même liste.
 - Effacer les données du navigateur efface aussi l'inventaire.
@@ -52,7 +54,9 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 | `users.js`, `settings_users.js`, `users.css` | Utilisateurs, administrateur et connexion |
 | `i18n.js` | Traductions français / anglais |
 | `README.md` / `README.en.md` | Présentation en français / en anglais |
-| `tests/check.js` | Vérification automatique : `node tests/check.js` (nécessite Playwright) |
+| `config.js`, `store.js`, `sync.js` | Enregistrement sur ce PC ou sur le serveur |
+| `server/` | Serveur optionnel et sa notice |
+| `tests/` | Vérifications automatiques (nécessitent Playwright) |
 | `CLAUDE.md` | Guide technique pour Claude Code (en anglais) |
 
 ## Pas encore disponible

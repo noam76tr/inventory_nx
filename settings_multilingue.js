@@ -38,6 +38,7 @@
     const qty = Number(values.defaultQuantity);
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 999999) return 'La quantité par défaut doit être un entier entre 1 et 999999.';
     if (values.catalogRequired && values.freeEntry) return 'Choisissez soit la saisie libre, soit le catalogue obligatoire.';
+    if (values.useServer && !/^https?:\/\/[^\s/]+/.test(values.serverUrl)) return 'L’adresse du serveur doit commencer par http:// ou https://.';
     if (values.sharepointSite) {
       try {
         const url = new URL(values.sharepointSite);
@@ -50,7 +51,7 @@
   function load() {
     let values = {};
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = InventoryStore.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) values = parsed;
@@ -60,21 +61,21 @@
     announce('Paramètres chargés');
   }
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     const values = collect();
     const error = validate(values);
     if (error) { announce(error); notice.textContent = tr(error); return; }
     try {
-      localStorage.setItem(KEY, JSON.stringify(values));
+      await InventoryStore.saveSettings(values);
       // Compatibility with the current app.js V1.0 storage keys.
       localStorage.setItem('inventory_language', values.defaultLanguage);
       if (window.InventoryI18n) InventoryI18n.setLanguage(values.defaultLanguage, false);
       localStorage.setItem('inventory_theme', values.theme);
-      announce('Paramètres enregistrés sur cet appareil.');
+      announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');
       notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
     } catch {
-      announce('Échec de sauvegarde : stockage local indisponible.');
+      announce(InventoryStore.server ? 'Échec de sauvegarde : le serveur a refusé ou ne répond pas.' : 'Échec de sauvegarde : stockage local indisponible.');
     }
   });
 
@@ -92,6 +93,19 @@
       document.querySelectorAll('.nav-link').forEach(item => item.classList.remove('active'));
       link.classList.add('active');
     });
+  });
+
+  // Emplacement des donnees : ce navigateur, ou le serveur de l'entreprise.
+  document.getElementById('serverChoice').hidden = Boolean(InventoryStore.server);
+  document.getElementById('serverActive').hidden = !InventoryStore.server;
+  document.getElementById('testServer').addEventListener('click', async () => {
+    const result = document.getElementById('serverResult');
+    result.textContent = tr('Test en cours…');
+    try {
+      const reply = await fetch(`${form.elements.serverUrl.value.trim().replace(/\/+$/, '')}/api/ping`, { signal: AbortSignal.timeout(5000) });
+      if ((await reply.json()).app !== 'inventory') throw new Error();
+      result.textContent = tr('Serveur trouvé.');
+    } catch { result.textContent = tr('Aucun serveur d’inventaire à cette adresse.'); }
   });
 
   load();
