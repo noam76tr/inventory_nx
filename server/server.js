@@ -9,7 +9,7 @@ const FILE = path.join(DATA, 'inventory.json'), DEFAULT_ID = 'INV-2026-12-08';
 const MAX_BODY = 5e6, SESSION_MS = 12 * 3600e3;
 // Seuls ces fichiers sont publics.
 const PAGES = Object.fromEntries(['index_multilingue.html', 'settings_multilingue.html', 'style_statut_titre.css', 'settings.css', 'users.css', 'i18n.js',
-  'sync.js', 'store.js', 'excel.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
+  'sync.js', 'store.js', 'excel.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'catalog.js', 'settings_catalog.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
 PAGES['/'] = 'index_multilingue.html';
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
@@ -38,8 +38,18 @@ const text = (value, max) => { if (typeof value !== 'string' || !value.trim() ||
 const article = value => text(value, 200).toUpperCase();
 const type = value => { if (!TYPES.includes(value)) throw new Refused(400, 'invalid'); return value; };
 const plain = value => { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Refused(400, 'invalid'); return value; };
-function checkOps(ops, login) {
+const catalog = () => db.catalog || { mode: 'warn', items: [], revision: 0 };
+function checkCatalog(value) {
+  if (!['warn', 'block', 'off'].includes(value.mode) || !Array.isArray(value.items) || value.items.length > 50000) throw new Refused(400, 'invalid');
+  const optional = (field, max) => { if (typeof field !== 'string' || field.length > max) throw new Refused(400, 'invalid'); return field.trim(); };
+  const items = value.items.map(item => ({ article: article(plain(item).article), name: optional(item.name, 200), barcode: optional(item.barcode, 100).toUpperCase() }));
+  if (new Set(items.map(item => item.article)).size !== items.length) throw new Refused(400, 'duplicate');
+  return { mode: value.mode, items, revision: catalog().revision + 1 };
+}
+function checkOps(ops, login, rows) {
   if (!Array.isArray(ops) || ops.length > 50000) throw new Refused(400, 'invalid');
+  const { mode, items } = catalog(), known = mode === 'block' && items.length ? new Set(items.map(item => item.article)) : null;
+  const listed = value => { const name = article(value); if (known && !known.has(name)) throw new Refused(409, 'catalog'); return name; };
   const now = new Date().toISOString(); // L'auteur et l'heure viennent du serveur, jamais du navigateur.
   return ops.map(item => {
     const op = plain(item);
@@ -47,10 +57,10 @@ function checkOps(ops, login) {
     if (op.op === 'add') {
       const row = plain(op.row);
       if (!Number.isSafeInteger(row.quantity) || row.quantity < 1) throw new Refused(400, 'invalid');
-      return { op: 'add', row: { article: article(row.article), quantity: row.quantity, type: type(row.type), clientRowId: text(row.clientRowId, 80), created: now, createdBy: login } };
+      return { op: 'add', row: { article: listed(row.article), quantity: row.quantity, type: type(row.type), clientRowId: text(row.clientRowId, 80), created: now, createdBy: login } };
     }
     if (op.op !== 'change' || !Number.isSafeInteger(op.delta)) throw new Refused(400, 'invalid');
-    return { op: 'change', id: text(op.id, 80), delta: op.delta, ...(op.article === undefined ? {} : { article: article(op.article), type: type(op.type) }), modified: now, modifiedBy: login };
+    return { op: 'change', id: text(op.id, 80), delta: op.delta, ...(op.article === undefined ? {} : { article: rows.some(row => row.clientRowId === op.id && row.article === op.article) ? op.article : listed(op.article), type: type(op.type) }), modified: now, modifiedBy: login };
   });
 }
 function checkUsers(list) {
@@ -131,11 +141,12 @@ const routes = {
   },
   'PUT settings'({ body, admin }) { admin(); save({ ...db, settings: checkSettings(body) }); return {}; },
   'PUT users'({ body, admin }) { admin(); save({ ...db, users: checkUsers(body.users) }); return {}; },
+  'PUT catalog'({ body, admin }) { admin(); save({ ...db, catalog: checkCatalog(body) }); return {}; },
   'PUT inventories'({ body, admin }) { admin(); save({ ...db, list: checkList(body) }); return {}; },
   'GET rows'({ query, me }) {
     me();
     const id = String(query.get('id'));
-    return { list: list(), rows: Object.hasOwn(db.inventories, id) ? db.inventories[id] : [] };
+    return { list: list(), catalog: catalog().revision, rows: Object.hasOwn(db.inventories, id) ? db.inventories[id] : [] };
   },
   'POST rows'({ body, me }) {
     const user = me(), id = text(body.id, 80), batch = text(body.batch, 80);
@@ -144,7 +155,7 @@ const routes = {
     const batches = db.batches || [];
     if (batches.includes(batch)) return { rows: db.inventories[id] || [] }; // Deja recu : la reponse s'etait perdue.
     if (inventory.status !== 'open') throw new Refused(409, 'closed');
-    const rows = apply(db.inventories[id] || [], checkOps(body.ops, user.login));
+    const rows = apply(db.inventories[id] || [], checkOps(body.ops, user.login, db.inventories[id] || []));
     save({ ...db, inventories: { ...db.inventories, [id]: rows }, batches: [...batches, batch].slice(-500) });
     return { rows };
   }
@@ -152,7 +163,8 @@ const routes = {
 function boot(request) { // Remplace config.js : etat de depart de la page.
   const session = sessionOf(request), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   const server = { me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
-    users: session?.admin ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {} };
+    users: session?.admin ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
+    catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;
 }
 function readBody(request) {

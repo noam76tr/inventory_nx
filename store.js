@@ -65,7 +65,7 @@
     try {
       const state = await api('GET', `rows?id=${encodeURIComponent(id)}`);
       if (busy || pending || diff(base, wanted).length) return;
-      if (JSON.stringify(state.list) !== JSON.stringify(server.list)) { location.reload(); return; }
+      if (state.catalog !== server.catalogRevision || JSON.stringify(state.list) !== JSON.stringify(server.list)) { location.reload(); return; }
       const changed = JSON.stringify(state.rows) !== JSON.stringify(base);
       base = state.rows;
       if (changed || offline) { offline = false; show(base); }

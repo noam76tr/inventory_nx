@@ -33,7 +33,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 **Answering**
 - Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
 - One topic per conversation: suggest a new one when the subject changes. This file holds the context.
-- Keep this file under 7.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
+- Keep this file under 8 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
 | File | Role |
@@ -46,6 +46,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `users.js` | Users and admin rules: `window.InventoryUsers` (`makeLogin`, `signIn`, `setAdminPassword`…) |
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
+| `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
 | `config.js` | `CONFIG`: default inventory id, `SERVER` (`null` = PC mode; the server sends its own version) |
@@ -62,6 +63,7 @@ start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn
 - `inventory_settings_v1`: all settings (JSON)
 - `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
 - `inventory_list`: `{ current, items: [{ id, name, status }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
+- `inventory_catalog`: `{ mode, items: [{ article, name, barcode }] }`, mode `warn` (default) / `block` / `off`
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
 - `inventory_users`: `[{ first, last, login, role, active }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
 - sessionStorage `inventory_session` (login) and `inventory_admin_session`: end with the tab
@@ -98,5 +100,5 @@ Never rename a key or change the row shape without a migration: users would lose
 
 ## Not built yet
 Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
-adjust the counts in `tests/check.js`: SharePoint, catalog,
+adjust the counts in `tests/check.js`: SharePoint,
 PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.

@@ -36,7 +36,6 @@
   function validate(values) {
     const qty = Number(values.defaultQuantity);
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 999999) return 'La quantité par défaut doit être un entier entre 1 et 999999.';
-    if (values.catalogRequired && values.freeEntry) return 'Choisissez soit la saisie libre, soit le catalogue obligatoire.';
     if (values.useServer && !/^https?:\/\/[^\s/]+/.test(values.serverUrl)) return 'L’adresse du serveur doit commencer par http:// ou https://.';
     if (values.sharepointSite) {
       try {

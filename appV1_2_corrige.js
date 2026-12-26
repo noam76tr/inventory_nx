@@ -14,7 +14,7 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
-    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
+    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), year: $('exportYear'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -97,10 +97,13 @@
   }
   function clearErrors() { [el.article, el.quantity, el.type].forEach(input => setError(input, '')); }
   function validateForm() {
-    const article = normalizeArticle(el.article.value);
+    const typed = normalizeArticle(el.article.value);
+    const article = InventoryCatalog.find(typed)?.article || typed; // Un code-barres devient son numero d'article.
     const quantity = Number(el.quantity.value);
     const type = el.type.value;
-    const articleError = article ? '' : 'Saisissez un numéro d’article.';
+    const kept = editId !== null && rows.find(row => row.clientRowId === editId)?.article === article;
+    const articleError = !article ? 'Saisissez un numéro d’article.'
+      : InventoryCatalog.blocks() && InventoryCatalog.unknown(article) && !kept ? 'Ce numéro n’est pas dans le catalogue.' : '';
     const quantityError = !el.quantity.value.trim() || !Number.isSafeInteger(quantity) || quantity < 1
       ? 'Saisissez un entier supérieur à 0.' : '';
     const typeError = ['Stock', 'Défectueux'].includes(type) ? '' : 'Choisissez un type valide.';
@@ -128,7 +131,7 @@
     const query = (el.search?.value || '').trim().toLowerCase();
     el.table.replaceChildren();
     rows.forEach((item, index) => {
-      if (query && !item.article.toLowerCase().includes(query)) return;
+      if (query && !`${item.article} ${InventoryCatalog.find(item.article)?.name || ''}`.toLowerCase().includes(query)) return;
       const rowElement = document.createElement('tr');
       rowElement.className = item.type === 'Stock' ? 'stock-row' : 'defect-row';
       const cells = [String(index + 1), item.article, String(item.quantity), tr(item.type)];
@@ -137,6 +140,17 @@
         td.textContent = text; // Ne jamais injecter un article dans innerHTML.
         rowElement.appendChild(td);
       });
+      const known = InventoryCatalog.find(item.article), articleCell = rowElement.children[1];
+      if (known?.article === item.article && known.name) {
+        const name = document.createElement('small');
+        name.className = 'item-name'; name.textContent = known.name;
+        articleCell.appendChild(name);
+      } else if (InventoryCatalog.unknown(item.article)) {
+        const mark = document.createElement('span');
+        mark.className = 'unknown-item'; mark.textContent = tr('⚠ Inconnu');
+        mark.title = tr('Ce numéro n’est pas dans le catalogue.');
+        articleCell.appendChild(mark);
+      }
       const actions = document.createElement('td');
       rowElement.appendChild(actions);
       el.table.appendChild(rowElement);
@@ -187,6 +201,7 @@
         showStatus('Article ajouté.');
       }
     }
+    if (InventoryCatalog.unknown(data.article)) showStatus(tr('Enregistré, mais {article} n’est pas dans le catalogue : vérifiez le numéro.').replace('{article}', () => data.article));
     clearForm();
 
 	// Réinitialiser la recherche après l'ajout
@@ -431,6 +446,7 @@ async function reset() {
     const imported = cleanRows(source);
     if (!imported.length) { showStatus('Aucun article valide dans ce fichier. La liste n’a pas été modifiée.'); return; }
 
+    if (InventoryCatalog.blocks() && imported.some(row => InventoryCatalog.unknown(row.article))) { showStatus('Import refusé : le fichier contient des numéros absents du catalogue.'); return; }
     const ignored = source.length - imported.length;
     const otherId = data.inventaireId && String(data.inventaireId) !== activeInventoryId ? String(data.inventaireId) : '';
     const message = [
@@ -554,6 +570,7 @@ async function reset() {
       input.addEventListener('input', clear); input.addEventListener('change', clear);
     }
     el.search?.addEventListener('input', render);
+    el.article.addEventListener('input', () => el.articleList?.replaceChildren(...InventoryCatalog.suggest(el.article.value).map(item => new Option(item.name, item.article))));
     el.save?.addEventListener('click', manualSave);
     el.reset?.addEventListener('click', reset);
     el.export?.addEventListener('click', exportJSON);
@@ -603,7 +620,7 @@ async function reset() {
     });
     showUser();
   }
-  const REFUSALS = { closed: 'Refusé : cet inventaire est fermé.', unknown: 'Refusé : cet inventaire n’existe plus. Rechargez la page.', 'sign-in': 'Refusé : reconnectez-vous.' };
+  const REFUSALS = { catalog: 'Refusé : ce numéro n’est pas dans le catalogue.', closed: 'Refusé : cet inventaire est fermé.', unknown: 'Refusé : cet inventaire n’existe plus. Rechargez la page.', 'sign-in': 'Refusé : reconnectez-vous.' };
   function bindServer() {
     InventoryStore.connect(next => { rows = cleanRows(next); render(); }, error => showStatus(error.status
       ? REFUSALS[error.message] || 'Le serveur a refusé cette modification.'

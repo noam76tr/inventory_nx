@@ -101,6 +101,16 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('inventaire rempli non supprimable', await admin.evaluate(() => InventoryStore.api('PUT', 'inventories', { current: 'INV-2027', items: [{ id: 'INV-2027', name: '', status: 'open' }] }).catch(e => e.message)), 'not-empty');
   same('liste reservee a l administrateur', await one.evaluate(() => InventoryStore.api('PUT', 'inventories', InventoryList.data()).catch(e => e.status)), 401);
 
+  // Catalogue partage, verifie aussi par le serveur
+  await admin.reload(); await admin.fill('#itemArticle', 'E1'); await admin.fill('#itemName', 'Ecrou'); await admin.click('#itemForm button[type=submit]'); await admin.waitForFunction(() => catalogMessage.textContent === 'Article enregistré.');
+  await admin.selectOption('#catalogMode', 'block'); await admin.waitForFunction(() => catalogMessage.textContent === 'Réglage enregistré.');
+  await one.waitForFunction(() => window.InventoryCatalog?.blocks());
+  same('catalogue partage', await one.locator('.item-name').allInnerTexts(), ['Ecrou']);
+  same('refus par le serveur', await one.evaluate(() => InventoryStore.api('POST', 'rows', { id: 'INV-2026-12-08', batch: 'cat', ops: [{ op: 'add', row: { article: 'ZZ', quantity: 1, type: 'Stock', clientRowId: 'zz' } }] }).catch(e => e.message)), 'catalog');
+  await one.locator('.edit-btn').first().click(); await one.selectOption('#typeInput', 'Défectueux'); await one.click('#addBtn'); await one.waitForTimeout(300);
+  same('ancienne ligne corrigeable', JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2026-12-08'].filter(r => r.type !== 'Stock').length, 1);
+  same('catalogue reserve a l administrateur', await one.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status)), 401);
+
   // Le PC qui ouvre l'ancienne page est envoye vers le serveur, ou bloque si celui-ci ne repond pas
   const file = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
   const local = await open(file('settings_multilingue.html'));

@@ -59,7 +59,7 @@ function same(name, actual, expected) {
   same('options sans effet', await s.goto(SETTINGS).then(() => s.evaluate(() => {
     const soon = [...document.querySelectorAll('.soon')].map(e => e.closest('label,button'));
     return [soon.length, soon.every(e => e.disabled || e.querySelector(':disabled')), document.querySelectorAll('[name]:disabled').length];
-  })), [9, true, 8]);
+  })), [5, true, 4]);
 
   // Inventaire ferme ou archive : lecture seule, export possible
   const l = await open(APP); await add(l, 'L1');
@@ -135,6 +135,29 @@ function same(name, actual, expected) {
   same('retour, rien de perdu', [await m.isDisabled('#addBtn'), await m.locator('#tableBody td:nth-child(2)').allInnerTexts()], [false, ['N1']]);
   await m.goto(SETTINGS); await line(m, 'AUTRE').locator('select').selectOption('archived'); await m.goto(APP);
   same('archive non propose', await m.locator('#inventorySelect option').count(), 3);
+
+  // Catalogue
+  const k = await open(APP);
+  await add(k, 'A1'); await add(k, 'A1O01'); same('sans catalogue, rien de signale', await k.locator('.unknown-item').count(), 0);
+  await k.goto(SETTINGS); await k.click('#fromInventories'); await k.waitForTimeout(30);
+  const catalog = () => k.evaluate(() => InventoryCatalog.data().items.map(i => [i.article, i.name, i.barcode].join('|')));
+  same('repris des inventaires', await catalog(), ['A1||', 'A1O01||']);
+  k.on('dialog', d => d.accept());
+  await k.locator('#catalogBody tr').nth(1).locator('button', { hasText: 'Supprimer' }).click(); await k.waitForTimeout(30);
+  const csv = async content => { fs.writeFileSync(path.join(tmp, 'c.csv'), content); await k.setInputFiles('#catalogFile', path.join(tmp, 'c.csv')); await k.waitForTimeout(80); };
+  await csv('Article;Désignation;Code-barres\r\nA1;"Vis; ""6"" mm";376001\r\n="00123";Écrou;376002\r\nB2;Doublon;376001\r\n');
+  same('import CSV', [await catalog(), await text(k, '#catalogMessage')], [['00123|Écrou|376002', 'A1|Vis; "6" mm|376001', 'B2|Doublon|'], 'Import terminé : 2 nouvel(s) article(s). 1 code(s)-barres déjà utilisé(s) ont été ignorés.']);
+  await csv(Buffer.from('C3,Pi\xe8ce', 'latin1')); same('CSV ancien Excel', (await catalog())[3], 'C3|Pièce|');
+  await csv(Buffer.from([80, 75, 3, 4, 0, 0, 1])); same('fichier xlsx refuse', (await text(k, '#catalogMessage')).startsWith('Aucun article'), true);
+  await k.fill('#itemArticle', 'd4'); await k.fill('#itemBarcode', '376002'); await k.click('#itemForm button[type=submit]'); same('code-barres unique', (await catalog()).length, 4);
+  await k.goto(APP);
+  same('inconnu signale', await k.locator('#tableBody tr').evaluateAll(r => r.map(x => x.children[1].textContent)), ['A1Vis; "6" mm', 'A1O01⚠ Inconnu']);
+  await k.fill('#articleInput', 'ecr'); await k.fill('#articleInput', 'écr'); same('proposition par designation', await k.locator('#articleList option').evaluateAll(o => o.map(x => x.value)), ['00123']);
+  await add(k, '376001', 2); same('code-barres vers article', await k.locator('#tableBody tr').first().locator('td').nth(2).innerText(), '3');
+  await add(k, 'X9'); same('avertissement sans bloquer', [await count(k), await text(k, '#statusMessage')], [3, 'Enregistré, mais X9 n’est pas dans le catalogue : vérifiez le numéro.']);
+  await k.goto(SETTINGS); await k.selectOption('#catalogMode', 'block'); await k.goto(APP);
+  await add(k, 'X10'); same('refus', [await count(k), await text(k, '#articleError')], [3, 'Ce numéro n’est pas dans le catalogue.']);
+  await k.locator('.edit-btn').nth(1).click(); await k.fill('#quantityInput', '8'); await k.click('#addBtn'); same('ancienne ligne corrigeable', await k.locator('#tableBody tr').nth(1).locator('td').nth(2).innerText(), '8');
 
   // Administrateur et utilisateurs
   const u = await open(APP, 'fr-FR', false);

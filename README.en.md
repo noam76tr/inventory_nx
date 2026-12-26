@@ -19,6 +19,7 @@ It runs directly in the browser, with nothing to install.
 - Export the displayed list as JSON (backup) or CSV
 - Import a JSON backup
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
+- Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
 - Manage several inventories (⚙ → Inventories) and switch between them on the entry page
 - Close or archive each inventory: the list can still be viewed and exported, but no longer changed
 - Change the language (French / English), theme (light / dark) and colors
@@ -66,7 +67,6 @@ They are never sent to GitHub. With the server, they are saved on it and shared.
 These options are displayed with a "Soon" badge and cannot be used yet:
 
 - Sending to SharePoint and Power Automate
-- Item catalog
 - PDF export
 - Spanish, German and Hebrew
 

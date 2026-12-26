@@ -32,7 +32,7 @@
     <p id="lockNotice" class="lock-notice" hidden>La saisie est bloquée : cet inventaire est fermé ou archivé. Pour la rouvrir, mettez le statut sur Ouvert dans les paramètres ⚙.</p>
     <p id="serverNotice" class="lock-notice" hidden>Le serveur ne répond pas : la saisie est bloquée. Rechargez la page dans un moment, ou vérifiez son adresse dans les paramètres ⚙.</p>
     <div class="form-row">
-      <div class="field article-column"><label for="articleInput">Article <span class="required">*</span></label><input id="articleInput" type="text" placeholder="Ex. A1001" autocomplete="off" spellcheck="false" required aria-describedby="articleError"><small id="articleError" class="field-error" aria-live="polite"></small></div>
+      <div class="field article-column"><label for="articleInput">Article <span class="required">*</span></label><input id="articleInput" list="articleList" type="text" placeholder="Ex. A1001" autocomplete="off" spellcheck="false" required aria-describedby="articleError"><datalist id="articleList"></datalist><small id="articleError" class="field-error" aria-live="polite"></small></div>
       <div class="field quantity-column"><label for="quantityInput">Quantité <span class="required">*</span></label><input id="quantityInput" type="number" min="1" step="1" value="1" inputmode="numeric" required aria-describedby="quantityError"><small id="quantityError" class="field-error" aria-live="polite"></small></div>
       <div class="field type-column"><label for="typeInput">Type <span class="required">*</span></label><select id="typeInput" required aria-describedby="typeError"><option value="Stock">Stock</option><option value="Défectueux">Défectueux</option></select><small id="typeError" class="field-error" aria-live="polite"></small></div>
       <div class="field button-column"><button type="button" id="addBtn">＋ Ajouter</button></div>
@@ -64,6 +64,7 @@
   <script src="sync.js"></script>
   <script src="store.js"></script>
   <script src="theme.js"></script>
+  <script src="catalog.js"></script>
   <script src="excel.js"></script>
   <script src="users.js"></script>
   <script src="appV1_2_corrige.js"></script>

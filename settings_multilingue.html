@@ -15,7 +15,9 @@
   <script src="theme.js" defer></script>
   <script src="users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
+  <script src="catalog.js" defer></script>
   <script src="settings_inventories.js" defer></script>
+  <script src="settings_catalog.js" defer></script>
   <script src="settings_users.js" defer></script>
 </head>
 <body>
@@ -24,8 +26,8 @@
       <div class="brand"><span class="brand-icon" aria-hidden="true">⚙</span><div><strong>Inventaire</strong><small>Configuration V1.0</small></div></div>
       <nav aria-label="Rubriques">
         <a href="#inventories" class="nav-link active">Inventaires</a>
-        <a href="#general" class="nav-link">Général</a>
         <a href="#catalog" class="nav-link">Catalogue articles</a>
+        <a href="#general" class="nav-link">Général</a>
         <a href="#scanner" class="nav-link">Scan code-barres</a>
         <a href="#languages" class="nav-link">Langues</a>
         <a href="#server" class="nav-link">Serveur</a>
@@ -56,6 +58,26 @@
         <div class="users-scroll"><table class="users-table"><thead><tr><th>Inventaire</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="inventoriesBody"></tbody></table></div>
         <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Un inventaire archivé n'est plus proposé dans la page de saisie.</p>
       </section>
+      <section class="settings-card" id="catalog" aria-labelledby="catalogTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">▦</span><div><h2 id="catalogTitle">Catalogue articles</h2><p>La liste de vos articles connus.</p></div></div>
+        <label class="field">Si un numéro n'est pas dans la liste<select id="catalogMode"><option value="warn">L'accepter et le signaler</option><option value="block">Le refuser</option><option value="off">L'accepter sans rien dire</option></select></label>
+        <p class="help-text">La liste sert dès qu'elle contient un article : les numéros sont proposés pendant la saisie, et un code-barres scanné est remplacé par son numéro d'article.</p>
+        <form id="itemForm">
+          <div class="fields-grid">
+            <label class="field">Article<input type="text" id="itemArticle" maxlength="200" autocomplete="off"></label>
+            <label class="field">Désignation<input type="text" id="itemName" maxlength="200" autocomplete="off"></label>
+            <label class="field">Code-barres<input type="text" id="itemBarcode" maxlength="100" autocomplete="off"></label>
+          </div>
+          <div class="section-actions"><button type="submit" class="save-btn">Enregistrer l'article</button><button type="button" id="fromInventories" class="outline-btn">Reprendre les articles des inventaires</button><button type="button" id="catalogImport" class="outline-btn">Importer (CSV)</button><input type="file" id="catalogFile" accept=".csv,.txt,text/csv" hidden></div>
+        </form>
+        <p class="help-text">Fichier CSV, une ligne par article : Article ; Désignation ; Code-barres. Dans Excel : Enregistrer sous, puis CSV.</p>
+        <p id="catalogMessage" class="users-message" role="status" aria-live="polite"></p>
+        <div id="catalogList" hidden>
+          <label class="field">Rechercher un article<input type="search" id="catalogSearch" autocomplete="off"></label>
+          <p id="catalogCount" class="help-text"></p>
+          <div class="users-scroll"><table class="users-table"><thead><tr><th>Article</th><th>Désignation</th><th>Code-barres</th><th>Actions</th></tr></thead><tbody id="catalogBody"></tbody></table></div>
+        </div>
+      </section>
       <form id="settingsForm" novalidate>
         <section class="settings-card" id="general" aria-labelledby="generalTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">◈</span><div><h2 id="generalTitle">Général</h2><p>Options de saisie et de sauvegarde.</p></div></div>
@@ -67,17 +89,6 @@
             <label class="switch-row"><span><strong>Confirmation avant réinitialisation</strong><small>Éviter l'effacement accidentel de la liste.</small></span><input type="checkbox" name="confirmReset" checked></label>
           </div>
           <label class="field short-field">Qui peut saisir<select name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
-        </section>
-
-        <section class="settings-card" id="catalog" aria-labelledby="catalogTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">▦</span><div><h2 id="catalogTitle">Catalogue articles</h2><p>Saisie libre aujourd'hui, catalogue officiel plus tard.</p></div></div>
-          <div class="option-list">
-            <label class="switch-row"><span><strong>Autoriser la saisie libre <em class="soon">Bientôt</em></strong><small>Accepter tout numéro d'article non vide.</small></span><input type="checkbox" name="freeEntry" disabled checked></label>
-            <label class="switch-row"><span><strong>Catalogue obligatoire <em class="soon">Bientôt</em></strong><small>Réserver les saisies aux références officielles.</small></span><input type="checkbox" name="catalogRequired" disabled></label>
-            <label class="switch-row"><span><strong>Validation automatique <em class="soon">Bientôt</em></strong><small>Contrôler les références dans CatalogueArticles.</small></span><input type="checkbox" name="catalogValidation" disabled></label>
-          </div>
-          <label class="field"><span>Nom de la liste catalogue <em class="soon">Bientôt</em></span><input name="catalogList" disabled type="text" value="CatalogueArticles"></label>
-          <p class="help-text">Les contrôles catalogue nécessitent la connexion SharePoint et ne sont pas actifs dans cette version.</p>
         </section>
 
         <section class="settings-card" id="scanner" aria-labelledby="scannerTitle">

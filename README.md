@@ -19,6 +19,7 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Exporter la liste affichée en JSON (sauvegarde) ou en CSV
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
+- Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
 - Gérer plusieurs inventaires (⚙ → Inventaires) et passer de l'un à l'autre dans la page de saisie
 - Fermer ou archiver chaque inventaire : la liste reste visible et exportable, mais n'est plus modifiable
 - Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs
@@ -66,7 +67,6 @@ Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés d
 Ces options sont affichées avec la mention « Bientôt » et ne sont pas encore utilisables :
 
 - Envoi vers SharePoint et Power Automate
-- Catalogue d'articles
 - Export PDF
 - Espagnol, allemand et hébreu
 
