@@ -34,7 +34,6 @@
   function announce(message) { status.textContent = tr(message); }
 
   function validate(values) {
-    if (!values.inventoryId) return 'L’identifiant de l’inventaire est obligatoire.';
     const qty = Number(values.defaultQuantity);
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 999999) return 'La quantité par défaut doit être un entier entre 1 et 999999.';
     if (values.catalogRequired && values.freeEntry) return 'Choisissez soit la saisie libre, soit le catalogue obligatoire.';

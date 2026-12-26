@@ -9,11 +9,13 @@
   <link rel="stylesheet" href="users.css">
   <script src="config.js" defer></script>
   <script src="i18n.js" defer></script>
+  <script src="inventories.js" defer></script>
   <script src="sync.js" defer></script>
   <script src="store.js" defer></script>
   <script src="theme.js" defer></script>
   <script src="users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
+  <script src="settings_inventories.js" defer></script>
   <script src="settings_users.js" defer></script>
 </head>
 <body>
@@ -21,8 +23,8 @@
     <aside class="settings-sidebar" aria-label="Navigation des paramètres">
       <div class="brand"><span class="brand-icon" aria-hidden="true">⚙</span><div><strong>Inventaire</strong><small>Configuration V1.0</small></div></div>
       <nav aria-label="Rubriques">
-        <a href="#general" class="nav-link active">Général</a>
-        <a href="#inventories" class="nav-link">Inventaires</a>
+        <a href="#inventories" class="nav-link active">Inventaires</a>
+        <a href="#general" class="nav-link">Général</a>
         <a href="#catalog" class="nav-link">Catalogue articles</a>
         <a href="#scanner" class="nav-link">Scan code-barres</a>
         <a href="#languages" class="nav-link">Langues</a>
@@ -41,6 +43,19 @@
         <div class="page-tools"><span class="version-badge">V1.0</span><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
+      <section class="settings-card" id="inventories" aria-labelledby="inventoriesTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><div><h2 id="inventoriesTitle">Inventaires</h2><p>Créer un inventaire et choisir celui en cours.</p></div></div>
+        <form id="newInventory">
+          <div class="fields-grid">
+            <label class="field">Identifiant de l'inventaire<input type="text" id="newId" maxlength="80" autocomplete="off"></label>
+            <label class="field">Nom de l'inventaire<input type="text" id="newName" maxlength="120" autocomplete="off" placeholder="Inventaire de fin d'année"></label>
+          </div>
+          <div class="section-actions"><button type="submit" class="save-btn">+ Nouvel inventaire</button></div>
+        </form>
+        <p id="inventoriesMessage" class="users-message" role="status" aria-live="polite"></p>
+        <div class="users-scroll"><table class="users-table"><thead><tr><th>Inventaire</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="inventoriesBody"></tbody></table></div>
+        <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Un inventaire archivé n'est plus proposé dans la page de saisie.</p>
+      </section>
       <form id="settingsForm" novalidate>
         <section class="settings-card" id="general" aria-labelledby="generalTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">◈</span><div><h2 id="generalTitle">Général</h2><p>Options de saisie et de sauvegarde.</p></div></div>
@@ -51,20 +66,7 @@
             <label class="switch-row"><span><strong>Confirmation avant suppression</strong><small>Demander confirmation avant de retirer un article.</small></span><input type="checkbox" name="confirmDelete" checked></label>
             <label class="switch-row"><span><strong>Confirmation avant réinitialisation</strong><small>Éviter l'effacement accidentel de la liste.</small></span><input type="checkbox" name="confirmReset" checked></label>
           </div>
-        </section>
-
-        <section class="settings-card" id="inventories" aria-labelledby="inventoriesTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><div><h2 id="inventoriesTitle">Inventaires</h2><p>Campagne active et gestion des périodes de comptage.</p></div></div>
-          <div class="fields-grid">
-            <label class="field">Identifiant de l'inventaire<input type="text" name="inventoryId" value="INV-2026-12-08" maxlength="80" required></label>
-            <label class="field"><span>Nom de l'inventaire <em class="soon">Bientôt</em></span><input type="text" name="inventoryName" disabled placeholder="Inventaire de fin d'année" maxlength="120"></label>
-            <label class="field field-wide"><span>Description <em class="soon">Bientôt</em></span><textarea name="inventoryDescription" disabled rows="3" maxlength="500" placeholder="Ex. Comptage de l'entrepôt principal"></textarea></label>
-            <label class="field">Statut<select name="inventoryStatus"><option value="open">Ouvert</option><option value="closed">Fermé</option><option value="archived">Archivé</option></select></label>
-            <label class="field">Qui peut saisir<select name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
-            <label class="switch-row compact"><span><strong>Inventaires multiples <em class="soon">Bientôt</em></strong><small>Prévoir plusieurs campagnes distinctes.</small></span><input type="checkbox" name="multipleInventories" disabled checked></label>
-          </div>
-          <div class="section-actions"><button type="button" class="outline-btn" disabled>+ Nouvel inventaire <em class="soon">Bientôt</em></button></div>
-          <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Remettez Ouvert pour reprendre la saisie.</p>
+          <label class="field short-field">Qui peut saisir<select name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
         </section>
 
         <section class="settings-card" id="catalog" aria-labelledby="catalogTitle">

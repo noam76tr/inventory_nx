@@ -14,7 +14,7 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
-    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
+    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -40,7 +40,8 @@
   let settings = { ...defaults };
   let rows = [];
   let editId = null;
-  let activeInventoryId = defaults.inventoryId;
+  const inventory = InventoryList.chosen(); // { id, name, status }
+  const activeInventoryId = inventory.id;
   let lastStatus = '';
   let chosenYear = '';
 
@@ -471,7 +472,7 @@ async function reset() {
     });
   }
   let unreachable = false; // Serveur choisi dans les parametres, mais sans reponse.
-  function isLocked() { return unreachable || ['closed', 'archived'].includes(settings.inventoryStatus); }
+  function isLocked() { return unreachable || ['closed', 'archived'].includes(inventory.status); }
   function applyLock() {
     const locked = isLocked();
     for (const control of [el.article, el.quantity, el.type, el.add, el.reset, el.import]) if (control) control.disabled = locked;
@@ -480,15 +481,26 @@ async function reset() {
     if (el.editNote) el.editNote.hidden = locked;
     el.status?.classList.toggle('is-locked', locked);
   }
+  const label = item => [item.id, item.name].filter(Boolean).join(' · ');
+  // Le choix apparait s'il y a plusieurs inventaires ; les archives n'y sont pas.
+  function showInventories() {
+    if (el.status) el.status.textContent = tr(InventoryList.STATES[inventory.status] || 'Ouvert');
+    const items = InventoryList.data().items.filter(item => item.status !== 'archived' || item.id === activeInventoryId)
+      .sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+    if (el.inventoryId) { el.inventoryId.textContent = label(inventory); el.inventoryId.hidden = items.length > 1; }
+    if (!el.inventorySelect) return;
+    el.inventorySelect.hidden = items.length < 2;
+    el.inventorySelect.replaceChildren(...items.map(item => new Option(item.status === 'open' ? label(item) : `${label(item)} (${tr(InventoryList.STATES[item.status])})`, item.id, false, item.id === activeInventoryId)));
+  }
+  function switchInventory() {
+    if (!isLocked() && !writeJSON(currentStorageKey(), rows)) { el.inventorySelect.value = activeInventoryId; return; } // Ne rien perdre.
+    InventoryList.choose(el.inventorySelect.value);
+    location.reload();
+  }
   function applySettings() {
     const stored = readJSON(KEYS.settings, {});
     settings = { ...defaults, ...(stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}) };
-    activeInventoryId = String(settings.inventoryId || defaults.inventoryId);
-    if (el.inventoryId) el.inventoryId.textContent = activeInventoryId;
-    if (el.status) {
-      const states = { open: 'Ouvert', closed: 'Fermé', archived: 'Archivé' };
-      el.status.textContent = tr(states[settings.inventoryStatus] || 'Ouvert');
-    }
+    showInventories();
     if (el.search) {
       const panel = el.search.closest('.panel-tools');
       if (panel) panel.hidden = settings.quickSearch === false;
@@ -546,6 +558,7 @@ async function reset() {
     el.reset?.addEventListener('click', reset);
     el.export?.addEventListener('click', exportJSON);
     el.exportExcel?.addEventListener('click', exportExcel);
+    el.inventorySelect?.addEventListener('change', switchInventory);
     el.year?.addEventListener('change', () => { chosenYear = el.year.value; });
     el.exportCsv?.addEventListener('click', exportCSV);
     el.import?.addEventListener('click', () => el.importFile?.click());
@@ -555,7 +568,7 @@ async function reset() {
       el.importFile.value = ''; // Permet de rechoisir le meme fichier.
     });
     document.addEventListener('inventory:language', () => {
-      if (el.status) el.status.textContent = tr(({open:'Ouvert',closed:'Fermé',archived:'Archivé'})[settings.inventoryStatus] || 'Ouvert');
+      showInventories();
       el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
       showHint();
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
@@ -590,7 +603,7 @@ async function reset() {
     });
     showUser();
   }
-  const REFUSALS = { closed: 'Refusé : cet inventaire est fermé.', changed: 'Refusé : l’administrateur a changé d’inventaire. Rechargez la page.', 'sign-in': 'Refusé : reconnectez-vous.' };
+  const REFUSALS = { closed: 'Refusé : cet inventaire est fermé.', unknown: 'Refusé : cet inventaire n’existe plus. Rechargez la page.', 'sign-in': 'Refusé : reconnectez-vous.' };
   function bindServer() {
     InventoryStore.connect(next => { rows = cleanRows(next); render(); }, error => showStatus(error.status
       ? REFUSALS[error.message] || 'Le serveur a refusé cette modification.'

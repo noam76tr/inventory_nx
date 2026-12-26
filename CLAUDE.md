@@ -45,6 +45,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `excel.js` | `.xlsx` writer without dependency: `InventoryExcel.build(sheets, active)` |
 | `users.js` | Users and admin rules: `window.InventoryUsers` (`makeLogin`, `signIn`, `setAdminPassword`…) |
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
+| `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
 | `config.js` | `CONFIG`: default inventory id, `SERVER` (`null` = PC mode; the server sends its own version) |
@@ -60,6 +61,7 @@ start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
 - `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
+- `inventory_list`: `{ current, items: [{ id, name, status }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
 - `inventory_users`: `[{ first, last, login, role, active }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
 - sessionStorage `inventory_session` (login) and `inventory_admin_session`: end with the tab
@@ -82,10 +84,11 @@ Never rename a key or change the row shape without a migration: users would lose
   Excel = one file per year (`excelName`, `{annee}`), one tab per inventory, rebuilt in full each time. Neither is re-importable.
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
-- `inventoryStatus` `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
+- Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
 - `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
 - Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
+- Only the admin creates inventories; one that contains items can never be deleted.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
@@ -95,5 +98,5 @@ Never rename a key or change the row shape without a migration: users would lose
 
 ## Not built yet
 Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
-adjust the counts in `tests/check.js`: SharePoint, several inventories, name/description, catalog,
+adjust the counts in `tests/check.js`: SharePoint, catalog,
 PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.

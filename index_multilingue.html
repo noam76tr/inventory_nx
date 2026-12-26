@@ -17,6 +17,7 @@
         <div class="card header-status-card"><span>Statut</span><strong id="inventoryStatus" class="status-pill">Ouvert</strong></div>
       </div>
       <span id="inventoryId">INV-2026-12-08</span>
+      <select id="inventorySelect" class="inventory-select" aria-label="Changer d'inventaire" hidden></select>
     </div>
     <div class="header-tools">
       <div id="userBox" class="user-box" hidden><span id="userName"></span><button type="button" id="signOut">Déconnexion</button></div>
@@ -59,6 +60,7 @@
   </dialog>
   <script src="config.js"></script>
   <script src="i18n.js"></script>
+  <script src="inventories.js"></script>
   <script src="sync.js"></script>
   <script src="store.js"></script>
   <script src="theme.js"></script>

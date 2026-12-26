@@ -81,13 +81,25 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await settings(() => admin.selectOption('[name=entryAccess]', 'leaders'));
   await two.waitForSelector('#signIn[open]'); await signIn(two, 'yarden.be'); await two.waitForFunction(() => loginError.textContent);
   same('chefs seulement', [await two.textContent('#loginError'), await one.isVisible('#signIn')], ['La saisie est réservée aux chefs d’équipe.', false]);
-  await settings(() => admin.selectOption('[name=inventoryStatus]', 'closed'));
+  const statusOf = async value => { await admin.reload(); await admin.locator('#inventoriesBody tr').last().locator('select').selectOption(value); await admin.waitForFunction(() => inventoriesMessage.textContent === 'Statut changé.'); };
+  await statusOf('closed');
   await one.waitForSelector('#lockNotice:not([hidden])');
   same('ferme pour tous', await one.isDisabled('#addBtn'), true);
   same('ferme aussi cote serveur', await one.evaluate(() => InventoryStore.api('POST', 'rows', { id: 'INV-2026-12-08', batch: 'z', ops: [] }).catch(e => e.message)), 'closed');
-  await settings(() => admin.selectOption('[name=inventoryStatus]', 'open'));
+  await statusOf('open'); await one.waitForSelector('#lockNotice', { state: 'hidden' });
   same('donnees non valides', await one.evaluate(async () => Promise.all([{ op: 'add', row: { article: 'X', quantity: -1, type: 'Stock', clientRowId: 'q' } }, { op: 'add', row: { article: 'X', quantity: 1, type: 'Autre', clientRowId: 'q' } }, { op: 'x' }].map((op, i) =>
     InventoryStore.api('POST', 'rows', { id: 'INV-2026-12-08', batch: 'bad' + i, ops: [op] }).catch(e => e.status)))), [400, 400, 400]);
+
+  // Nouvel inventaire : tout le monde y passe, l'ancien reste accessible
+  await admin.fill('#newId', 'INV-2027'); await admin.click('#newInventory button'); await admin.waitForFunction(() => inventoriesMessage.textContent.includes('créé'));
+  await one.waitForFunction(() => window.inventorySelect && inventorySelect.value === 'INV-2027');
+  await add(one, 'N1'); await one.waitForTimeout(300);
+  same('range dans le nouveau', JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2027'].map(r => r.article), ['N1']);
+  await one.selectOption('#inventorySelect', 'INV-2026-12-08'); await wait(one, ['A1=10', 'B1=3', 'C1=4', 'D1=2']);
+  await add(one, 'E1'); await one.waitForTimeout(300);
+  same('ancien toujours utilisable', stored(), ['A1=10', 'B1=3', 'C1=4', 'D1=2', 'E1=1']);
+  same('inventaire rempli non supprimable', await admin.evaluate(() => InventoryStore.api('PUT', 'inventories', { current: 'INV-2027', items: [{ id: 'INV-2027', name: '', status: 'open' }] }).catch(e => e.message)), 'not-empty');
+  same('liste reservee a l administrateur', await one.evaluate(() => InventoryStore.api('PUT', 'inventories', InventoryList.data()).catch(e => e.status)), 401);
 
   // Le PC qui ouvre l'ancienne page est envoye vers le serveur, ou bloque si celui-ci ne repond pas
   const file = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
@@ -103,7 +115,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('nouveau mot de passe admin', spawnSync(process.execPath, [path.join(__dirname, '../server/reset-admin.js')], { env: { ...process.env, DATA_DIR: tmp, ADMIN_PASSWORD: 'motdepasse3' } }).status, 0);
   await start(port);
   same('admin apres remplacement', [await call('POST', 'admin/sign-in', { password: 'motdepasse3' }), await call('POST', 'admin/sign-in', { password: 'motdepasse1' })], [200, 401]);
-  same('donnees gardees au redemarrage', stored(), ['A1=10', 'B1=3', 'C1=4', 'D1=2']);
+  same('donnees gardees au redemarrage', stored(), ['A1=10', 'B1=3', 'C1=4', 'D1=2', 'E1=1']);
   for (let i = 0; i < 10; i++) await call('POST', 'admin/sign-in', { password: 'x' });
   same('trop d essais', await call('POST', 'admin/sign-in', { password: 'motdepasse3' }), 429);
 

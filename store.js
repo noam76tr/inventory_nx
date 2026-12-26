@@ -29,7 +29,7 @@
   const { diff, apply } = window.InventorySync;
   const copy = value => JSON.parse(JSON.stringify(value));
   const lists = new Map(Object.entries(server.inventories || {}));
-  const id = server.active;
+  const id = InventoryList.chosen().id;
   let base = copy(lists.get(id) || []), wanted = copy(base); // base : dernier etat du serveur ; wanted : etat affiche.
   let pending = null, busy = false, offline = false, onRows = () => {}, onError = () => {};
 
@@ -65,7 +65,7 @@
     try {
       const state = await api('GET', `rows?id=${encodeURIComponent(id)}`);
       if (busy || pending || diff(base, wanted).length) return;
-      if (state.active !== id || state.status !== server.status) { location.reload(); return; }
+      if (JSON.stringify(state.list) !== JSON.stringify(server.list)) { location.reload(); return; }
       const changed = JSON.stringify(state.rows) !== JSON.stringify(base);
       base = state.rows;
       if (changed || offline) { offline = false; show(base); }

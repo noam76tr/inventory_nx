@@ -43,25 +43,28 @@ function same(name, actual, expected) {
   const breakStorage = p => p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('plein'); }; });
   const FAILED = 'Impossible de sauvegarder localement. Vérifiez le stockage du navigateur.';
 
+  const create = async (p, id, name = '') => { await p.fill('#newId', id); await p.fill('#newName', name); await p.click('#newInventory button'); await p.waitForTimeout(30); };
+  const line = (p, id) => p.locator('#inventoriesBody tr').filter({ has: p.locator('strong', { hasText: new RegExp(`^${id}$`) }) });
+
   // Parametres
   const s = await open(SETTINGS);
-  const selects = () => s.evaluate(() => ['inventoryStatus', 'defaultLanguage', 'theme'].map(n => document.querySelector(`[name=${n}]`).value));
-  same('parametres par defaut', await selects(), ['open', 'fr', 'light']);
+  const selects = () => s.evaluate(() => ['entryAccess', 'defaultLanguage', 'theme'].map(n => document.querySelector(`[name=${n}]`).value));
+  same('parametres par defaut', await selects(), ['all', 'fr', 'light']);
   await s.selectOption('[name=theme]', 'dark'); await s.uncheck('[name=exportCsv]', { force: true });
   await s.click('#saveSettings'); await s.reload();
-  same('parametres gardes', await selects(), ['open', 'fr', 'dark']);
+  same('parametres gardes', await selects(), ['all', 'fr', 'dark']);
   await s.goto(APP);
   same('bouton CSV masque', await s.isVisible('#exportCsvBtn'), false);
 
   same('options sans effet', await s.goto(SETTINGS).then(() => s.evaluate(() => {
     const soon = [...document.querySelectorAll('.soon')].map(e => e.closest('label,button'));
     return [soon.length, soon.every(e => e.disabled || e.querySelector(':disabled')), document.querySelectorAll('[name]:disabled').length];
-  })), [13, true, 11]);
+  })), [9, true, 8]);
 
   // Inventaire ferme ou archive : lecture seule, export possible
   const l = await open(APP); await add(l, 'L1');
   for (const [status, label] of [['closed', 'Fermé'], ['archived', 'Archivé'], ['open', 'Ouvert']]) {
-    await l.goto(SETTINGS); await l.selectOption('[name=inventoryStatus]', status); await l.click('#saveSettings'); await l.goto(APP);
+    await l.goto(SETTINGS); await line(l, 'INV-2026-12-08').locator('select').selectOption(status); await l.goto(APP);
     const locked = status !== 'open';
     same(`statut ${status}`, [await text(l, '#inventoryStatus'), await l.isVisible('#lockNotice'), await l.isDisabled('#addBtn'),
       await l.isDisabled('#articleInput'), await l.isDisabled('#resetBtn'), await l.isDisabled('#importBtn'), await count(l), await l.locator('.delete-btn').count()],
@@ -92,7 +95,7 @@ function same(name, actual, expected) {
   // Excel : un onglet par inventaire (zip non compresse, donc lisible comme du texte)
   const x = await open(APP);
   for (const id of ['INV-10', 'INV-2/A', 'INV-10 vide']) {
-    await x.goto(SETTINGS); await x.fill('[name=inventoryId]', id); await x.click('#saveSettings'); await x.goto(APP);
+    await x.goto(SETTINGS); await create(x, id); await x.goto(APP);
     if (!id.includes('vide')) { await add(x, '00123', 4); await add(x, '=1+1 <&"é'); }
   }
   same('une seule annee : pas de choix', await x.isVisible('#exportYear'), false);
@@ -108,13 +111,30 @@ function same(name, actual, expected) {
     return [d.suggestedFilename(), [...fs.readFileSync(path.join(tmp, 'y.xlsx'), 'utf8').matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1])];
   };
   for (const id of ['INV-2025-06-01', 'INV-2026-03-01', 'INV-2026-12-08']) {
-    await y.goto(SETTINGS); await y.fill('[name=inventoryId]', id); await y.fill('[name=excelName]', 'Usine {annee}'); await y.click('#saveSettings');
+    await y.goto(SETTINGS); if (id !== 'INV-2026-12-08') await create(y, id); else await line(y, id).locator('button', { hasText: 'Mettre en cours' }).click(); await y.fill('[name=excelName]', 'Usine {annee}'); await y.click('#saveSettings');
     await y.goto(APP); await add(y, 'A');
     if (id === 'INV-2026-03-01') same('annee de l inventaire affiche', (await yearFile())[0], 'Usine 2026.xlsx');
   }
   same('fichier 2026', await yearFile(), ['Usine 2026.xlsx', ['INV-2026-03-01', 'INV-2026-12-08']]);
   await y.selectOption('#exportYear', '2025');
   same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['INV-2025-06-01']]);
+
+  // Plusieurs inventaires : ancien reglage repris, choix dans la page de saisie, statut propre a chacun
+  const m = await open(APP);
+  await m.evaluate(() => { localStorage.setItem('inventory_settings_v1', JSON.stringify({ inventoryId: 'VIEUX', inventoryStatus: 'closed' })); localStorage.setItem('inventory_data:AUTRE', JSON.stringify([{ article: 'Z', quantity: 1, type: 'Stock' }])); });
+  await m.goto(SETTINGS); await m.click('#saveSettings'); await m.reload();
+  same('ancien reglage repris', await m.evaluate(() => InventoryList.data()).then(d => [d.current, d.items.map(i => i.id + i.status).sort()]), ['VIEUX', ['AUTREopen', 'INV-2026-12-08open', 'VIEUXclosed']]);
+  await create(m, 'autre'); same('doublon refuse', await text(m, '#inventoriesMessage'), 'Cet identifiant existe déjà.');
+  await create(m, 'NEUF', 'Dépôt <b>'); same('nouveau en cours', await m.evaluate(() => InventoryList.data().current), 'NEUF');
+  same('supprimer si vide seulement', [await line(m, 'AUTRE').locator('button', { hasText: 'Supprimer' }).count(), await line(m, 'VIEUX').locator('button', { hasText: 'Supprimer' }).count()], [0, 1]);
+  await m.goto(APP); same('liste de choix', await m.locator('#inventorySelect option').allInnerTexts(), ['VIEUX (Fermé)', 'NEUF · Dépôt <b>', 'INV-2026-12-08', 'AUTRE']);
+  await add(m, 'N1'); await m.selectOption('#inventorySelect', 'AUTRE'); await m.waitForLoadState(); await m.waitForSelector('#tableBody tr');
+  same('autre inventaire', await m.locator('#tableBody td:nth-child(2)').allInnerTexts(), ['Z']);
+  await m.selectOption('#inventorySelect', 'VIEUX'); await m.waitForSelector('#lockNotice:not([hidden])'); same('ferme seulement celui-ci', await m.isDisabled('#addBtn'), true);
+  await m.selectOption('#inventorySelect', 'NEUF'); await m.waitForSelector('#lockNotice', { state: 'hidden' });
+  same('retour, rien de perdu', [await m.isDisabled('#addBtn'), await m.locator('#tableBody td:nth-child(2)').allInnerTexts()], [false, ['N1']]);
+  await m.goto(SETTINGS); await line(m, 'AUTRE').locator('select').selectOption('archived'); await m.goto(APP);
+  same('archive non propose', await m.locator('#inventorySelect option').count(), 3);
 
   // Administrateur et utilisateurs
   const u = await open(APP, 'fr-FR', false);

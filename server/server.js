@@ -9,7 +9,7 @@ const FILE = path.join(DATA, 'inventory.json'), DEFAULT_ID = 'INV-2026-12-08';
 const MAX_BODY = 5e6, SESSION_MS = 12 * 3600e3;
 // Seuls ces fichiers sont publics.
 const PAGES = Object.fromEntries(['index_multilingue.html', 'settings_multilingue.html', 'style_statut_titre.css', 'settings.css', 'users.css', 'i18n.js',
-  'sync.js', 'store.js', 'excel.js', 'theme.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
+  'sync.js', 'store.js', 'excel.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
 PAGES['/'] = 'index_multilingue.html';
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
@@ -31,8 +31,7 @@ else {
 
 /* ---- Regles */
 class Refused extends Error { constructor(status, message) { super(message); this.status = status; } }
-const activeId = () => String(db.settings.inventoryId || DEFAULT_ID);
-const status = () => db.settings.inventoryStatus || 'open';
+const list = () => db.list || { current: DEFAULT_ID, items: [{ id: DEFAULT_ID, name: '', status: 'open' }] };
 const mayEnter = user => user.active && (db.settings.entryAccess !== 'leaders' || user.role === 'leader');
 const publicUser = user => ({ first: user.first, last: user.last, login: user.login, role: user.role, active: user.active });
 const text = (value, max) => { if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Refused(400, 'invalid'); return value.trim(); };
@@ -67,8 +66,21 @@ function checkUsers(list) {
 function checkSettings(values) {
   const entries = Object.entries(plain(values));
   if (entries.length > 100 || entries.some(([, value]) => !(typeof value === 'boolean' || (typeof value === 'string' && value.length <= 2000)))) throw new Refused(400, 'invalid');
-  text(values.inventoryId, 80);
   return Object.fromEntries(entries);
+}
+
+function checkList(value) {
+  if (!Array.isArray(value.items) || !value.items.length || value.items.length > 2000) throw new Refused(400, 'invalid');
+  const items = value.items.map(item => {
+    const { id, name = '', status } = plain(item);
+    if (typeof name !== 'string' || name.length > 120 || !['open', 'closed', 'archived'].includes(status)) throw new Refused(400, 'invalid');
+    return { id: text(id, 80), name, status };
+  });
+  const ids = new Set(items.map(item => item.id));
+  if (ids.size !== items.length || ids.has('__proto__') || !ids.has(value.current)) throw new Refused(400, 'invalid');
+  // Un inventaire qui contient des articles ne peut pas disparaitre.
+  if (Object.entries(db.inventories).some(([id, rows]) => rows.length && !ids.has(id))) throw new Refused(409, 'not-empty');
+  return { current: value.current, items };
 }
 
 /* ---- Sessions : en memoire, perdues au redemarrage */
@@ -119,16 +131,19 @@ const routes = {
   },
   'PUT settings'({ body, admin }) { admin(); save({ ...db, settings: checkSettings(body) }); return {}; },
   'PUT users'({ body, admin }) { admin(); save({ ...db, users: checkUsers(body.users) }); return {}; },
+  'PUT inventories'({ body, admin }) { admin(); save({ ...db, list: checkList(body) }); return {}; },
   'GET rows'({ query, me }) {
     me();
-    return { active: activeId(), status: status(), rows: db.inventories[String(query.get('id'))] || [] };
+    const id = String(query.get('id'));
+    return { list: list(), rows: Object.hasOwn(db.inventories, id) ? db.inventories[id] : [] };
   },
   'POST rows'({ body, me }) {
     const user = me(), id = text(body.id, 80), batch = text(body.batch, 80);
-    if (id !== activeId()) throw new Refused(409, 'changed');
+    const inventory = list().items.find(item => item.id === id);
+    if (!inventory) throw new Refused(409, 'unknown');
     const batches = db.batches || [];
     if (batches.includes(batch)) return { rows: db.inventories[id] || [] }; // Deja recu : la reponse s'etait perdue.
-    if (status() !== 'open') throw new Refused(409, 'closed');
+    if (inventory.status !== 'open') throw new Refused(409, 'closed');
     const rows = apply(db.inventories[id] || [], checkOps(body.ops, user.login));
     save({ ...db, inventories: { ...db.inventories, [id]: rows }, batches: [...batches, batch].slice(-500) });
     return { rows };
@@ -136,8 +151,8 @@ const routes = {
 };
 function boot(request) { // Remplace config.js : etat de depart de la page.
   const session = sessionOf(request), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
-  const server = { me: user ? publicUser(user) : null, admin: Boolean(session?.admin), active: activeId(), status: status(), settings: db.settings,
-    users: session?.admin ? db.users.map(publicUser) : [], inventories: user ? db.inventories : {} };
+  const server = { me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
+    users: session?.admin ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {} };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;
 }
 function readBody(request) {
