@@ -11,7 +11,8 @@ It runs directly in the browser, with nothing to install.
 - Mark each item as **Stock** or **Defective**
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
-- Export to Excel: one file per year, with one tab per inventory of that year
+- Export to Excel: one file per year, with one tab per inventory of that year, always in English
+- Choose the folder of the Excel files (Chrome or Edge): they are saved there for each new inventory and with **Save**
 - Share between several PCs with an optional server ([server guide](server/README.md#english))
 - Choose who can enter items: all users, or team leaders only
 - Create users (`firstname.l`), who sign in without a password (⚙ → Users)
@@ -54,6 +55,7 @@ They are never sent to GitHub. With the server, they are saved on it and shared.
 | `settings_multilingue.js` | Settings page logic |
 | `settings.css` | Settings page styles |
 | `excel.js` | Creates the Excel file |
+| `excel_files.js` | Content and folder of the Excel files |
 | `users.js`, `settings_users.js`, `users.css` | Users, administrator and sign-in |
 | `i18n.js` | French / English translations |
 | `README.md` / `README.en.md` | Overview in French / English |

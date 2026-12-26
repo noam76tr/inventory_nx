@@ -32,7 +32,6 @@
       'Modification en cours.':'Editing row.','Ligne supprimée.':'Row deleted.',
       'Liste réinitialisée.':'List reset.','Export JSON terminé.':'JSON export complete.',
       'Aucune ligne à exporter.':'No rows to export.',
-      'Liste sauvegardée sur cet appareil.':'List saved on this device.',
       'Impossible de sauvegarder localement. Vérifiez le stockage du navigateur.':'Unable to save locally. Check browser storage.',
       'Cette ligne n’existe plus.':'This row no longer exists.',
       'Langue mémorisée. La traduction complète sera ajoutée ultérieurement.':'Language changed.',
@@ -92,6 +91,26 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "Le fichier Excel de l'année y est enregistré à chaque nouvel inventaire, et avec les boutons Sauvegarder et Exporter (Excel). Ce choix est propre à ce PC.": "The Excel file of the year is saved there for each new inventory, and with the Save and Export (Excel) buttons. This choice applies to this PC only.",
+      "Dossier Excel": "Excel folder",
+      "Dossier des fichiers Excel :": "Folder of the Excel files:",
+      "Choisir le dossier": "Choose the folder",
+      "Changer de dossier": "Change folder",
+      "Voir le dossier": "View the folder",
+      "Téléchargements (aucun dossier choisi)": "Downloads (no folder chosen)",
+      "Dossier choisi.": "Folder chosen.",
+      "Ce navigateur ne permet pas de choisir un dossier : les fichiers Excel vont dans Téléchargements. Utilisez Chrome ou Edge, et une adresse HTTPS si vous passez par le serveur.": "This browser cannot choose a folder: Excel files go to Downloads. Use Chrome or Edge, and an HTTPS address if you go through the server.",
+      "Dossier ouvert : clic droit sur un fichier, puis Ouvrir.": "Folder opened: right-click a file, then Open.",
+      "Les fichiers Excel iront dans le dossier « {folder} ».": "Excel files will go to the “{folder}” folder.",
+      "Impossible d’ouvrir ce dossier. Choisissez-en un autre.": "This folder cannot be opened. Choose another one.",
+      "Impossible d’ouvrir ce dossier. Choisissez-en un autre dans les paramètres.": "This folder cannot be opened. Choose another one in the settings.",
+      "{file} enregistré dans le dossier Téléchargements du navigateur ({n} onglet(s)).": "{file} saved in the browser's Downloads folder ({n} tab(s)).",
+      "{file} enregistré dans le dossier « {folder} ».": "{file} saved in the “{folder}” folder.",
+      "{file} enregistré dans le dossier « {folder} ». L’ancien fichier avait été modifié : il est gardé sous le nom {copy}.": "{file} saved in the “{folder}” folder. The old file had been changed: it is kept as {copy}.",
+      "{file} n’a pas pu être enregistré. Fermez-le dans Excel et vérifiez que le dossier « {folder} » existe encore, puis recommencez.": "{file} could not be saved. Close it in Excel and check that the “{folder}” folder still exists, then try again.",
+      "Fichier Excel non enregistré : l’accès au dossier « {folder} » a été refusé.": "Excel file not saved: access to the “{folder}” folder was denied.",
+      "Liste enregistrée dans ce navigateur.": "List saved in this browser.",
+      "Liste enregistrée sur le serveur.": "List saved on the server.",
       "La liste sert dès qu'elle contient un article : les numéros sont proposés pendant la saisie, et un code-barres scanné est remplacé par son numéro d'article.": "The list is used as soon as it contains one item: item numbers are suggested while typing, and a scanned barcode is replaced by its item number.",
       "Fichier CSV, une ligne par article : Article ; Désignation ; Code-barres. Dans Excel : Enregistrer sous, puis CSV.": "CSV file, one line per item: Item; Description; Barcode. In Excel: Save As, then CSV.",
       "La liste de vos articles connus.": "The list of your known items.",
@@ -172,7 +191,6 @@
       "Nom de l'inventaire": "Inventory name",
       "Nom du fichier Excel": "Excel file name",
       "Année du fichier Excel": "Year of the Excel file",
-      "Export Excel {annee} terminé : {n} inventaire(s).": "Excel export {annee} complete: {n} inventory(ies).",
       "Déconnexion": "Sign out",
       "Connexion": "Sign in",
       "Votre prénom, un point, puis le début de votre nom.": "Your first name, a dot, then the start of your last name.",
@@ -264,7 +282,7 @@
     language = next === 'en' ? 'en' : 'fr';
     document.documentElement.lang = language;
     translateNode(document.body);
-    document.querySelectorAll('#languageSelect').forEach(select => {
+    document.querySelectorAll('[data-language]').forEach(select => {
       if (select.value !== language) select.value = language;
     });
     if (save) {
@@ -278,7 +296,7 @@
     let saved = 'fr';
     try { saved = localStorage.getItem('inventory_language') || window.CONFIG?.SERVER?.settings.defaultLanguage || JSON.parse(localStorage.getItem('inventory_settings_v1') || '{}').defaultLanguage || 'fr'; } catch {}
     setLanguage(saved, false);
-    document.querySelectorAll('#languageSelect, [name="defaultLanguage"]').forEach(select => {
+    document.querySelectorAll('[data-language], [name="defaultLanguage"]').forEach(select => {
       select.addEventListener('change', () => setLanguage(select.value));
     });
   }

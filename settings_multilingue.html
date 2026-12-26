@@ -16,6 +16,8 @@
   <script src="users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
   <script src="catalog.js" defer></script>
+  <script src="excel.js" defer></script>
+  <script src="excel_files.js" defer></script>
   <script src="settings_inventories.js" defer></script>
   <script src="settings_catalog.js" defer></script>
   <script src="settings_users.js" defer></script>
@@ -42,7 +44,7 @@
     <main class="settings-main">
       <header class="page-header">
         <div><p class="eyebrow">Configuration</p><h1>Paramètres</h1><p>Personnalisez le fonctionnement de votre application d'inventaire.</p></div>
-        <div class="page-tools"><span class="version-badge">V1.0</span><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
+        <div class="page-tools"><span class="version-badge">V1.0</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
       <section class="settings-card" id="inventories" aria-labelledby="inventoriesTitle">
@@ -57,6 +59,12 @@
         <p id="inventoriesMessage" class="users-message" role="status" aria-live="polite"></p>
         <div class="users-scroll"><table class="users-table"><thead><tr><th>Inventaire</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="inventoriesBody"></tbody></table></div>
         <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Un inventaire archivé n'est plus proposé dans la page de saisie.</p>
+        <div id="folderPart">
+          <p class="help-text"><span>Dossier des fichiers Excel :</span> <strong id="folderName"></strong></p>
+          <div class="section-actions"><button type="button" id="chooseFolder" class="outline-btn">Choisir le dossier</button><button type="button" id="viewFolder" class="outline-btn">Voir le dossier</button></div>
+          <p class="help-text">Le fichier Excel de l'année y est enregistré à chaque nouvel inventaire, et avec les boutons Sauvegarder et Exporter (Excel). Ce choix est propre à ce PC.</p>
+        </div>
+        <p id="folderAbsent" class="help-text" hidden>Ce navigateur ne permet pas de choisir un dossier : les fichiers Excel vont dans Téléchargements. Utilisez Chrome ou Edge, et une adresse HTTPS si vous passez par le serveur.</p>
       </section>
       <section class="settings-card" id="catalog" aria-labelledby="catalogTitle">
         <div class="section-heading"><span class="section-icon" aria-hidden="true">▦</span><div><h2 id="catalogTitle">Catalogue articles</h2><p>La liste de vos articles connus.</p></div></div>
@@ -183,10 +191,10 @@
   </div>
   <dialog id="adminDialog" class="sign-in">
     <form>
-      <button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>
+      <div class="sign-in-tools"><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       <h2>Espace administrateur</h2><p id="adminHelp">Entrez le mot de passe pour ouvrir les paramètres.</p>
       <label for="adminPassword">Mot de passe</label>
-      <input id="adminPassword" type="password" autocomplete="current-password" required>
+      <input autofocus id="adminPassword" type="password" autocomplete="current-password" required>
       <div id="adminRepeat" hidden><label for="adminPassword2">Confirmer le mot de passe</label><input id="adminPassword2" type="password" autocomplete="new-password"></div>
       <p id="adminError" class="sign-in-error" role="alert"></p>
       <button type="submit">Se connecter</button>

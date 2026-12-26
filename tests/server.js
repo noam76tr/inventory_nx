@@ -111,6 +111,19 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('ancienne ligne corrigeable', JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2026-12-08'].filter(r => r.type !== 'Stock').length, 1);
   same('catalogue reserve a l administrateur', await one.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status)), 401);
 
+  // Dossier Excel, simule par le dossier prive du navigateur
+  const useFolder = p => p.evaluate(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle('Excel', { create: true })); });
+  const files = p => p.evaluate(async () => { const d = await InventoryFiles.current(), names = []; for await (const name of d.keys()) names.push(name.replace(/copie_.*/, 'copie')); return names.sort(); });
+  await admin.reload(); await useFolder(admin); await admin.click('#chooseFolder'); await admin.waitForFunction(() => inventoriesMessage.textContent === 'Dossier choisi.');
+  await admin.reload(); await admin.fill('#newId', 'INV-2027-B'); await admin.click('#newInventory button'); await admin.waitForFunction(() => inventoriesMessage.textContent.includes('.xlsx'));
+  same('Excel a la creation', [await admin.textContent('#inventoriesMessage'), await files(admin)], ['Inventaire créé. Il est maintenant en cours. inventaire_2027.xlsx enregistré dans le dossier « Excel ».', ['inventaire_2027.xlsx']]);
+  const sheets = () => admin.evaluate(async () => [...(await (await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).getFile()).text()).matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]));
+  same('un onglet par inventaire', await sheets(), ['INV-2027', 'INV-2027-B']);
+  const again = () => admin.evaluate(() => InventoryFiles.toFolder(InventoryFiles.workbook('2027')));
+  await again(); same('remplace sans copie', await files(admin), ['inventaire_2027.xlsx']);
+  await admin.evaluate(async () => { const w = await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).createWritable(); await w.write('modifie a la main'); await w.close(); });
+  const answer = await again(); same('fichier modifie garde', [answer.includes('il est gardé sous le nom'), await files(admin)], [true, ['inventaire_2027.xlsx', 'inventaire_2027_copie']]);
+
   // Le PC qui ouvre l'ancienne page est envoye vers le serveur, ou bloque si celui-ci ne repond pas
   const file = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
   const local = await open(file('settings_multilingue.html'));

@@ -14,7 +14,7 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
-    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), year: $('exportYear'),
+    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), year: $('exportYear'), folder: $('folderBtn'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -33,7 +33,7 @@
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
     defaultQuantity: '1', autoSave: true, quickSearch: true, allowEdit: true,
     confirmDelete: true, confirmReset: true, freeEntry: true,
-    defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, excelName: 'inventaire_{annee}',
+    defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, 
     primaryColor: '#2563eb', stockColor: '#ecfdf3',
     defectColor: '#fff1f2', selectedColor: '#dbeafe'
   };
@@ -82,8 +82,12 @@
     if (settings.autoSave === false && !InventoryStore.server) return true;
     return writeJSON(currentStorageKey(), rows);
   }
-  function manualSave() {
-    if (writeJSON(currentStorageKey(), rows)) showStatus('Liste sauvegardée sur cet appareil.');
+  async function manualSave() {
+    if (!writeJSON(currentStorageKey(), rows)) return;
+    const saved = InventoryStore.server ? 'Liste enregistrée sur le serveur.' : 'Liste enregistrée dans ce navigateur.';
+    showStatus(saved);
+    const book = InventoryFiles.workbook(InventoryFiles.yearOf(live()), live());
+    if (book.filled && await InventoryFiles.current()) showStatus(`${tr(saved)} ${await InventoryFiles.toFolder(book)}`);
   }
   function setError(input, message) {
     const field = input.closest('.field');
@@ -367,18 +371,10 @@ async function reset() {
 }
   function exportJSON() {
     if (!rows.length) { showStatus('Aucune ligne à exporter.'); return; }
-    downloadFile(JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2), 'application/json;charset=utf-8', `${safeId()}.json`);
+    InventoryFiles.download(JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2), 'application/json;charset=utf-8', `${safeId()}.json`);
     showStatus('Export JSON terminé.');
   }
   function safeId() { return activeInventoryId.replace(/[^a-zA-Z0-9_-]/g, '_'); }
-  function downloadFile(content, type, name) {
-    const url = URL.createObjectURL(new Blob([content], { type }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   function csvArticle(article) {
     // Excel transforme certains numeros (00123, 3760123456789, 1E5, MAR12) et execute les formules.
     // La forme ="..." les garde en texte ; les numeros sans risque restent tels quels.
@@ -393,50 +389,36 @@ async function reset() {
       const text = String(value);
       return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
-    const lines = [['Article', 'Quantité', 'Type'].map(title => tr(title)),
-      ...rows.map(row => [csvArticle(row.article), row.quantity, tr(row.type)])];
+    const lines = [['Article', 'Quantité', 'Type'].map(InventoryFiles.english),
+      ...rows.map(row => [csvArticle(row.article), row.quantity, InventoryFiles.english(row.type)])]; // Contenu toujours en anglais, comme le fichier Excel.
     // Le caractere BOM initial permet a Excel de lire correctement les accents.
-    downloadFile('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
+    InventoryFiles.download('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
     showStatus('Export CSV terminé.');
   }
-  // Tous les inventaires non vides de ce navigateur, tries par identifiant.
-  function allInventories() {
-    const prefix = `${KEYS.inventory}:`;
-    const ids = new Set([activeInventoryId]);
-    for (const key of InventoryStore.keys()) if (key.startsWith(prefix)) ids.add(key.slice(prefix.length));
-    return [...ids].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(id => {
-      if (id === activeInventoryId) return { id, rows };
-      const saved = readJSON(prefix + id, []);
-      return { id, rows: cleanRows(Array.isArray(saved) ? saved : []) };
-    }).filter(inventory => inventory.rows.length);
-  }
-  // Annee ecrite dans l'identifiant, sinon premiere date de saisie, sinon annee en cours.
-  function yearOf({ id, rows: list }) {
-    const inId = /(?:^|\D)(20\d{2})(?!\d)/.exec(id);
-    if (inId) return inId[1];
-    const first = list.map(row => String(row.created || '')).filter(date => /^20\d{2}-/.test(date)).sort()[0];
-    return first ? first.slice(0, 4) : String(new Date().getFullYear());
-  }
+  const live = () => ({ id: activeInventoryId, rows });
   // Annee choisie, sinon celle de l'inventaire affiche. Le choix n'apparait que s'il y a plusieurs annees.
   function showYears() {
     if (!el.year) return;
-    const years = [...new Set(allInventories().map(yearOf))].sort().reverse();
-    const wanted = years.includes(chosenYear) ? chosenYear : yearOf({ id: activeInventoryId, rows });
+    const years = InventoryFiles.years(live());
+    const wanted = years.includes(chosenYear) ? chosenYear : InventoryFiles.yearOf(live());
     el.year.replaceChildren(...years.map(year => new Option(year, year, false, year === wanted)));
     el.year.hidden = years.length < 2 || settings.exportExcel === false;
   }
-  function exportExcel() {
+  async function exportExcel() {
     showYears();
-    const year = el.year.value;
-    const inventories = allInventories().filter(inventory => yearOf(inventory) === year);
-    if (!inventories.length) { showStatus('Aucune ligne à exporter.'); return; }
-    const header = ['Article', 'Quantité', 'Type'].map(title => tr(title));
-    const sheets = inventories.map(({ id, rows: list }) => ({ name: id, rows: [header, ...list.map(row => [row.article, row.quantity, tr(row.type)])] }));
-    const active = Math.max(0, inventories.findIndex(({ id }) => id === activeInventoryId));
-    const pattern = String(settings.excelName || defaults.excelName).replace(/\.xlsx$/i, '');
-    const name = (pattern.includes('{annee}') ? pattern : `${pattern}_{annee}`).replaceAll('{annee}', year).replace(/[\\/:*?"<>|\x00-\x1F]/g, '_');
-    downloadFile(InventoryExcel.build(sheets, active), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${name}.xlsx`);
-    showStatus(tr('Export Excel {annee} terminé : {n} inventaire(s).').replace('{annee}', year).replace('{n}', sheets.length));
+    const year = el.year.value, book = year && InventoryFiles.workbook(year, live());
+    if (!book || !book.filled) { showStatus('Aucune ligne à exporter.'); return; }
+    if (await InventoryFiles.current()) { showStatus(await InventoryFiles.toFolder(book)); return; }
+    InventoryFiles.download(book.build(), InventoryFiles.XLSX, book.name);
+    showStatus(tr('{file} enregistré dans le dossier Téléchargements du navigateur ({n} onglet(s)).').replace('{file}', () => book.name).replace('{n}', book.count));
+  }
+  // Premier clic : choisir le dossier. Ensuite : le montrer.
+  async function openFolder() {
+    try {
+      if (await InventoryFiles.current()) { showStatus('Dossier ouvert : clic droit sur un fichier, puis Ouvrir.'); await InventoryFiles.view(); return; }
+      const folder = await InventoryFiles.choose();
+      if (folder) showStatus(tr('Les fichiers Excel iront dans le dossier « {folder} ».').replace('{folder}', () => folder.name));
+    } catch { showStatus('Impossible d’ouvrir ce dossier. Choisissez-en un autre dans les paramètres.'); }
   }
   async function importJSON(file) {
     let data;
@@ -522,6 +504,7 @@ async function reset() {
       if (panel) panel.hidden = settings.quickSearch === false;
     }
     if (el.exportExcel) el.exportExcel.hidden = settings.exportExcel === false;
+    if (el.folder) el.folder.hidden = settings.exportExcel === false || !InventoryFiles.supported();
     if (el.exportCsv) el.exportCsv.hidden = settings.exportCsv === false;
     const colors = {
       '--primary': settings.primaryColor,
@@ -577,6 +560,7 @@ async function reset() {
     el.exportExcel?.addEventListener('click', exportExcel);
     el.inventorySelect?.addEventListener('change', switchInventory);
     el.year?.addEventListener('change', () => { chosenYear = el.year.value; });
+    el.folder?.addEventListener('click', openFolder);
     el.exportCsv?.addEventListener('click', exportCSV);
     el.import?.addEventListener('click', () => el.importFile?.click());
     el.importFile?.addEventListener('change', async () => {
@@ -591,8 +575,14 @@ async function reset() {
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
       render();
     });
-    // Evite de perdre les changements lorsque l'utilisateur quitte rapidement la page.
-    window.addEventListener('pagehide', () => { if (settings.autoSave !== false) persist(); });
+    // Chaque changement est deja enregistre. Ne pas reecrire la liste en quittant : un autre onglet a pu la completer.
+    window.addEventListener('storage', event => {
+      if (InventoryStore.server || settings.autoSave === false || event.key !== currentStorageKey()) return;
+      const saved = readJSON(currentStorageKey(), []);
+      rows = Array.isArray(saved) ? cleanRows(saved) : [];
+      if (editId !== null && !rows.some(row => row.clientRowId === editId)) clearForm();
+      render();
+    });
   }
   // Connexion : demandee seulement si l'administrateur a cree des utilisateurs.
   function bindSignIn() {

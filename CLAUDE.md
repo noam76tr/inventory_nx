@@ -46,6 +46,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `users.js` | Users and admin rules: `window.InventoryUsers` (`makeLogin`, `signIn`, `setAdminPassword`…) |
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
+| `excel_files.js` | `InventoryFiles`: yearly workbook, chosen folder (IndexedDB handle, Chrome/Edge, HTTPS or `file:`), download |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
@@ -56,7 +57,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `README.md` / `README.en.md` | User docs, FR and EN: same content, change both |
 
 `appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
-list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `allInventories` `yearOf` `exportExcel` `importJSON` ·
+list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `exportExcel` `openFolder` `importJSON` ·
 start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn` `init`.
 
 ## localStorage keys
@@ -84,6 +85,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - `type` is stored as `Stock` or `Défectueux`; only the display is translated.
 - JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = current list only.
   Excel = one file per year (`excelName`, `{annee}`), one tab per inventory, rebuilt in full each time. Neither is re-importable.
+  Excel and CSV content is always in English. A folder file changed by someone else is copied before being replaced.
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
 - Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
@@ -91,6 +93,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - Only the admin creates inventories; one that contains items can never be deleted.
+- PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).

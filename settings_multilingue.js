@@ -68,9 +68,6 @@
     if (error) { announce(error); notice.textContent = tr(error); return; }
     try {
       await InventoryStore.saveSettings(values);
-      // Compatibility with the current app.js V1.0 storage keys.
-      localStorage.setItem('inventory_language', values.defaultLanguage);
-      if (window.InventoryI18n) InventoryI18n.setLanguage(values.defaultLanguage, false);
       if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Sinon, garder le choix fait avec le bouton.
       savedTheme = values.theme;
       announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');

@@ -100,8 +100,12 @@ function same(name, actual, expected) {
   }
   same('une seule annee : pas de choix', await x.isVisible('#exportYear'), false);
   const book = await download(x, '#exportExcelBtn', 'x.xlsx');
-  same('onglets', [...book.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), ['INV-2-A', 'INV-10']);
-  same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), book.includes('<v>4</v>')], [3, true, true]);
+  same('onglets', [...book.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), ['INV-2-A', 'INV-10', 'INV-10 vide']);
+  same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), book.includes('s="2"><v>4</v>'), book.includes('horizontal="left"'), /Item<.*Quantity</.test(book), book.includes('Quantité')], [3, true, true, true, true, false]);
+
+  // Langue pour l'administrateur
+  await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', await text(x, 'h1'), 'Settings');
+  await x.click('#saveSettings'); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
 
   // Un fichier par annee
   const y = await open(APP);
@@ -123,18 +127,18 @@ function same(name, actual, expected) {
   const m = await open(APP);
   await m.evaluate(() => { localStorage.setItem('inventory_settings_v1', JSON.stringify({ inventoryId: 'VIEUX', inventoryStatus: 'closed' })); localStorage.setItem('inventory_data:AUTRE', JSON.stringify([{ article: 'Z', quantity: 1, type: 'Stock' }])); });
   await m.goto(SETTINGS); await m.click('#saveSettings'); await m.reload();
-  same('ancien reglage repris', await m.evaluate(() => InventoryList.data()).then(d => [d.current, d.items.map(i => i.id + i.status).sort()]), ['VIEUX', ['AUTREopen', 'INV-2026-12-08open', 'VIEUXclosed']]);
+  same('ancien reglage repris', await m.evaluate(() => InventoryList.data()).then(d => [d.current, d.items.map(i => i.id + i.status).sort()]), ['VIEUX', ['AUTREopen', 'VIEUXclosed']]);
   await create(m, 'autre'); same('doublon refuse', await text(m, '#inventoriesMessage'), 'Cet identifiant existe déjà.');
   await create(m, 'NEUF', 'Dépôt <b>'); same('nouveau en cours', await m.evaluate(() => InventoryList.data().current), 'NEUF');
   same('supprimer si vide seulement', [await line(m, 'AUTRE').locator('button', { hasText: 'Supprimer' }).count(), await line(m, 'VIEUX').locator('button', { hasText: 'Supprimer' }).count()], [0, 1]);
-  await m.goto(APP); same('liste de choix', await m.locator('#inventorySelect option').allInnerTexts(), ['VIEUX (Fermé)', 'NEUF · Dépôt <b>', 'INV-2026-12-08', 'AUTRE']);
+  await m.goto(APP); same('liste de choix', await m.locator('#inventorySelect option').allInnerTexts(), ['VIEUX (Fermé)', 'NEUF · Dépôt <b>', 'AUTRE']);
   await add(m, 'N1'); await m.selectOption('#inventorySelect', 'AUTRE'); await m.waitForLoadState(); await m.waitForSelector('#tableBody tr');
   same('autre inventaire', await m.locator('#tableBody td:nth-child(2)').allInnerTexts(), ['Z']);
   await m.selectOption('#inventorySelect', 'VIEUX'); await m.waitForSelector('#lockNotice:not([hidden])'); same('ferme seulement celui-ci', await m.isDisabled('#addBtn'), true);
   await m.selectOption('#inventorySelect', 'NEUF'); await m.waitForSelector('#lockNotice', { state: 'hidden' });
   same('retour, rien de perdu', [await m.isDisabled('#addBtn'), await m.locator('#tableBody td:nth-child(2)').allInnerTexts()], [false, ['N1']]);
   await m.goto(SETTINGS); await line(m, 'AUTRE').locator('select').selectOption('archived'); await m.goto(APP);
-  same('archive non propose', await m.locator('#inventorySelect option').count(), 3);
+  same('archive non propose', await m.locator('#inventorySelect option').count(), 2);
 
   // Catalogue
   const k = await open(APP);
@@ -158,6 +162,12 @@ function same(name, actual, expected) {
   await k.goto(SETTINGS); await k.selectOption('#catalogMode', 'block'); await k.goto(APP);
   await add(k, 'X10'); same('refus', [await count(k), await text(k, '#articleError')], [3, 'Ce numéro n’est pas dans le catalogue.']);
   await k.locator('.edit-btn').nth(1).click(); await k.fill('#quantityInput', '8'); await k.click('#addBtn'); same('ancienne ligne corrigeable', await k.locator('#tableBody tr').nth(1).locator('td').nth(2).innerText(), '8');
+
+  // Deux onglets sur le meme inventaire : rien ne se perd
+  const t1 = await open(APP), t2 = await t1.context().newPage(); await t2.goto(APP);
+  await add(t2, 'P1'); await t1.waitForTimeout(100); await add(t1, 'P2'); await t2.waitForTimeout(100);
+  same('onglets a jour', [await count(t1), await count(t2)], [2, 2]);
+  await t1.close(); await t2.reload(); same('fermer un onglet ne perd rien', await count(t2), 2);
 
   // Administrateur et utilisateurs
   const u = await open(APP, 'fr-FR', false);
@@ -192,6 +202,8 @@ function same(name, actual, expected) {
 
   // Mode clair / sombre : pour tous, y compris a la connexion, et garde d'une page a l'autre
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');
+  same('curseur sur le nom', await u.evaluate(() => document.activeElement.tagName), 'INPUT');
+  await u.selectOption('#signIn [data-language]', 'en'); same('langue a la connexion', await text(u, '#signIn h2'), 'Sign in'); await u.selectOption('#signIn [data-language]', 'fr');
   const dark = () => u.evaluate(() => document.body.classList.contains('dark'));
   await u.click('#signIn .theme-btn'); same('sombre a la connexion', await dark(), true);
   await signIn('yarden.b'); await u.waitForTimeout(50); await u.reload(); same('sombre garde', await dark(), true);
@@ -216,7 +228,7 @@ function same(name, actual, expected) {
   // Export et import
   const json = await download(p, '#exportBtn', 'x.json');
   same('CSV francais', await download(p, '#exportCsvBtn', 'x.csv'),
-    '\uFEFFArticle;Quantité;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
+    '\uFEFFItem;Quantity;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
   const other = await open(APP, 'en-US');
   await choose(other, json, '#modalConfirm'); await other.reload();
   same('import autre navigateur', await count(other), 3);

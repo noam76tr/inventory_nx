@@ -22,7 +22,7 @@
     <div class="header-tools">
       <div id="userBox" class="user-box" hidden><span id="userName"></span><button type="button" id="signOut">Déconnexion</button></div>
       <label class="sr-only" for="languageSelect">Langue</label>
-      <select id="languageSelect" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select>
+      <select id="languageSelect" data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select>
       <button type="button" id="themeToggle" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>
       <a id="settingsBtn" class="settings-link" href="settings_multilingue.html" title="Paramètres" aria-label="Ouvrir les paramètres">⚙</a>
     </div>
@@ -44,15 +44,15 @@
     <div class="table-footnote" id="editNote">Les articles restent modifiables avant l'envoi.</div>
   </section>
   <section class="status-bar" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="statusMessage">Application prête</span></section>
-  <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><button type="button" id="importBtn" class="secondary-btn">Importer (JSON)</button><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="exportBtn" class="secondary-btn">Exporter (JSON)</button><select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select><button type="button" id="exportExcelBtn" class="secondary-btn">Exporter (Excel)</button><button type="button" id="exportCsvBtn" class="secondary-btn">Exporter (CSV)</button><button type="button" id="sendBtn" class="primary-btn" disabled>Envoyer (bientôt)</button></section>
+  <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><button type="button" id="importBtn" class="secondary-btn">Importer (JSON)</button><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="exportBtn" class="secondary-btn">Exporter (JSON)</button><select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select><button type="button" id="exportExcelBtn" class="secondary-btn">Exporter (Excel)</button><button type="button" id="folderBtn" class="secondary-btn">Dossier Excel</button><button type="button" id="exportCsvBtn" class="secondary-btn">Exporter (CSV)</button><button type="button" id="sendBtn" class="primary-btn" disabled>Envoyer (bientôt)</button></section>
   <div id="modalOverlay" class="modal-overlay hidden"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h3 id="modalTitle">Confirmation</h3><p id="modalText"></p><div class="modal-actions"><button type="button" id="modalCancel">Annuler</button><button type="button" id="modalConfirm">Confirmer</button></div></div></div>
   <div id="loader" class="loader hidden" aria-label="Chargement"><div class="spinner"></div></div>
   <dialog id="signIn" class="sign-in">
     <form>
-      <button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>
+      <div class="sign-in-tools"><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       <h2>Connexion</h2><p>Votre prénom, un point, puis le début de votre nom.</p>
       <label for="loginInput">Nom de connexion</label>
-      <input id="loginInput" type="text" placeholder="yarden.b" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <input autofocus id="loginInput" type="text" placeholder="yarden.b" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <p id="loginError" class="sign-in-error" role="alert"></p>
       <button type="submit">Se connecter</button>
       <a href="settings_multilingue.html">Espace administrateur</a>
@@ -66,6 +66,7 @@
   <script src="theme.js"></script>
   <script src="catalog.js"></script>
   <script src="excel.js"></script>
+  <script src="excel_files.js"></script>
   <script src="users.js"></script>
   <script src="appV1_2_corrige.js"></script>
 </body>

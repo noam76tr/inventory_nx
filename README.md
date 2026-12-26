@@ -11,7 +11,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année
+- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, toujours en anglais
+- Choisir le dossier des fichiers Excel (Chrome ou Edge) : ils y sont enregistrés à chaque nouvel inventaire et avec **Sauvegarder**
 - Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
 - Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe
 - Créer des utilisateurs (`prenom.n`), qui se connectent sans mot de passe (⚙ → Utilisateurs)
@@ -54,6 +55,7 @@ Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés d
 | `settings_multilingue.js` | Fonctionnement des paramètres |
 | `settings.css` | Apparence des paramètres |
 | `excel.js` | Création du fichier Excel |
+| `excel_files.js` | Contenu et dossier des fichiers Excel |
 | `users.js`, `settings_users.js`, `users.css` | Utilisateurs, administrateur et connexion |
 | `i18n.js` | Traductions français / anglais |
 | `README.md` / `README.en.md` | Présentation en français / en anglais |

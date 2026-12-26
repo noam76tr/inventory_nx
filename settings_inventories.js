@@ -6,6 +6,15 @@
   const $ = id => document.getElementById(id);
   let lastMessage = '';
   function say(message) { lastMessage = message; $('inventoriesMessage').textContent = tr(message); }
+  const files = window.InventoryFiles;
+  async function showFolder() {
+    const folder = await files.current();
+    $('folderPart').hidden = !files.supported();
+    $('folderAbsent').hidden = files.supported();
+    $('folderName').textContent = folder ? folder.name : tr('Téléchargements (aucun dossier choisi)');
+    $('viewFolder').hidden = !folder;
+    $('chooseFolder').textContent = tr(folder ? 'Changer de dossier' : 'Choisir le dossier');
+  }
 
   const countOf = id => { try { return JSON.parse(InventoryStore.getItem(`inventory_data:${id}`) || '[]').length; } catch { return 0; } };
   async function change(next, message) {
@@ -62,12 +71,16 @@
     if (await change({ current: id, items: [...items, { id, name: $('newName').value.trim(), status: 'open' }] }, 'Inventaire créé. Il est maintenant en cours.')) {
       list.choose(id);
       $('newName').value = ''; $('newId').value = list.nextId();
+      if (await files.current()) say(`${tr('Inventaire créé. Il est maintenant en cours.')} ${await files.toFolder(files.workbook(files.yearOf({ id, rows: [] })))}`);
     }
   });
-  document.addEventListener('inventory:language', () => { render(); say(lastMessage); });
+  const FAILED = 'Impossible d’ouvrir ce dossier. Choisissez-en un autre.';
+  $('chooseFolder').addEventListener('click', async () => { try { if (await files.choose()) say('Dossier choisi.'); } catch { say(FAILED); } showFolder(); });
+  $('viewFolder').addEventListener('click', async () => { say('Dossier ouvert : clic droit sur un fichier, puis Ouvrir.'); try { await files.view(); } catch { say(FAILED); } });
+  document.addEventListener('inventory:language', () => { render(); say(lastMessage); showFolder(); });
 
   // Garder la liste reconstruite avant que l'ancien reglage soit remplace.
   if (!InventoryStore.server) list.save(list.data()).catch(() => {});
   $('newId').value = list.nextId();
-  render();
+  render(); showFolder();
 })();

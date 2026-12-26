@@ -13,7 +13,10 @@ body.dark .sign-in::backdrop{background:#101b2a}
 body.dark .sign-in p{color:#b2c2d6}
 body.dark .sign-in a{color:#93b8ff}
 body.dark .sign-in .sign-in-error{color:#fca5a5}
-.sign-in .theme-btn{float:right;width:44px;min-height:44px;margin:-8px -8px 0 0;font-size:19px;background:transparent;color:inherit;border:1px solid currentColor}
+.sign-in-tools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px}
+.sign-in-tools select{min-height:44px;padding:6px 10px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-size:14px}
+.sign-in-tools option{color:#17263d}
+.sign-in .theme-btn{width:44px;min-height:44px;margin:0;font-size:19px;background:transparent;color:inherit;border:1px solid currentColor}
 .sign-in [hidden]{display:none}
 .sign-in #adminRepeat{margin-top:12px}
 body.dark .sign-in input{background:#111d2c;color:#f2f6fc;border-color:#40556d}
