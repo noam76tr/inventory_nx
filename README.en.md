@@ -11,7 +11,8 @@ It runs directly in the browser, with nothing to install.
 - Mark each item as **Stock** or **Defective**
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
-- Export all inventories in the browser to a single Excel file, with one tab per inventory
+- Export to Excel: one file per year, with one tab per inventory of that year
+- Create users (`firstname.l`) and protect the settings with an administrator password (⚙ → Users)
 - Export the displayed list as JSON (backup) or CSV
 - Import a JSON backup
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
@@ -35,6 +36,7 @@ They are not sent to GitHub or to any server.
 - Clearing the browser's data also deletes the inventory.
 - Moving the app folder can make the displayed list disappear.
 - To keep a copy or switch PCs: **Export (JSON)**, then **Import (JSON)** on the other device. Importing replaces the displayed list.
+- Users and the administrator password also exist only in this browser. They prevent mistakes, but do not protect against someone who has access to the PC.
 
 ## Files
 
@@ -47,6 +49,7 @@ They are not sent to GitHub or to any server.
 | `settings_multilingue.js` | Settings page logic |
 | `settings.css` | Settings page styles |
 | `excel.js` | Creates the Excel file |
+| `users.js`, `settings_users.js`, `users.css` | Users, administrator and sign-in |
 | `i18n.js` | French / English translations |
 | `README.md` / `README.en.md` | Overview in French / English |
 | `tests/check.js` | Automatic check: `node tests/check.js` (requires Playwright) |

@@ -212,3 +212,9 @@ thead th,tbody td{padding:12px 10px}
 .lock-notice{margin:0 0 18px;padding:12px 16px;border-radius:10px;border:1px solid var(--defect-border);background:var(--defect-bg);color:var(--text);font-size:14px;font-weight:600}
 .status-pill.is-locked{background:var(--defect-bg);border-color:var(--defect-border);color:var(--text)}
 input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+.user-box{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.header-tools{flex-wrap:wrap}
+.header-tools .user-box button{width:auto;font-size:14px;min-height:46px;padding:8px 14px;border-radius:10px;background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.export-year{min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.footer-actions [hidden],.user-box[hidden]{display:none}
+@media(max-width:640px){.header-tools .user-box{width:100%;justify-content:space-between}}

@@ -1,0 +1,15 @@
+/* Connexion : partage par la page de saisie et les parametres. */
+.sign-in{width:min(400px,calc(100% - 32px));border:1px solid #dbe4f0;border-radius:18px;padding:28px;background:#fff;color:#17263d;box-shadow:0 24px 70px rgba(0,0,0,.18)}
+.sign-in::backdrop{background:#f3f6fb}
+.sign-in h2{margin:0 0 6px;font-size:22px}
+.sign-in p{margin:0 0 18px;font-size:14px;color:#64748b}
+.sign-in label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+.sign-in input{width:100%;box-sizing:border-box;min-height:46px;padding:11px 12px;font-size:16px;border:1px solid #cad6e5;border-radius:10px;background:#fff;color:#17263d}
+.sign-in button{width:100%;min-height:46px;margin-top:14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.sign-in .sign-in-error{min-height:20px;margin:8px 0 0;color:#b91c1c;font-weight:600}
+.sign-in a{display:block;margin-top:14px;text-align:center;font-size:14px;color:#2563eb}
+body.dark .sign-in{background:#1b2a3d;color:#f2f6fc;border-color:#40556d}
+body.dark .sign-in::backdrop{background:#101b2a}
+body.dark .sign-in p{color:#b2c2d6}
+body.dark .sign-in a{color:#93b8ff}
+body.dark .sign-in .sign-in-error{color:#fca5a5}

@@ -11,7 +11,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter tous les inventaires du navigateur dans un seul fichier Excel, avec un onglet par inventaire
+- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année
+- Créer des utilisateurs (`prenom.n`) et protéger les paramètres par un mot de passe administrateur (⚙ → Utilisateurs)
 - Exporter la liste affichée en JSON (sauvegarde) ou en CSV
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
@@ -35,6 +36,7 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 - Effacer les données du navigateur efface aussi l'inventaire.
 - Déplacer le dossier de l'application peut faire disparaître la liste affichée.
 - Pour garder une copie ou changer de PC : **Exporter (JSON)**, puis **Importer (JSON)** sur l'autre appareil. L'import remplace la liste affichée.
+- Les utilisateurs et le mot de passe administrateur existent aussi dans ce navigateur seulement. Ils évitent les erreurs, mais ne protègent pas contre une personne qui a accès au PC.
 
 ## Fichiers
 
@@ -47,6 +49,7 @@ Ils ne sont envoyés ni sur GitHub ni sur un serveur.
 | `settings_multilingue.js` | Fonctionnement des paramètres |
 | `settings.css` | Apparence des paramètres |
 | `excel.js` | Création du fichier Excel |
+| `users.js`, `settings_users.js`, `users.css` | Utilisateurs, administrateur et connexion |
 | `i18n.js` | Traductions français / anglais |
 | `README.md` / `README.en.md` | Présentation en français / en anglais |
 | `tests/check.js` | Vérification automatique : `node tests/check.js` (nécessite Playwright) |

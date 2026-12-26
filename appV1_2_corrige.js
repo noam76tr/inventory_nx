@@ -14,7 +14,9 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
-    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote'), hint: $('entryHint')
+    inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
+    signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
+    userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
   const required = ['article', 'quantity', 'type', 'table', 'add'];
   if (required.some(key => !el[key])) {
@@ -32,7 +34,7 @@
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
     defaultQuantity: '1', autoSave: true, quickSearch: true, allowEdit: true,
     confirmDelete: true, confirmReset: true, freeEntry: true,
-    theme: 'light', defaultLanguage: 'fr', focusArticle: true, autoAddScan: false,
+    theme: 'light', defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, excelName: 'inventaire_{annee}',
     primaryColor: '#2563eb', stockColor: '#ecfdf3',
     defectColor: '#fff1f2', selectedColor: '#dbeafe'
   };
@@ -41,6 +43,7 @@
   let editId = null;
   let activeInventoryId = defaults.inventoryId;
   let lastStatus = '';
+  let chosenYear = '';
 
   function readJSON(key, fallback) {
     try {
@@ -153,6 +156,11 @@
     });
     if (el.count) el.count.textContent = String(rows.length);
     if (el.total) el.total.textContent = String(rows.reduce((sum, row) => sum + row.quantity, 0));
+    showYears();
+  }
+  function signature(field) {
+    const user = window.InventoryUsers?.current();
+    return user ? { [field]: user.login } : {};
   }
   function addOrUpdate() {
     const data = validateForm();
@@ -162,7 +170,7 @@
       if (index < 0) {
         clearForm(); showStatus('Cette ligne n’existe plus.'); return;
       }
-      rows[index] = { ...rows[index], ...data, modified: new Date().toISOString() };
+      rows[index] = { ...rows[index], ...data, modified: new Date().toISOString(), ...signature('modifiedBy') };
       showStatus('Ligne modifiée.');
     } else {
       const same = rows.find(row => row.article === data.article && row.type === data.type);
@@ -172,10 +180,10 @@
           setError(el.quantity, 'Quantité totale trop grande.'); return;
         }
         same.quantity = combined;
-        same.modified = new Date().toISOString();
+        Object.assign(same, { modified: new Date().toISOString(), ...signature('modifiedBy') });
         showStatus('Quantité ajoutée à l’article existant.');
       } else {
-        rows.push({ ...data, clientRowId: newId(), created: new Date().toISOString() });
+        rows.push({ ...data, clientRowId: newId(), created: new Date().toISOString(), ...signature('createdBy') });
         showStatus('Article ajouté.');
       }
     }
@@ -344,14 +352,15 @@ async function reset() {
 }
   function exportJSON() {
     if (!rows.length) { showStatus('Aucune ligne à exporter.'); return; }
-    downloadFile(JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2), 'application/json;charset=utf-8', 'json');
+    downloadFile(JSON.stringify({ inventaireId: activeInventoryId, articles: rows }, null, 2), 'application/json;charset=utf-8', `${safeId()}.json`);
     showStatus('Export JSON terminé.');
   }
-  function downloadFile(content, type, extension, name = activeInventoryId) {
+  function safeId() { return activeInventoryId.replace(/[^a-zA-Z0-9_-]/g, '_'); }
+  function downloadFile(content, type, name) {
     const url = URL.createObjectURL(new Blob([content], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`;
+    link.download = name;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -372,7 +381,7 @@ async function reset() {
     const lines = [['Article', 'Quantité', 'Type'].map(title => tr(title)),
       ...rows.map(row => [csvArticle(row.article), row.quantity, tr(row.type)])];
     // Le caractere BOM initial permet a Excel de lire correctement les accents.
-    downloadFile('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', 'csv');
+    downloadFile('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
     showStatus('Export CSV terminé.');
   }
   // Tous les inventaires non vides de ce navigateur, tries par identifiant.
@@ -386,14 +395,33 @@ async function reset() {
       return { id, rows: cleanRows(Array.isArray(saved) ? saved : []) };
     }).filter(inventory => inventory.rows.length);
   }
+  // Annee ecrite dans l'identifiant, sinon premiere date de saisie, sinon annee en cours.
+  function yearOf({ id, rows: list }) {
+    const inId = /(?:^|\D)(20\d{2})(?!\d)/.exec(id);
+    if (inId) return inId[1];
+    const first = list.map(row => String(row.created || '')).filter(date => /^20\d{2}-/.test(date)).sort()[0];
+    return first ? first.slice(0, 4) : String(new Date().getFullYear());
+  }
+  // Annee choisie, sinon celle de l'inventaire affiche. Le choix n'apparait que s'il y a plusieurs annees.
+  function showYears() {
+    if (!el.year) return;
+    const years = [...new Set(allInventories().map(yearOf))].sort().reverse();
+    const wanted = years.includes(chosenYear) ? chosenYear : yearOf({ id: activeInventoryId, rows });
+    el.year.replaceChildren(...years.map(year => new Option(year, year, false, year === wanted)));
+    el.year.hidden = years.length < 2 || settings.exportExcel === false;
+  }
   function exportExcel() {
-    const inventories = allInventories();
+    showYears();
+    const year = el.year.value;
+    const inventories = allInventories().filter(inventory => yearOf(inventory) === year);
     if (!inventories.length) { showStatus('Aucune ligne à exporter.'); return; }
     const header = ['Article', 'Quantité', 'Type'].map(title => tr(title));
     const sheets = inventories.map(({ id, rows: list }) => ({ name: id, rows: [header, ...list.map(row => [row.article, row.quantity, tr(row.type)])] }));
     const active = Math.max(0, inventories.findIndex(({ id }) => id === activeInventoryId));
-    downloadFile(InventoryExcel.build(sheets, active), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx', 'inventaires');
-    showStatus(tr('Export Excel terminé : {n} inventaire(s).').replace('{n}', sheets.length));
+    const pattern = String(settings.excelName || defaults.excelName).replace(/\.xlsx$/i, '');
+    const name = (pattern.includes('{annee}') ? pattern : `${pattern}_{annee}`).replaceAll('{annee}', year).replace(/[\\/:*?"<>|\x00-\x1F]/g, '_');
+    downloadFile(InventoryExcel.build(sheets, active), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${name}.xlsx`);
+    showStatus(tr('Export Excel {annee} terminé : {n} inventaire(s).').replace('{annee}', year).replace('{n}', sheets.length));
   }
   async function importJSON(file) {
     let data;
@@ -519,6 +547,7 @@ async function reset() {
     el.reset?.addEventListener('click', reset);
     el.export?.addEventListener('click', exportJSON);
     el.exportExcel?.addEventListener('click', exportExcel);
+    el.year?.addEventListener('change', () => { chosenYear = el.year.value; });
     el.exportCsv?.addEventListener('click', exportCSV);
     el.import?.addEventListener('click', () => el.importFile?.click());
     el.importFile?.addEventListener('change', async () => {
@@ -540,10 +569,30 @@ async function reset() {
     // Evite de perdre les changements lorsque l'utilisateur quitte rapidement la page.
     window.addEventListener('pagehide', () => { if (settings.autoSave !== false) persist(); });
   }
+  // Connexion : demandee seulement si l'administrateur a cree des utilisateurs.
+  function bindSignIn() {
+    if (!el.signIn || !window.InventoryUsers) return;
+    const showUser = () => {
+      const user = InventoryUsers.current();
+      el.userBox.hidden = !user;
+      if (user) el.userName.textContent = user.login;
+      if (InventoryUsers.signInNeeded() && !el.signIn.open) { el.login.value = ''; el.loginError.textContent = ''; el.signIn.showModal(); }
+    };
+    el.signIn.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!InventoryUsers.signIn(el.login.value)) { el.loginError.textContent = tr('Nom de connexion inconnu.'); el.login.select(); return; }
+      el.signIn.close(); showUser(); el.article.focus();
+    });
+    el.signIn.addEventListener('cancel', event => event.preventDefault());
+    el.signIn.addEventListener('close', showUser);
+    el.signOut.addEventListener('click', () => { clearForm(); InventoryUsers.signOut(); showUser(); });
+    showUser();
+  }
   function init() {
     applySettings(); applyLock(); showHint(); loadInventory(); bind(); render();
     showStatus('Application prête');
     el.article.focus();
+    bindSignIn();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();

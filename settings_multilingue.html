@@ -6,8 +6,11 @@
   <meta name="description" content="Paramètres de l'application Inventaire">
   <title>Paramètres | Inventaire</title>
   <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="users.css">
   <script src="i18n.js" defer></script>
+  <script src="users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
+  <script src="settings_users.js" defer></script>
 </head>
 <body>
   <div class="settings-layout">
@@ -22,6 +25,7 @@
         <a href="#sharepoint" class="nav-link">SharePoint</a>
         <a href="#exports" class="nav-link">Exports</a>
         <a href="#appearance" class="nav-link">Apparence</a>
+        <a href="#users" class="nav-link">Utilisateurs</a>
       </nav>
       <a class="back-link" href="index_multilingue.html">← Retour à l'inventaire</a>
     </aside>
@@ -101,7 +105,8 @@
             <label class="switch-row"><span><strong>PDF (.pdf) <em class="soon">Bientôt</em></strong><small>Rapports imprimables.</small></span><input type="checkbox" name="exportPdf" disabled checked></label>
             <label class="switch-row"><span><strong>CSV (.csv)</strong><small>Export des lignes.</small></span><input type="checkbox" name="exportCsv" checked></label>
           </div>
-          <p class="help-text">Excel et CSV affichent ou masquent leur bouton dans l'application. Le fichier Excel contient un onglet par inventaire enregistré dans ce navigateur.</p>
+          <label class="field">Nom du fichier Excel<input type="text" name="excelName" value="inventaire_{annee}" maxlength="80"></label>
+          <p class="help-text">Un fichier Excel par année, avec un onglet par inventaire de cette année. {annee} est remplacé par l'année. L'année vient de l'identifiant de l'inventaire (INV-2026-12-08 : 2026), sinon de la date de saisie.</p>
         </section>
 
         <section class="settings-card" id="appearance" aria-labelledby="appearanceTitle">
@@ -118,7 +123,42 @@
 
         <div class="form-footer"><span id="saveStatus" role="status" aria-live="polite">Modifications non enregistrées</span><div class="footer-buttons"><button type="button" id="resetSettings" class="outline-btn">Valeurs par défaut</button><button type="submit" id="saveSettings" class="save-btn">Enregistrer les paramètres</button></div></div>
       </form>
+      <section class="settings-card" id="users" aria-labelledby="usersTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">☺</span><div><h2 id="usersTitle">Utilisateurs</h2><p>Espace administrateur et noms de connexion.</p></div></div>
+        <form id="adminCreate">
+          <p class="help-text">Choisissez un mot de passe administrateur. Il sera demandé pour ouvrir les paramètres.</p>
+          <div class="fields-grid">
+            <label class="field">Mot de passe<input type="password" id="newPassword" autocomplete="new-password"></label>
+            <label class="field">Confirmer le mot de passe<input type="password" id="newPassword2" autocomplete="new-password"></label>
+          </div>
+          <div class="section-actions"><button type="submit" class="save-btn">Enregistrer le mot de passe</button></div>
+        </form>
+        <div id="usersPanel" hidden>
+          <form id="userForm">
+            <div class="fields-grid">
+              <label class="field">Prénom<input type="text" id="userFirst" maxlength="60" autocomplete="off"></label>
+              <label class="field">Nom<input type="text" id="userLast" maxlength="60" autocomplete="off"></label>
+            </div>
+            <p class="help-text"><span>Nom de connexion :</span> <strong id="userLogin">—</strong></p>
+            <div class="section-actions"><button type="submit" class="save-btn">Ajouter l'utilisateur</button></div>
+          </form>
+          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Ces comptes existent seulement dans ce navigateur.</p>
+          <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
+        </div>
+        <p id="usersMessage" class="users-message" role="status" aria-live="polite"></p>
+      </section>
     </main>
   </div>
+  <dialog id="adminDialog" class="sign-in">
+    <form>
+      <h2>Espace administrateur</h2><p>Entrez le mot de passe pour ouvrir les paramètres.</p>
+      <label for="adminPassword">Mot de passe</label>
+      <input id="adminPassword" type="password" autocomplete="current-password" required>
+      <p id="adminError" class="sign-in-error" role="alert"></p>
+      <button type="submit">Se connecter</button>
+      <a href="index_multilingue.html">← Retour à l'inventaire</a>
+    </form>
+  </dialog>
 </body>
 </html>
