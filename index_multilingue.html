@@ -22,7 +22,7 @@
       <div id="userBox" class="user-box" hidden><span id="userName"></span><button type="button" id="signOut">Déconnexion</button></div>
       <label class="sr-only" for="languageSelect">Langue</label>
       <select id="languageSelect" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select>
-      <button type="button" id="themeToggle" title="Changer le thème" aria-label="Changer le thème">☾</button>
+      <button type="button" id="themeToggle" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>
       <a id="settingsBtn" class="settings-link" href="settings_multilingue.html" title="Paramètres" aria-label="Ouvrir les paramètres">⚙</a>
     </div>
   </header>
@@ -48,6 +48,7 @@
   <div id="loader" class="loader hidden" aria-label="Chargement"><div class="spinner"></div></div>
   <dialog id="signIn" class="sign-in">
     <form>
+      <button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>
       <h2>Connexion</h2><p>Votre prénom, un point, puis le début de votre nom.</p>
       <label for="loginInput">Nom de connexion</label>
       <input id="loginInput" type="text" placeholder="yarden.b" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -60,6 +61,7 @@
   <script src="i18n.js"></script>
   <script src="sync.js"></script>
   <script src="store.js"></script>
+  <script src="theme.js"></script>
   <script src="excel.js"></script>
   <script src="users.js"></script>
   <script src="appV1_2_corrige.js"></script>

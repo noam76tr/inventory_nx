@@ -48,6 +48,7 @@
     return '';
   }
 
+  let savedTheme = '';
   function load() {
     let values = {};
     try {
@@ -58,6 +59,7 @@
       }
     } catch { announce('Impossible de lire les paramètres enregistrés.'); }
     apply(values);
+    savedTheme = form.elements.theme.value;
     announce('Paramètres chargés');
   }
 
@@ -71,7 +73,8 @@
       // Compatibility with the current app.js V1.0 storage keys.
       localStorage.setItem('inventory_language', values.defaultLanguage);
       if (window.InventoryI18n) InventoryI18n.setLanguage(values.defaultLanguage, false);
-      localStorage.setItem('inventory_theme', values.theme);
+      if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Sinon, garder le choix fait avec le bouton.
+      savedTheme = values.theme;
       announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');
       notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
     } catch {

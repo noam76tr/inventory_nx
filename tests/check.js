@@ -15,11 +15,13 @@ function same(name, actual, expected) {
   const browser = await chromium.launch();
   const limit = setTimeout(() => { console.log('ECHEC delai depasse'); process.exit(1); }, 60000); limit.unref();
   const errors = [];
-  const open = async (url, locale = 'fr-FR') => {
+  // Par defaut, l'administrateur est deja connecte (les parametres lui sont reserves).
+  const open = async (url, locale = 'fr-FR', admin = true) => {
     const p = await (await browser.newContext({ locale })).newPage();
     p.on('pageerror', e => errors.push(e.message));
     p.setDefaultTimeout(4000);
     await p.goto(url);
+    if (admin) { await p.evaluate(() => { localStorage.setItem('inventory_admin', '{}'); sessionStorage.setItem('inventory_admin_session', '1'); }); await p.reload(); }
     return p;
   };
   const text = (p, id) => p.textContent(id), count = p => p.locator('#tableBody tr').count();
@@ -115,13 +117,14 @@ function same(name, actual, expected) {
   same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['INV-2025-06-01']]);
 
   // Administrateur et utilisateurs
-  const u = await open(APP);
+  const u = await open(APP, 'fr-FR', false);
   same('sans utilisateur, pas de connexion', await u.isVisible('#signIn'), false);
   await u.goto(SETTINGS);
-  const password = async (one, two) => { await u.fill('#newPassword', one); await u.fill('#newPassword2', two); await u.click('#adminCreate button'); await u.waitForTimeout(400); };
-  await password('court', 'court'); same('mot de passe court', await u.isVisible('#usersPanel'), false);
-  await password('motdepasse1', 'motdepasse2'); same('mots de passe differents', await u.isVisible('#usersPanel'), false);
-  await password('motdepasse1', 'motdepasse1'); same('admin cree', await u.isVisible('#usersPanel'), true);
+  const password = async (one, two) => { await u.fill('#adminPassword', one); await u.fill('#adminPassword2', two); await u.click('#adminDialog button[type=submit]'); await u.waitForTimeout(400); };
+  same('parametres fermes sans mot de passe', await u.isVisible('#adminDialog'), true);
+  await password('court', 'court'); same('mot de passe court', await text(u, '#adminError'), 'Le mot de passe doit avoir au moins 8 caractères.');
+  await password('motdepasse1', 'motdepasse2'); same('mots de passe differents', await text(u, '#adminError'), 'Les deux mots de passe sont différents.');
+  await password('motdepasse1', 'motdepasse1'); same('admin cree', await u.isVisible('#adminDialog'), false);
   for (const [first, last] of [['Yarden', 'Bitton'], ['Yarden', 'Benamou'], ['Yarden', 'Be'], ['Élie', "D'Or"], ['Yarden', 'B']]) {
     await u.fill('#userFirst', first); await u.fill('#userLast', last); await u.click('#userForm button'); await u.waitForTimeout(30);
   }
@@ -132,17 +135,25 @@ function same(name, actual, expected) {
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');
   await u.keyboard.press('Escape'); await u.keyboard.press('Escape'); await u.waitForTimeout(50);
   same('Echap ne contourne pas', await u.isVisible('#signIn'), true);
-  const signIn = async login => { await u.fill('#loginInput', login); await u.click('#signIn button'); };
+  const signIn = async login => { await u.fill('#loginInput', login); await u.click('#signIn button[type=submit]'); };
   await signIn('inconnu.x'); await u.waitForTimeout(50); same('login inconnu', await text(u, '#loginError'), 'Nom de connexion inconnu.');
   await signIn('yarden.be'); await u.waitForTimeout(50); same('login desactive refuse', await u.isVisible('#signIn'), true);
-  await signIn(' Yarden.B '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName')], [false, 'yarden.b']);
+  await signIn(' Yarden.B '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName'), await u.isVisible('#settingsBtn')], [false, 'yarden.b', false]);
   await add(u, 'A1'); await u.reload();
   same('session gardee et auteur', [await u.isVisible('#signIn'), JSON.parse(await u.evaluate(() => localStorage['inventory_data:INV-2026-12-08']))[0].createdBy], [false, 'yarden.b']);
   await u.click('#signOut'); await u.waitForTimeout(50); same('deconnexion', await u.isVisible('#signIn'), true);
   await u.click('#signIn a'); await u.waitForSelector('#adminDialog[open]');
-  const admin = async value => { await u.fill('#adminPassword', value); await u.click('#adminDialog button'); await u.waitForTimeout(400); };
+  const admin = async value => { await u.fill('#adminPassword', value); await u.click('#adminDialog button[type=submit]'); await u.waitForTimeout(400); };
   await admin('faux'); same('mauvais mot de passe', [await text(u, '#adminError'), await u.isVisible('#adminDialog')], ['Mot de passe incorrect.', true]);
   await admin('motdepasse1'); same('admin connecte', [await u.isVisible('#adminDialog'), await u.locator('#usersBody tr').count()], [false, 5]);
+
+  // Mode clair / sombre : pour tous, y compris a la connexion, et garde d'une page a l'autre
+  await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');
+  const dark = () => u.evaluate(() => document.body.classList.contains('dark'));
+  await u.click('#signIn .theme-btn'); same('sombre a la connexion', await dark(), true);
+  await signIn('yarden.b'); await u.waitForTimeout(50); await u.reload(); same('sombre garde', await dark(), true);
+  await u.goto(SETTINGS); same('sombre dans les parametres', await dark(), true);
+  await u.click('#adminDialog .theme-btn'); same('retour clair', await dark(), false);
 
   // Saisie et langue
   const p = await open(APP);

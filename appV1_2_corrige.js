@@ -13,7 +13,7 @@
     save: $('saveBtn'), reset: $('resetBtn'), export: $('exportBtn'),
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
-    message: $('statusMessage'), language: $('languageSelect'), theme: $('themeToggle'),
+    message: $('statusMessage'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
     inventoryId: $('inventoryId'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), year: $('exportYear'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
@@ -27,14 +27,13 @@
   const KEYS = {
     settings: 'inventory_settings_v1',
     inventory: 'inventory_data',
-    language: 'inventory_language',
-    theme: 'inventory_theme'
+    language: 'inventory_language'
   };
   const defaults = {
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
     defaultQuantity: '1', autoSave: true, quickSearch: true, allowEdit: true,
     confirmDelete: true, confirmReset: true, freeEntry: true,
-    theme: 'light', defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, excelName: 'inventaire_{annee}',
+    defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, excelName: 'inventaire_{annee}',
     primaryColor: '#2563eb', stockColor: '#ecfdf3',
     defectColor: '#fff1f2', selectedColor: '#dbeafe'
   };
@@ -506,8 +505,6 @@ async function reset() {
       if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color))
         document.documentElement.style.setProperty(name, color);
     }
-    const savedTheme = localStorage.getItem(KEYS.theme);
-    document.body.classList.toggle('dark', (savedTheme || settings.theme) === 'dark');
     if (el.language) el.language.value = localStorage.getItem(KEYS.language) || settings.defaultLanguage || 'fr';
     el.quantity.value = String(Number.isSafeInteger(Number(settings.defaultQuantity)) && Number(settings.defaultQuantity) > 0 ? settings.defaultQuantity : 1);
   }
@@ -557,10 +554,6 @@ async function reset() {
       if (file) await importJSON(file);
       el.importFile.value = ''; // Permet de rechoisir le meme fichier.
     });
-    el.theme?.addEventListener('click', () => {
-      const dark = document.body.classList.toggle('dark');
-      try { localStorage.setItem(KEYS.theme, dark ? 'dark' : 'light'); } catch {}
-    });
     document.addEventListener('inventory:language', () => {
       if (el.status) el.status.textContent = tr(({open:'Ouvert',closed:'Fermé',archived:'Archivé'})[settings.inventoryStatus] || 'Ouvert');
       el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
@@ -578,6 +571,8 @@ async function reset() {
       const user = InventoryUsers.current();
       el.userBox.hidden = !user;
       if (user) el.userName.textContent = user.login;
+      // Parametres reserves a l'administrateur ; il y accede aussi depuis la fenetre de connexion.
+      if (el.settingsLink) el.settingsLink.hidden = Boolean(user) && !InventoryUsers.isAdmin();
       if (InventoryUsers.signInNeeded() && !el.signIn.open) { el.login.value = ''; el.loginError.textContent = ''; el.signIn.showModal(); }
     };
     el.signIn.querySelector('form').addEventListener('submit', async event => {

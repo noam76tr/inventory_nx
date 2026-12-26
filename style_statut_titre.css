@@ -218,3 +218,4 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .export-year{min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
 .footer-actions [hidden],.user-box[hidden]{display:none}
 @media(max-width:640px){.header-tools .user-box{width:100%;justify-content:space-between}}
+.settings-link[hidden]{display:none}

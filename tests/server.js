@@ -44,9 +44,9 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   };
   // L'administrateur cree les utilisateurs
   const admin = await open(`${URL_}/settings_multilingue.html`);
-  await admin.fill('#adminPassword', 'mauvais'); await admin.click('#adminDialog button'); await admin.waitForFunction(() => adminError.textContent);
+  await admin.fill('#adminPassword', 'mauvais'); await admin.click('#adminDialog button[type=submit]'); await admin.waitForFunction(() => adminError.textContent);
   same('mauvais mot de passe', await admin.textContent('#adminError'), 'Mot de passe incorrect.');
-  await admin.fill('#adminPassword', 'motdepasse1'); await admin.click('#adminDialog button'); await admin.waitForSelector('#adminDialog', { state: 'hidden' });
+  await admin.fill('#adminPassword', 'motdepasse1'); await admin.click('#adminDialog button[type=submit]'); await admin.waitForSelector('#adminDialog', { state: 'hidden' });
   for (const [first, last, role] of [['Yarden', 'Bitton', 'leader'], ['Yarden', 'Benamou', 'user']]) {
     await admin.fill('#userFirst', first); await admin.fill('#userLast', last); await admin.selectOption('#userRole', role);
     await admin.click('#userForm button'); await admin.waitForFunction(l => usersBody.textContent.includes(l), last);
@@ -92,6 +92,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   // Le PC qui ouvre l'ancienne page est envoye vers le serveur, ou bloque si celui-ci ne repond pas
   const file = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
   const local = await open(file('settings_multilingue.html'));
+  await local.fill('#adminPassword', 'motdepasse1'); await local.fill('#adminPassword2', 'motdepasse1'); await local.click('#adminDialog button[type=submit]'); await local.waitForSelector('#adminDialog', { state: 'hidden' });
   await local.fill('[name=serverUrl]', URL_); await local.click('#testServer'); await local.waitForFunction(() => /trouvé|Aucun/.test(serverResult.textContent));
   same('test du serveur', await local.textContent('#serverResult'), 'Serveur trouvé.');
   await local.check('[name=useServer]', { force: true }); await local.click('#saveSettings');

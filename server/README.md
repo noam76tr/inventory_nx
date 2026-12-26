@@ -28,7 +28,7 @@ Ouvrir ensuite `http://nom-du-serveur:3000/settings_multilingue.html` pour crée
 
 ## À savoir avant une mise en service
 
-- **Les utilisateurs se connectent sans mot de passe**, avec leur seul nom (`prenom.n`). À réserver au réseau interne. Une connexion Microsoft ou un mot de passe par utilisateur reste à décider.
+- **Les utilisateurs se connectent sans mot de passe**, avec leur seul nom (`prenom.n`). À réserver au réseau interne. C'est le choix retenu ; seul l'administrateur a un mot de passe.
 - **HTTP simple** : placer un reverse proxy HTTPS devant, puis mettre `SECURE_COOKIE=true`. Derrière un proxy, la limite d'essais (10 échecs en 5 minutes par adresse) compte pour tous les utilisateurs ensemble.
 - **Sauvegarde** : tout est dans `DATA_DIR/inventory.json`. Copier ce fichier régulièrement.
 - **Une seule instance** à la fois par dossier de données. Prévu pour une petite équipe.
@@ -54,7 +54,7 @@ Then open `http://server-name:3000/settings_multilingue.html` to create the user
 
 Before going live:
 
-- **Users sign in without a password**, with their login only (`firstname.l`). Internal network only. Microsoft sign-in or a password per user is still to be decided.
+- **Users sign in without a password**, with their login only (`firstname.l`). Internal network only. This is by design; only the administrator has a password.
 - **Plain HTTP**: put an HTTPS reverse proxy in front, then set `SECURE_COOKIE=true`. Behind a proxy, the attempt limit (10 failures in 5 minutes per address) is shared by all users.
 - **Backup**: everything is in `DATA_DIR/inventory.json`. Copy this file regularly.
 - **One instance** at a time per data folder. Designed for a small team.

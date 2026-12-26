@@ -45,6 +45,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `excel.js` | `.xlsx` writer without dependency: `InventoryExcel.build(sheets, active)` |
 | `users.js` | Users and admin rules: `window.InventoryUsers` (`makeLogin`, `signIn`, `setAdminPassword`…) |
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
+| `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
 | `config.js` | `CONFIG`: default inventory id, `SERVER` (`null` = PC mode; the server sends its own version) |
 | `store.js` / `sync.js` | `InventoryStore`: localStorage or server sync / `diff` and `apply` of rows, shared with the server |
@@ -83,10 +84,10 @@ Never rename a key or change the row shape without a migration: users would lose
 
 - `inventoryStatus` `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
 - `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
-- Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. No user password (open question).
+- Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
-- Admin password set = settings page locked. In PC mode this is **not real security**: never present it as such.
+- Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
 - Server mode: every rule must also be checked in `server/server.js` (never trust the browser). Quantities travel as
   differences so that two people can count the same item. A new public file must be added to `PAGES`.

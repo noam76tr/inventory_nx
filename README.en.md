@@ -14,7 +14,8 @@ It runs directly in the browser, with nothing to install.
 - Export to Excel: one file per year, with one tab per inventory of that year
 - Share between several PCs with an optional server ([server guide](server/README.md#english))
 - Choose who can enter items: all users, or team leaders only
-- Create users (`firstname.l`) and protect the settings with an administrator password (⚙ → Users)
+- Create users (`firstname.l`), who sign in without a password (⚙ → Users)
+- Keep the settings for the administrator, who chooses a password when ⚙ is first opened
 - Export the displayed list as JSON (backup) or CSV
 - Import a JSON backup
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)

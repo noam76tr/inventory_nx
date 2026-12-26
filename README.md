@@ -14,7 +14,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année
 - Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
 - Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe
-- Créer des utilisateurs (`prenom.n`) et protéger les paramètres par un mot de passe administrateur (⚙ → Utilisateurs)
+- Créer des utilisateurs (`prenom.n`), qui se connectent sans mot de passe (⚙ → Utilisateurs)
+- Réserver les paramètres à l'administrateur : il choisit son mot de passe à la première ouverture de ⚙
 - Exporter la liste affichée en JSON (sauvegarde) ou en CSV
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)

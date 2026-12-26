@@ -5,17 +5,25 @@
   const tr = text => window.InventoryI18n ? InventoryI18n.t(text) : text;
   const $ = id => document.getElementById(id);
   const MIN = 8;
+  const FIRST = 'Première ouverture : choisissez le mot de passe administrateur. Il sera demandé pour ouvrir les paramètres.';
   let lastMessage = '';
 
   function say(message) { lastMessage = message; $('usersMessage').textContent = tr(message); }
-  function showParts() {
-    $('adminCreate').hidden = users.hasAdmin();
-    $('usersPanel').hidden = !users.hasAdmin();
+  // Message d'erreur si les deux mots de passe choisis ne conviennent pas, sinon ''.
+  function weak(first, second) {
+    if (!users.canProtect()) return 'Ce navigateur ne permet pas de protéger un mot de passe à cette adresse.';
+    if (first.length < MIN) return 'Le mot de passe doit avoir au moins 8 caractères.';
+    return first === second ? '' : 'Les deux mots de passe sont différents.';
   }
-  // Tant qu'un mot de passe existe et n'a pas ete donne, la page reste cachee.
+  // Les parametres sont reserves a l'administrateur. A la premiere ouverture, il choisit son mot de passe.
   function lock() {
     const dialog = $('adminDialog');
-    if (!users.hasAdmin() || users.isAdmin()) return;
+    if (users.hasAdmin() && users.isAdmin()) return;
+    if (!users.hasAdmin()) {
+      $('adminRepeat').hidden = false;
+      $('adminPassword').autocomplete = 'new-password';
+      $('adminHelp').textContent = tr(FIRST);
+    }
     dialog.addEventListener('close', () => { if (!users.isAdmin()) dialog.showModal(); });
     dialog.addEventListener('cancel', event => event.preventDefault());
     dialog.showModal();
@@ -41,7 +49,6 @@
     change(user.login, item => ({ ...item, login }), 'Utilisateur modifié.');
   }
   function render() {
-    showParts();
     const body = $('usersBody');
     body.replaceChildren(...users.list().map(user => {
       const row = document.createElement('tr');
@@ -69,8 +76,10 @@
 
   $('adminDialog').querySelector('form').addEventListener('submit', async event => {
     event.preventDefault();
-    const refused = await users.signInAdmin($('adminPassword').value);
-    $('adminPassword').value = '';
+    const [first, second] = [$('adminPassword').value, $('adminPassword2').value];
+    const refused = users.hasAdmin() ? await users.signInAdmin(first)
+      : weak(first, second) || (await users.setAdminPassword(first) ? '' : 'Échec de sauvegarde : stockage local indisponible.');
+    $('adminPassword').value = $('adminPassword2').value = '';
     $('adminError').textContent = tr(refused);
     if (refused) return;
     if (InventoryStore.server) location.reload(); // La liste des utilisateurs n'est envoyee qu'a l'administrateur.
@@ -78,14 +87,12 @@
   });
   $('adminCreate').addEventListener('submit', async event => {
     event.preventDefault();
-    const [first, second] = [$('newPassword').value, $('newPassword2').value];
-    if (!users.canProtect()) say('Ce navigateur ne permet pas de protéger un mot de passe à cette adresse.');
-    else if (first.length < MIN) say('Le mot de passe doit avoir au moins 8 caractères.');
-    else if (first !== second) say('Les deux mots de passe sont différents.');
-    else {
-      say(await users.setAdminPassword(first) ? 'Espace administrateur activé.' : 'Échec de sauvegarde : stockage local indisponible.');
-      event.target.reset(); render();
-    }
+    const first = $('newPassword').value;
+    const problem = weak(first, $('newPassword2').value);
+    if (problem) { say(problem); return; }
+    if (!await users.setAdminPassword(first)) { say('Échec de sauvegarde : stockage local indisponible.'); return; }
+    event.target.reset(); event.target.hidden = true;
+    say('Mot de passe administrateur changé.');
   });
   $('changePassword').addEventListener('click', () => { $('adminCreate').hidden = false; $('newPassword').focus(); });
   $('adminSignOut').addEventListener('click', async () => { await users.signOutAdmin(); location.href = 'index_multilingue.html'; });
@@ -98,7 +105,7 @@
     event.target.reset(); say('Utilisateur ajouté.'); render(); $('userFirst').focus();
   });
   for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', preview);
-  document.addEventListener('inventory:language', () => { render(); say(lastMessage); });
+  document.addEventListener('inventory:language', () => { render(); say(lastMessage); if (!users.hasAdmin()) $('adminHelp').textContent = tr(FIRST); });
 
   render(); lock();
 })();
