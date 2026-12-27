@@ -119,7 +119,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('Excel a la creation', [await admin.textContent('#inventoriesMessage'), await files(admin)], ['Inventaire créé. Il est maintenant en cours. inventaire_2027.xlsx enregistré dans le dossier « Excel ».', ['inventaire_2027.xlsx']]);
   const sheets = () => admin.evaluate(async () => [...(await (await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).getFile()).text()).matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]));
   same('un onglet par inventaire', await sheets(), ['INV-2027', 'INV-2027-B']);
-  const again = () => admin.evaluate(() => InventoryFiles.toFolder(InventoryFiles.workbook('2027')).then(reply => reply.text));
+  const again = () => admin.evaluate(() => InventoryFiles.save('2027').then(reply => reply.text));
   await again(); same('remplace sans copie', await files(admin), ['inventaire_2027.xlsx']);
   await admin.evaluate(async () => { const w = await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).createWritable(); await w.write('modifie a la main'); await w.close(); });
   const answer = await again(); same('fichier modifie garde', [answer.includes('il est gardé sous le nom'), await files(admin)], [true, ['inventaire_2027.xlsx', 'inventaire_2027_copie']]);

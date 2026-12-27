@@ -71,7 +71,7 @@
     if (await change({ current: id, items: [...items, { id, name: $('newName').value.trim(), status: 'open' }] }, 'Inventaire créé. Il est maintenant en cours.')) {
       list.choose(id);
       $('newName').value = ''; $('newId').value = list.nextId();
-      if (await files.current()) say(`${tr('Inventaire créé. Il est maintenant en cours.')} ${(await files.toFolder(files.workbook(files.yearOf({ id, rows: [] })))).text}`);
+      if (await files.current()) say(`${tr('Inventaire créé. Il est maintenant en cours.')} ${(await files.save(files.yearOf({ id, rows: [] }), undefined, true)).text}`);
     }
   });
   const FAILED = 'Impossible d’ouvrir ce dossier. Choisissez-en un autre.';
@@ -81,6 +81,7 @@
         say('Dossier choisi.'); InventoryBackup.allow();
         if (await InventoryBackup.offer(message => confirm(message))) { location.reload(); return; }
         InventoryBackup.schedule();
+        if (InventoryBackup.shared()) say(`${tr('Dossier choisi.')} ${InventoryBackup.describe(await InventoryBackup.team())}`);
       }
     } catch { say(FAILED); }
     showFolder();

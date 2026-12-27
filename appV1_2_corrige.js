@@ -104,11 +104,10 @@
     if (!writeJSON(currentStorageKey(), rows)) return;
     const saved = InventoryStore.server ? 'Liste enregistrée sur le serveur.' : 'Liste enregistrée dans ce navigateur.';
     showStatus(saved);
-    const book = InventoryFiles.workbook(InventoryFiles.yearShown(live()), live());
-    if (!book.filled || !await InventoryFiles.current()) return;
-    const { text, ok } = await InventoryFiles.toFolder(book);
-    showStatus(`${tr(saved)} ${text}`);
-    if (ok) { markExported(); await offerNewList(book.name); }
+    const file = await InventoryFiles.current() && await InventoryFiles.save('', live());
+    if (!file) return;
+    showStatus(`${tr(saved)} ${file.text}`);
+    if (file.ok) { markExported(); await offerNewList(file.name); }
   }
   function setError(input, message) {
     const field = input.closest('.field');
@@ -427,15 +426,16 @@ async function reset() {
   }
   async function exportExcel() {
     showYears();
-    const year = el.year.value, book = year && InventoryFiles.workbook(year, live());
-    if (!book || !book.filled) { showStatus('Aucune ligne à exporter.'); return; }
-    const exported = year === InventoryFiles.yearShown(live()); // L'inventaire affiche est dans ce fichier.
     if (await InventoryFiles.current()) {
-      const { text, ok } = await InventoryFiles.toFolder(book);
-      showStatus(text);
-      if (ok && exported) { markExported(); await offerNewList(book.name); }
+      const file = await InventoryFiles.save(chosenYear && el.year.value, live());
+      showStatus(file ? file.text : 'Aucune ligne à exporter.');
+      if (file?.ok && file.year === InventoryFiles.yearShown(live())) { markExported(); await offerNewList(file.name); } // L'inventaire affiche est dans ce fichier.
       return;
     }
+    if (InventoryBackup.shared()) { showStatus('Dossier partagé activé : choisissez d’abord ce dossier avec le bouton Dossier Excel.'); return; }
+    const year = el.year.value, book = year && InventoryFiles.workbook(year, live());
+    if (!book || !book.filled) { showStatus('Aucune ligne à exporter.'); return; }
+    const exported = year === InventoryFiles.yearShown(live());
     InventoryFiles.download(book.build(), InventoryFiles.XLSX, book.name);
     showStatus(tr('{file} enregistré dans le dossier Téléchargements du navigateur ({n} onglet(s)).').replace('{file}', () => book.name).replace('{n}', book.count));
     if (exported) { markExported(); await offerNewList(book.name); }
@@ -467,6 +467,7 @@ async function reset() {
       InventoryBackup.allow();
       if (await InventoryBackup.offer(message => showConfirm(message, tr('Reprendre'), tr('Non')))) { location.reload(); return; }
       InventoryBackup.schedule();
+      if (InventoryBackup.shared()) showStatus(InventoryBackup.describe(await InventoryBackup.team()));
     } catch { showStatus('Impossible d’ouvrir ce dossier. Choisissez-en un autre dans les paramètres.'); }
   }
   async function importJSON(file) {

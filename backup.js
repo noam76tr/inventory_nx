@@ -18,10 +18,41 @@
     }
     return `sauvegarde_inventaire_${device}.json`;
   }
+  /* Dossier partage sans serveur : chaque PC y ecrit sa copie, et l'Excel reunit les copies de tous. */
+  const settings = () => parse(InventoryStore.getItem('inventory_settings_v1')) || {};
+  const shared = () => local() && settings().sharedFolder === true && settings().useServer !== true;
+  const when = text => new Date(text).toLocaleString(InventoryI18n.getLanguage(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  async function read(handle, tries = 3) { // Un autre PC peut etre en train de remplacer le fichier.
+    try { return JSON.parse(await (await handle.getFile()).text()); }
+    catch (error) { if (tries < 2) throw error; await new Promise(done => setTimeout(done, 300)); return read(handle, tries - 1); }
+  }
+  // Erreur si une copie est illisible : un Excel incomplet ne doit pas passer pour complet.
+  async function team() {
+    const folder = shared() && await InventoryFiles.current(), found = [];
+    if (!folder) return found;
+    if (!await InventoryFiles.allowed(folder)) throw new Error('refused');
+    for await (const [name, handle] of folder.entries()) {
+      if (!FILE.test(name) || name === fileName()) continue;
+      const data = await read(handle);
+      if (data?.type !== 'inventory-backup' || !data.inventories || !Array.isArray(data.list?.items)) throw new Error(name);
+      if (data.shared !== true) continue; // Copie d'un PC qui ne partage pas.
+      const tabOf = id => String(data.list.items.find(item => item?.id === id)?.tab || id);
+      found.push({ pc: String(data.pc || '?').slice(0, 40), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, tab: tabOf(data.list.current) });
+    }
+    return found.sort((a, b) => a.pc.localeCompare(b.pc, undefined, { numeric: true }));
+  }
+  function describe(list) {
+    if (!shared()) return '';
+    const t = InventoryI18n.t, mine = InventoryList.tabOf(InventoryList.data().current);
+    if (!list.length) return t('Aucune liste d’un autre PC dans ce dossier.');
+    const different = list.filter(pc => pc.tab !== mine).map(pc => `${pc.pc} (${pc.tab})`);
+    return [t('Listes des autres PC réunies : {list}.').replace('{list}', () => list.map(pc => `${pc.pc} (${when(pc.saved)})`).join(', ')),
+      different.length ? t('Attention, autre inventaire en cours, donc autre onglet : {list}.').replace('{list}', () => different.join(', ')) : ''].filter(Boolean).join(' ');
+  }
   function content() {
     const inventories = {};
     for (const key of InventoryStore.keys()) if (key.startsWith(PREFIX)) { const id = key.slice(PREFIX.length); if (rowsOf(id).length) inventories[id] = rowsOf(id); }
-    return JSON.stringify({ type: 'inventory-backup', saved: new Date().toISOString(), list: InventoryList.data(), inventories, catalog: parse(localStorage.getItem(CATALOG)) });
+    return JSON.stringify({ type: 'inventory-backup', shared: shared(), pc: settings().pcName || '', written: parse(localStorage.getItem('inventory_files')) || {}, saved: new Date().toISOString(), list: InventoryList.data(), inventories, catalog: parse(localStorage.getItem(CATALOG)) });
   }
   function tell(next) { state = next; onState(state); }
   async function write() {
@@ -46,13 +77,14 @@
 
   // La copie la plus recente qui contient un inventaire absent ou vide ici. Rien de deja saisi n'est remplace.
   async function find() {
-    if (!local()) return null;
+    if (!local() || shared()) return null;
     const folder = await InventoryFiles.current(), found = [];
     if (!folder || !await InventoryFiles.allowed(folder)) return null;
     for await (const [name, handle] of folder.entries()) {
       if (!FILE.test(name)) continue;
       const data = parse(await (await handle.getFile()).text());
-      if (!data || data.type !== 'inventory-backup' || !data.inventories || !Array.isArray(data.list?.items)) continue;
+      if (!data || data.type !== 'inventory-backup' || data.shared === true || // Partagee : deja comptee dans l'Excel, la reprendre la compterait deux fois.
+         !data.inventories || !Array.isArray(data.list?.items)) continue;
       const ids = Object.keys(data.inventories).filter(id => id && id.length <= 80 && Array.isArray(data.inventories[id]) && data.inventories[id].length && !rowsOf(id).length);
       if (ids.length) found.push({ data, ids, saved: String(data.saved), count: ids.reduce((sum, id) => sum + data.inventories[id].length, 0) });
     }
@@ -80,5 +112,5 @@
     restore(copy);
     return true;
   }
-  window.InventoryBackup = { schedule, now, watch, offer, allow: () => { refused = false; } };
+  window.InventoryBackup = { shared, team, describe, schedule, now, watch, offer, allow: () => { refused = false; } };
 })();

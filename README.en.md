@@ -23,6 +23,7 @@ It runs directly in the browser, with nothing to install.
 - Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
 - After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
 - Keep an automatic backup copy of the lists in the Excel folder (without a server), and restore it
+- Combine the lists of several PCs in one Excel file through a shared folder, without a server (⚙ → Shared folder)
 - Manage several inventories (⚙ → Inventories) and switch between them on the entry page
 - Close or archive each inventory: the list can still be viewed and exported, but no longer changed
 - Change the language (French / English), theme (light / dark) and colors

@@ -33,7 +33,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 **Answering**
 - Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
 - One topic per conversation: suggest a new one when the subject changes. This file holds the context.
-- Keep this file under 8.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
+- Keep this file under 9 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
 | File | Role |
@@ -47,7 +47,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
 | `excel_files.js` | `InventoryFiles`: yearly workbook, chosen folder (IndexedDB handle, Chrome/Edge, HTTPS or `file:`), download |
-| `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen |
+| `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen. Shared folder (`sharedFolder`, `pcName`): the Excel combines every PC's `shared` copy; those are never restored (double count) |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |

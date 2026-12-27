@@ -37,6 +37,11 @@
     const qty = Number(values.defaultQuantity);
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 999999) return 'La quantité par défaut doit être un entier entre 1 et 999999.';
     if (values.useServer && !/^https?:\/\/[^\s/]+/.test(values.serverUrl)) return 'L’adresse du serveur doit commencer par http:// ou https://.';
+    if (values.sharedFolder) {
+      if (values.useServer) return 'Choisissez soit le serveur, soit le dossier partagé.';
+      if (!values.pcName) return 'Donnez un nom à ce PC pour le dossier partagé.';
+      if (!InventoryFiles.supported()) return 'Le dossier partagé demande Chrome ou Edge.';
+    }
     if (values.sharepointSite) {
       try {
         const url = new URL(values.sharepointSite);
@@ -70,6 +75,7 @@
       await InventoryStore.saveSettings(values);
       if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Sinon, garder le choix fait avec le bouton.
       savedTheme = values.theme;
+      InventoryBackup.schedule(); // La copie dit aux autres PC si cette liste est partagee.
       announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');
       notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
     } catch {
@@ -95,6 +101,8 @@
 
   // Emplacement des donnees : ce navigateur, ou le serveur de l'entreprise.
   document.getElementById('serverChoice').hidden = Boolean(InventoryStore.server);
+  document.getElementById('shared').hidden = Boolean(InventoryStore.server);
+  document.querySelector('[href="#shared"]').hidden = Boolean(InventoryStore.server);
   document.getElementById('serverActive').hidden = !InventoryStore.server;
   document.getElementById('testServer').addEventListener('click', async () => {
     const result = document.getElementById('serverResult');

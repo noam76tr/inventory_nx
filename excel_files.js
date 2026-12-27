@@ -10,21 +10,23 @@
 
   // Une liste par onglet : un inventaire et ses suites. Meme article et meme type : quantites ajoutees.
   // live = { id, rows } : liste affichee, plus recente que le stockage. L'inventaire en cours a son onglet meme vide.
-  function inventories(live) {
+  // team = listes des autres PC du dossier partage (backup.js).
+  function inventories(live, team = []) {
     const ids = new Set(InventoryStore.keys().filter(key => key.startsWith(PREFIX)).map(key => key.slice(PREFIX.length)));
     const { current } = InventoryList.data();
     ids.add(current);
     if (live) ids.add(live.id);
     const tabs = new Map();
-    for (const id of [...ids].sort(order)) {
-      const rows = live && live.id === id ? live.rows : parse(InventoryStore.getItem(PREFIX + id)), tab = InventoryList.tabOf(id);
+    const add = (tab, rows) => {
       if (!tabs.has(tab)) tabs.set(tab, new Map());
       const lines = tabs.get(tab);
       for (const row of Array.isArray(rows) ? rows.filter(valid) : []) {
         const key = JSON.stringify([row.article, row.type]), same = lines.get(key);
         lines.set(key, same ? { ...same, quantity: same.quantity + Number(row.quantity) } : { ...row, quantity: Number(row.quantity) });
       }
-    }
+    };
+    for (const id of [...ids].sort(order)) add(InventoryList.tabOf(id), live && live.id === id ? live.rows : parse(InventoryStore.getItem(PREFIX + id)));
+    for (const pc of team) for (const id of Object.keys(pc.inventories).sort(order)) add(pc.tabOf(id), pc.inventories[id]);
     return [...tabs].map(([id, lines]) => ({ id, rows: [...lines.values()] })).sort((a, b) => order(a.id, b.id))
       .filter(({ id, rows }) => rows.length || id === InventoryList.tabOf(current));
   }
@@ -35,10 +37,10 @@
     const first = rows.map(row => String(row.created || '')).filter(date => /^20\d{2}-/.test(date)).sort()[0];
     return first ? first.slice(0, 4) : String(new Date().getFullYear());
   }
-  const yearShown = live => yearOf(inventories(live).find(item => item.id === InventoryList.tabOf(live.id)) || live);
+  const yearShown = (live, team) => yearOf(inventories(live, team).find(item => item.id === InventoryList.tabOf(live.id)) || live);
   const years = live => [...new Set(inventories(live).filter(item => item.rows.length).map(yearOf))].sort().reverse();
-  function workbook(year, live) {
-    const list = inventories(live).filter(item => yearOf(item) === year);
+  function workbook(year, live, team) {
+    const list = inventories(live, team).filter(item => yearOf(item) === year);
     const header = ['Article', 'Quantité', 'Type'].map(english);
     const sheets = list.map(({ id, rows }) => ({ name: id, rows: [header, ...rows.map(row => [row.article, Number(row.quantity), english(row.type)])] }));
     const shown = InventoryList.tabOf(live ? live.id : InventoryList.data().current);
@@ -91,12 +93,12 @@
     try { await stream.write(content); await stream.close(); }
     catch (error) { await stream.abort().catch(() => {}); throw error; }
   }
-  // Un fichier modifie par quelqu'un d'autre (a la main ou depuis un autre PC) est copie avant d'etre remplace.
-  async function keepOther(directory, name) {
+  // Un fichier modifie a la main, ou par un PC hors du dossier partage, est copie avant d'etre remplace.
+  async function keepOther(directory, name, team) {
     let file;
     try { file = await (await directory.getFileHandle(name)).getFile(); } catch (error) { if (error.name === 'NotFoundError') return ''; throw error; }
-    const mine = parse(localStorage.getItem(WRITTEN))?.[name];
-    if (!file.size || (mine && mine.size === file.size && mine.time === file.lastModified)) return '';
+    const known = [parse(localStorage.getItem(WRITTEN)), ...team.map(pc => pc.written)].map(files => files?.[name]);
+    if (!file.size || known.some(mark => mark && mark.size === file.size && mark.time === file.lastModified)) return '';
     const now = new Date(), two = value => String(value).padStart(2, '0');
     const copy = name.replace(/\.xlsx$/, `_copie_${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}_${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}.xlsx`);
     await write(directory, copy, await file.arrayBuffer());
@@ -110,11 +112,11 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   // Reponse : message pret a traduire, ses valeurs, et true si le fichier est ecrit.
-  async function toFolder(book) {
+  async function toFolder(book, team) {
     const directory = await current();
     try {
       if (!await allowed(directory)) return ['Fichier Excel non enregistré : l’accès au dossier « {folder} » a été refusé.', { folder: directory.name }];
-      const copy = await keepOther(directory, book.name);
+      const copy = await keepOther(directory, book.name, team);
       await write(directory, book.name, book.build());
       const file = await (await directory.getFileHandle(book.name)).getFile();
       try { localStorage.setItem(WRITTEN, JSON.stringify({ ...parse(localStorage.getItem(WRITTEN)), [book.name]: { size: file.size, time: file.lastModified } })); } catch {}
@@ -125,5 +127,16 @@
     }
   }
   const text = ([message, values]) => Object.entries(values).reduce((result, [key, value]) => result.replace(`{${key}}`, () => value), InventoryI18n.t(message));
-  window.InventoryFiles = { english, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, toFolder: async book => { const reply = await toFolder(book); return { text: text(reply), ok: reply[2] === true }; }, download, XLSX };
+  // Enregistre le fichier de l'annee (par defaut, celle de la liste affichee). Reponse : { text, ok, name, year }, ou null sans article.
+  async function save(year, live, evenEmpty = false) {
+    let team;
+    try { team = await InventoryBackup.team(); }
+    catch (error) { console.warn('Dossier partage :', error); return { text: InventoryI18n.t('Excel non enregistré : les listes des autres PC n’ont pas pu être lues. Vérifiez l’accès au dossier partagé, puis recommencez.'), ok: false }; }
+    const wanted = year || yearShown(live, team), book = workbook(wanted, live, team);
+    if (!book.filled && !evenEmpty) return null;
+    const reply = await toFolder(book, team), ok = reply[2] === true;
+    if (ok && InventoryBackup.shared()) await InventoryBackup.now(); // Les autres PC sauront que ce fichier vient de l'application.
+    return { text: [text(reply), ok ? InventoryBackup.describe(team) : ''].filter(Boolean).join(' '), ok, name: book.name, year: wanted };
+  }
+  window.InventoryFiles = { english, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
 })();
