@@ -43,7 +43,7 @@
     <div class="table-container"><table id="inventoryTable"><thead><tr><th scope="col">#</th><th scope="col">Article</th><th scope="col">Quantité</th><th scope="col">Type</th><th scope="col">Actions</th></tr></thead><tbody id="tableBody"></tbody></table></div>
     <div class="table-footnote" id="editNote">Les articles restent modifiables avant l'envoi.</div>
   </section>
-  <section class="status-bar" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="statusMessage">Application prête</span></section>
+  <section class="status-bar" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="statusMessage">Application prête</span><span id="backupState" class="backup-state" hidden></span></section>
   <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><button type="button" id="importBtn" class="secondary-btn">Importer (JSON)</button><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="exportBtn" class="secondary-btn">Exporter (JSON)</button><select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select><button type="button" id="exportExcelBtn" class="secondary-btn">Exporter (Excel)</button><button type="button" id="folderBtn" class="secondary-btn">Dossier Excel</button><button type="button" id="exportCsvBtn" class="secondary-btn">Exporter (CSV)</button><button type="button" id="sendBtn" class="primary-btn" disabled>Envoyer (bientôt)</button></section>
   <div id="modalOverlay" class="modal-overlay hidden"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h3 id="modalTitle">Confirmation</h3><p id="modalText"></p><div class="modal-actions"><button type="button" id="modalCancel">Annuler</button><button type="button" id="modalConfirm">Confirmer</button></div></div></div>
   <div id="loader" class="loader hidden" aria-label="Chargement"><div class="spinner"></div></div>
@@ -67,6 +67,7 @@
   <script src="catalog.js"></script>
   <script src="excel.js"></script>
   <script src="excel_files.js"></script>
+  <script src="backup.js"></script>
   <script src="users.js"></script>
   <script src="appV1_2_corrige.js"></script>
 </body>

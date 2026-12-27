@@ -18,7 +18,7 @@
 
   const countOf = id => { try { return JSON.parse(InventoryStore.getItem(`inventory_data:${id}`) || '[]').length; } catch { return 0; } };
   async function change(next, message) {
-    try { await list.save(next); say(message); return true; }
+    try { await list.save(next); say(message); InventoryBackup.schedule(); return true; }
     catch (error) {
       say(error.message === 'not-empty' ? 'Refusé : cet inventaire contient des articles.' : 'Échec de sauvegarde : la liste n’a pas été modifiée.');
       return false;
@@ -75,7 +75,16 @@
     }
   });
   const FAILED = 'Impossible d’ouvrir ce dossier. Choisissez-en un autre.';
-  $('chooseFolder').addEventListener('click', async () => { try { if (await files.choose()) say('Dossier choisi.'); } catch { say(FAILED); } showFolder(); });
+  $('chooseFolder').addEventListener('click', async () => { 
+    try {
+      if (await files.choose()) {
+        say('Dossier choisi.'); InventoryBackup.allow();
+        if (await InventoryBackup.offer(message => confirm(message))) { location.reload(); return; }
+        InventoryBackup.schedule();
+      }
+    } catch { say(FAILED); }
+    showFolder();
+  });
   $('viewFolder').addEventListener('click', async () => { say('Dossier ouvert : clic droit sur un fichier, puis Ouvrir.'); try { await files.view(); } catch { say(FAILED); } });
   document.addEventListener('inventory:language', () => { render(); say(lastMessage); showFolder(); });
 

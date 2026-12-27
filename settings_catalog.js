@@ -11,7 +11,7 @@
     $('catalogMessage').textContent = tr(message).replace('{n}', count) + (conflicts ? ' ' + tr('{n} code(s)-barres déjà utilisé(s) ont été ignorés.').replace('{n}', conflicts) : '');
   }
   async function store(change, ...message) {
-    try { await catalog.save({ ...catalog.data(), ...change }); say(...message); return true; }
+    try { await catalog.save({ ...catalog.data(), ...change }); say(...message); InventoryBackup.schedule(); return true; }
     catch { say('Échec de sauvegarde : la liste n’a pas été modifiée.'); return false; }
     finally { render(); }
   }

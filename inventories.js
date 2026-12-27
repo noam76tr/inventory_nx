@@ -1,4 +1,5 @@
-/* Liste des inventaires : window.InventoryList. { current, items: [{ id, name, status }] }
+/* Liste des inventaires : window.InventoryList. { current, items: [{ id, name, status, tab }] }
+   tab (facultatif) : cet inventaire est la suite d'un autre et va dans le meme onglet Excel.
    current = inventaire en cours, choisi par l'administrateur. Chacun peut en afficher un autre dans son onglet. */
 (() => {
   'use strict';
@@ -39,5 +40,14 @@
     for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
     return id;
   }
-  window.InventoryList = { STATES: { open: 'Ouvert', closed: 'Fermé', archived: 'Archivé' }, data, save, chosen, choose, nextId };
+  const tabOf = id => data().items.find(item => item.id === id)?.tab || id;
+  // Remise a zero : l'inventaire est archive avec ses articles, et sa suite, vide, ira dans le meme onglet.
+  function continued(id) {
+    const { current, items } = data(), item = items.find(other => other.id === id), tab = tabOf(id), used = new Set(items.map(other => other.id));
+    let n = 2;
+    while (used.has(`${tab.slice(0, 70)} (${n})`)) n++;
+    const next = `${tab.slice(0, 70)} (${n})`;
+    return { id: next, list: { current: current === id ? next : current, items: [...items.map(other => other === item ? { ...item, status: 'archived' } : other), { id: next, name: item.name, status: 'open', tab }] } };
+  }
+  window.InventoryList = { STATES: { open: 'Ouvert', closed: 'Fermé', archived: 'Archivé' }, data, save, chosen, choose, nextId, tabOf, continued };
 })();

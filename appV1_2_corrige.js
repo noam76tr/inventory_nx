@@ -13,7 +13,7 @@
     save: $('saveBtn'), reset: $('resetBtn'), export: $('exportBtn'),
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
-    message: $('statusMessage'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
+    message: $('statusMessage'), backup: $('backupState'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
     inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), year: $('exportYear'), folder: $('folderBtn'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
@@ -57,12 +57,30 @@
   function writeJSON(key, value) {
     try {
       InventoryStore.setItem(key, JSON.stringify(value));
+      if (key === currentStorageKey()) { InventoryBackup.schedule(); showBackup(); }
       return true;
     } catch (error) {
       console.warn('Sauvegarde locale impossible :', error);
       showStatus('Impossible de sauvegarder localement. Vérifiez le stockage du navigateur.');
       return false;
     }
+  }
+  /* Mode PC : dire si la liste est deja dans Excel et si la copie de secours est faite. */
+  const EXPORTED = 'inventory_exported';
+  let backup = null;
+  const mark = () => JSON.stringify(rows.map(row => [row.article, row.quantity, row.type]));
+  function markExported() { try { localStorage.setItem(EXPORTED, JSON.stringify({ id: activeInventoryId, mark: mark() })); } catch {} showBackup(); }
+  function showBackup() {
+    if (!el.backup || !backup || InventoryStore.server) return;
+    const saved = readJSON(EXPORTED, null), parts = [];
+    if (rows.length) parts.push(tr(saved?.id === activeInventoryId && saved.mark === mark() ? 'Tout est dans Excel.' : 'Pas encore dans Excel.'));
+    if (backup.kind === 'done') parts.push(tr('Copie de secours : {time}').replace('{time}', backup.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+    else if (backup.kind === 'refused') parts.push(tr('Pas de copie de secours : accès au dossier refusé. Rechargez la page pour l’autoriser.'));
+    else if (backup.kind === 'failed') parts.push(tr('La copie de secours a échoué : vérifiez que le dossier existe encore.'));
+    else if (backup.kind === 'none' && rows.length) parts.push(tr(InventoryFiles.supported() ? 'Pas de copie de secours : cliquez sur Dossier Excel pour choisir un dossier.' : 'Pas de copie de secours avec ce navigateur : utilisez Chrome ou Edge.'));
+    el.backup.textContent = parts.join(' · ');
+    el.backup.hidden = !parts.length;
+    el.backup.classList.toggle('is-warning', ['none', 'refused', 'failed'].includes(backup.kind));
   }
   function showStatus(message) {
     lastStatus = message;
@@ -86,11 +104,11 @@
     if (!writeJSON(currentStorageKey(), rows)) return;
     const saved = InventoryStore.server ? 'Liste enregistrée sur le serveur.' : 'Liste enregistrée dans ce navigateur.';
     showStatus(saved);
-    const book = InventoryFiles.workbook(InventoryFiles.yearOf(live()), live());
+    const book = InventoryFiles.workbook(InventoryFiles.yearShown(live()), live());
     if (!book.filled || !await InventoryFiles.current()) return;
     const { text, ok } = await InventoryFiles.toFolder(book);
     showStatus(`${tr(saved)} ${text}`);
-    if (ok) await offerNewList(book.name);
+    if (ok) { markExported(); await offerNewList(book.name); }
   }
   function setError(input, message) {
     const field = input.closest('.field');
@@ -403,7 +421,7 @@ async function reset() {
   function showYears() {
     if (!el.year) return;
     const years = InventoryFiles.years(live());
-    const wanted = years.includes(chosenYear) ? chosenYear : InventoryFiles.yearOf(live());
+    const wanted = years.includes(chosenYear) ? chosenYear : InventoryFiles.yearShown(live());
     el.year.replaceChildren(...years.map(year => new Option(year, year, false, year === wanted)));
     el.year.hidden = years.length < 2 || settings.exportExcel === false;
   }
@@ -411,33 +429,31 @@ async function reset() {
     showYears();
     const year = el.year.value, book = year && InventoryFiles.workbook(year, live());
     if (!book || !book.filled) { showStatus('Aucune ligne à exporter.'); return; }
-    const exported = year === InventoryFiles.yearOf(live()); // L'inventaire affiche est dans ce fichier.
+    const exported = year === InventoryFiles.yearShown(live()); // L'inventaire affiche est dans ce fichier.
     if (await InventoryFiles.current()) {
       const { text, ok } = await InventoryFiles.toFolder(book);
       showStatus(text);
-      if (ok && exported) await offerNewList(book.name);
+      if (ok && exported) { markExported(); await offerNewList(book.name); }
       return;
     }
     InventoryFiles.download(book.build(), InventoryFiles.XLSX, book.name);
     showStatus(tr('{file} enregistré dans le dossier Téléchargements du navigateur ({n} onglet(s)).').replace('{file}', () => book.name).replace('{n}', book.count));
-    if (exported) await offerNewList(book.name);
+    if (exported) { markExported(); await offerNewList(book.name); }
   }
   // Apres l'export : liste a zero. Le fichier Excel est refait en entier chaque fois : vider les lignes viderait
-  // aussi leur onglet. L'inventaire est donc archive avec ses articles, et un nouvel inventaire vide commence.
+  // aussi leur onglet. L'inventaire est donc archive avec ses articles, et sa suite commence vide.
   async function offerNewList(file) {
     if (!rows.length || isLocked() || (InventoryStore.server && !InventoryUsers.isAdmin())) return; // Liste commune : administrateur seulement.
-    const message = tr('{file} est enregistré. Mettre la liste à zéro ? Les articles de {id} restent dans le fichier Excel et un nouvel inventaire commence.')
-      .replace('{file}', () => file).replace('{id}', () => activeInventoryId);
+    const message = tr('{file} est enregistré. Mettre la liste à zéro ? Les articles déjà exportés restent dans Excel. La suite ira dans le même onglet, {id} : si un numéro y est déjà, les quantités sont ajoutées.')
+      .replace('{file}', () => file).replace('{id}', () => InventoryList.tabOf(activeInventoryId));
     if (!await showConfirm(message, tr('Mettre à zéro'), tr('Garder la liste'))) { el.article.focus(); return; }
     try {
       if (!writeJSON(currentStorageKey(), rows)) return;
       if (!await InventoryStore.sent()) throw new Error('pending');
-      const { current, items } = InventoryList.data(), id = InventoryList.nextId();
-      await InventoryList.save({
-        current: current === activeInventoryId ? id : current,
-        items: [...items.filter(item => item.id !== activeInventoryId), { ...inventory, status: 'archived' }, { id, name: '', status: 'open' }]
-      });
+      const { id, list } = InventoryList.continued(activeInventoryId);
+      await InventoryList.save(list);
       InventoryList.choose(id);
+      await InventoryBackup.now();
       location.reload();
     } catch { showStatus('La liste n’a pas été mise à zéro. Rien n’est perdu : recommencez.'); }
   }
@@ -446,7 +462,11 @@ async function reset() {
     try {
       if (await InventoryFiles.current()) { showStatus('Dossier ouvert : clic droit sur un fichier, puis Ouvrir.'); await InventoryFiles.view(); return; }
       const folder = await InventoryFiles.choose();
-      if (folder) showStatus(tr('Les fichiers Excel iront dans le dossier « {folder} ».').replace('{folder}', () => folder.name));
+      if (!folder) return;
+      showStatus(tr('Les fichiers Excel iront dans le dossier « {folder} ».').replace('{folder}', () => folder.name));
+      InventoryBackup.allow();
+      if (await InventoryBackup.offer(message => showConfirm(message, tr('Reprendre'), tr('Non')))) { location.reload(); return; }
+      InventoryBackup.schedule();
     } catch { showStatus('Impossible d’ouvrir ce dossier. Choisissez-en un autre dans les paramètres.'); }
   }
   async function importJSON(file) {
@@ -598,7 +618,7 @@ async function reset() {
       el.importFile.value = ''; // Permet de rechoisir le meme fichier.
     });
     document.addEventListener('inventory:language', () => {
-      showInventories();
+      showInventories(); showBackup();
       el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
       showHint();
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
@@ -658,6 +678,7 @@ async function reset() {
     showStatus('Application prête');
     el.article.focus();
     bindSignIn(); bindServer();
+    InventoryBackup.watch(state => { backup = state; showBackup(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();

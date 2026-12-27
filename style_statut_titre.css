@@ -224,3 +224,7 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 body.dark .inventory-select{color:#93b8ff}
 .item-name{display:block;margin-top:3px;font-size:12px;font-weight:500;color:var(--text-light)}
 .unknown-item{display:inline-block;margin-left:9px;padding:2px 9px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700}
+.backup-state{margin-left:auto;text-align:right}
+.backup-state[hidden]{display:none}
+.backup-state.is-warning{color:#92400e}
+body.dark .backup-state.is-warning{color:#fcd34d}

@@ -133,8 +133,10 @@ function same(name, actual, expected) {
   await Promise.all([zero.waitForEvent('load'), zero.click('#modalConfirm')]);
   const now = await zero.evaluate(() => InventoryList.chosen().id);
   same('liste a zero', [await count(zero), await zero.isDisabled('#addBtn'), await rowsOf(), await zero.evaluate(() => InventoryList.data().items.map(i => i.status))], [0, false, 1, ['archived', 'open']]);
-  await add(zero, 'Z2'); const both = await download(zero, '#exportExcelBtn', 'z.xlsx');
-  same('ancien onglet garde', [both.includes('>Z1<'), both.includes('>Z2<'), both.includes(`"${now}"`)], [now.startsWith('INV-2026'), true, true]);
+  await add(zero, 'Z2'); await add(zero, 'Z1', 4); const both = await download(zero, '#exportExcelBtn', 'z.xlsx');
+  same('suite dans le meme onglet', [now, [...both.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), both.split('>Z1<').length, both.includes('>Z2<'), both.includes('<v>9</v>')], ['INV-2026-12-08 (2)', ['INV-2026-12-08'], 2, true, true]);
+  await zero.waitForSelector('#modalConfirm'); await Promise.all([zero.waitForEvent('load'), zero.click('#modalConfirm')]); await add(zero, 'Z1', 1);
+  const third = await download(zero, '#exportExcelBtn', 'z.xlsx'); same('troisieme jour', [await zero.evaluate(() => InventoryList.chosen().id), third.split('<sheet name=').length, third.includes('<v>10</v>')], ['INV-2026-12-08 (3)', 2, true]);
 
   // Plusieurs inventaires : ancien reglage repris, choix dans la page de saisie, statut propre a chacun
   const m = await open(APP);
@@ -181,6 +183,26 @@ function same(name, actual, expected) {
   await add(t2, 'P1'); await t1.waitForTimeout(100); await add(t1, 'P2'); await t2.waitForTimeout(100);
   same('onglets a jour', [await count(t1), await count(t2)], [2, 2]);
   await t1.close(); await t2.reload(); same('fermer un onglet ne perd rien', await count(t2), 2);
+
+  // Copie de secours et comptage sur deux jours (dossier simule : il demande une adresse http)
+  const web = require('http').createServer((q, a) => fs.readFile(path.join(__dirname, '..', path.basename(q.url)), (e, data) => { a.writeHead(e ? 404 : 200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css' }[path.extname(q.url)] || 'text/html; charset=utf-8' }); a.end(data); }));
+  await new Promise(done => web.listen(0, '127.0.0.1', done));
+  const site = `http://127.0.0.1:${web.address().port}/index_multilingue.html`;
+  const j = await open(site); await j.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle('Excel', { create: true })); }); await j.reload();
+  const said = t => j.waitForFunction(e => backupState.textContent.includes(e), t), sheet = () => j.evaluate(async () => (await (await (await InventoryFiles.current()).getFileHandle('inventaire_2026.xlsx')).getFile()).text());
+  const list = () => j.locator('#tableBody tr').evaluateAll(r => r.map(x => x.children[1].textContent + '=' + x.children[2].textContent).sort());
+  await add(j, 'A1', 10); await said('Pas de copie de secours'); await j.click('#folderBtn'); await said('Copie de secours :');
+  await add(j, 'B1', 3); await said('Pas encore dans Excel'); await j.click('#exportExcelBtn'); await j.click('#modalCancel'); await said('Tout est dans Excel');
+  await j.reload(); await add(j, 'A1', 5); await add(j, 'C1', 1); await said('Pas encore dans Excel'); await j.click('#exportExcelBtn'); await j.click('#modalCancel');
+  const day2 = await sheet(); same('deux jours, meme onglet, quantites reunies', [await list(), [...day2.matchAll(/<sheet name=/g)].length, day2.split('>A1<').length, day2.includes('<v>15</v>')], [['A1=15', 'B1=3', 'C1=1'], 1, 2, true]);
+  await j.click('#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
+  await add(j, 'D1', 2); await j.waitForTimeout(700);
+  await j.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('inventory_files'); }); await j.reload();
+  same('navigateur vide', await count(j), 0);
+  await j.click('#folderBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
+  same('copie reprise', [await list(), await j.evaluate(() => InventoryFiles.workbook('2026')).then(w => w.count), await j.evaluate(() => InventoryList.data().items.map(i => i.id + i.status + (i.tab || '')).sort())], [['D1=2'], 1, ['INV-2026-12-08 (2)openINV-2026-12-08', 'INV-2026-12-08archived']]);
+  same('sans utilisateurs ni mot de passe', await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const [n, h] of d.entries()) if (n.endsWith('.json')) return Object.keys(JSON.parse(await (await h.getFile()).text())); }), ['type', 'saved', 'list', 'inventories', 'catalog']);
+  web.close();
 
   // Administrateur et utilisateurs
   const u = await open(APP, 'fr-FR', false);

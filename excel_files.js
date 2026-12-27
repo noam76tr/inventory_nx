@@ -8,16 +8,25 @@
   const valid = row => row && typeof row.article === 'string' && Number(row.quantity) > 0 && InventorySync.TYPES.includes(row.type);
   const order = (a, b) => a.localeCompare(b, undefined, { numeric: true });
 
+  // Une liste par onglet : un inventaire et ses suites. Meme article et meme type : quantites ajoutees.
   // live = { id, rows } : liste affichee, plus recente que le stockage. L'inventaire en cours a son onglet meme vide.
   function inventories(live) {
     const ids = new Set(InventoryStore.keys().filter(key => key.startsWith(PREFIX)).map(key => key.slice(PREFIX.length)));
     const { current } = InventoryList.data();
     ids.add(current);
     if (live) ids.add(live.id);
-    return [...ids].sort(order).map(id => {
-      const rows = live && live.id === id ? live.rows : parse(InventoryStore.getItem(PREFIX + id));
-      return { id, rows: Array.isArray(rows) ? rows.filter(valid) : [] };
-    }).filter(({ id, rows }) => rows.length || id === current);
+    const tabs = new Map();
+    for (const id of [...ids].sort(order)) {
+      const rows = live && live.id === id ? live.rows : parse(InventoryStore.getItem(PREFIX + id)), tab = InventoryList.tabOf(id);
+      if (!tabs.has(tab)) tabs.set(tab, new Map());
+      const lines = tabs.get(tab);
+      for (const row of Array.isArray(rows) ? rows.filter(valid) : []) {
+        const key = JSON.stringify([row.article, row.type]), same = lines.get(key);
+        lines.set(key, same ? { ...same, quantity: same.quantity + Number(row.quantity) } : { ...row, quantity: Number(row.quantity) });
+      }
+    }
+    return [...tabs].map(([id, lines]) => ({ id, rows: [...lines.values()] })).sort((a, b) => order(a.id, b.id))
+      .filter(({ id, rows }) => rows.length || id === InventoryList.tabOf(current));
   }
   // Annee ecrite dans l'identifiant, sinon premiere date de saisie, sinon annee en cours.
   function yearOf({ id, rows }) {
@@ -26,12 +35,13 @@
     const first = rows.map(row => String(row.created || '')).filter(date => /^20\d{2}-/.test(date)).sort()[0];
     return first ? first.slice(0, 4) : String(new Date().getFullYear());
   }
+  const yearShown = live => yearOf(inventories(live).find(item => item.id === InventoryList.tabOf(live.id)) || live);
   const years = live => [...new Set(inventories(live).filter(item => item.rows.length).map(yearOf))].sort().reverse();
   function workbook(year, live) {
     const list = inventories(live).filter(item => yearOf(item) === year);
     const header = ['Article', 'Quantité', 'Type'].map(english);
     const sheets = list.map(({ id, rows }) => ({ name: id, rows: [header, ...rows.map(row => [row.article, Number(row.quantity), english(row.type)])] }));
-    const shown = live ? live.id : InventoryList.data().current;
+    const shown = InventoryList.tabOf(live ? live.id : InventoryList.data().current);
     const pattern = String(parse(InventoryStore.getItem('inventory_settings_v1'))?.excelName || 'inventaire_{annee}').replace(/\.xlsx$/i, '');
     const name = (pattern.includes('{annee}') ? pattern : `${pattern}_{annee}`).replaceAll('{annee}', year).replace(/[\\/:*?"<>|\x00-\x1F]/g, '_');
     return { name: `${name}.xlsx`, count: sheets.length, filled: list.some(item => item.rows.length), build: () => InventoryExcel.build(sheets, Math.max(0, list.findIndex(item => item.id === shown))) };
@@ -115,5 +125,5 @@
     }
   }
   const text = ([message, values]) => Object.entries(values).reduce((result, [key, value]) => result.replace(`{${key}}`, () => value), InventoryI18n.t(message));
-  window.InventoryFiles = { english, years, yearOf, workbook, supported, current, choose, view, toFolder: async book => { const reply = await toFolder(book); return { text: text(reply), ok: reply[2] === true }; }, download, XLSX };
+  window.InventoryFiles = { english, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, toFolder: async book => { const reply = await toFolder(book); return { text: text(reply), ok: reply[2] === true }; }, download, XLSX };
 })();

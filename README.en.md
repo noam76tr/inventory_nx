@@ -21,7 +21,8 @@ It runs directly in the browser, with nothing to install.
 - Import a JSON backup
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
 - Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
-- After the Excel export, reset the list to zero: the inventory is archived and a new one starts
+- After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
+- Keep an automatic backup copy of the lists in the Excel folder (without a server), and restore it
 - Manage several inventories (⚙ → Inventories) and switch between them on the entry page
 - Close or archive each inventory: the list can still be viewed and exported, but no longer changed
 - Change the language (French / English), theme (light / dark) and colors
@@ -57,6 +58,7 @@ They are never sent to GitHub. With the server, they are saved on it and shared.
 | `settings.css` | Settings page styles |
 | `excel.js` | Creates the Excel file |
 | `excel_files.js` | Content and folder of the Excel files |
+| `backup.js` | Automatic backup copy in that folder |
 | `users.js`, `settings_users.js`, `users.css` | Users, administrator and sign-in |
 | `i18n.js` | French / English translations |
 | `README.md` / `README.en.md` | Overview in French / English |

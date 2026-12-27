@@ -21,7 +21,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
 - Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
-- Après l'export Excel, remettre la liste à zéro : l'inventaire est archivé et un nouveau commence
+- Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
+- Garder une copie de secours automatique des listes dans le dossier Excel (sans serveur), et la reprendre
 - Gérer plusieurs inventaires (⚙ → Inventaires) et passer de l'un à l'autre dans la page de saisie
 - Fermer ou archiver chaque inventaire : la liste reste visible et exportable, mais n'est plus modifiable
 - Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs
@@ -57,6 +58,7 @@ Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés d
 | `settings.css` | Apparence des paramètres |
 | `excel.js` | Création du fichier Excel |
 | `excel_files.js` | Contenu et dossier des fichiers Excel |
+| `backup.js` | Copie de secours automatique dans ce dossier |
 | `users.js`, `settings_users.js`, `users.css` | Utilisateurs, administrateur et connexion |
 | `i18n.js` | Traductions français / anglais |
 | `README.md` / `README.en.md` | Présentation en français / en anglais |

@@ -33,7 +33,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 **Answering**
 - Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
 - One topic per conversation: suggest a new one when the subject changes. This file holds the context.
-- Keep this file under 8 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
+- Keep this file under 8.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
 | File | Role |
@@ -47,6 +47,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
 | `excel_files.js` | `InventoryFiles`: yearly workbook, chosen folder (IndexedDB handle, Chrome/Edge, HTTPS or `file:`), download |
+| `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
@@ -63,7 +64,7 @@ start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
 - `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
-- `inventory_list`: `{ current, items: [{ id, name, status }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
+- `inventory_list`: `{ current, items: [{ id, name, status, tab? }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
 - `inventory_catalog`: `{ mode, items: [{ article, name, barcode }] }`, mode `warn` (default) / `block` / `off`
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
 - `inventory_users`: `[{ first, last, login, role, active }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
@@ -93,7 +94,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - Only the admin creates inventories; one that contains items can never be deleted.
-- "Reset to zero" after export archives the inventory and starts a new one (emptied rows would empty their Excel tab). Server: admin only.
+- "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.

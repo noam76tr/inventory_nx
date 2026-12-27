@@ -18,6 +18,7 @@
   <script src="catalog.js" defer></script>
   <script src="excel.js" defer></script>
   <script src="excel_files.js" defer></script>
+  <script src="backup.js" defer></script>
   <script src="settings_inventories.js" defer></script>
   <script src="settings_catalog.js" defer></script>
   <script src="settings_users.js" defer></script>
@@ -63,6 +64,7 @@
           <p class="help-text"><span>Dossier des fichiers Excel :</span> <strong id="folderName"></strong></p>
           <div class="section-actions"><button type="button" id="chooseFolder" class="outline-btn">Choisir le dossier</button><button type="button" id="viewFolder" class="outline-btn">Voir le dossier</button></div>
           <p class="help-text">Le fichier Excel de l'année y est enregistré à chaque nouvel inventaire, et avec les boutons Sauvegarder et Exporter (Excel). Ce choix est propre à ce PC.</p>
+          <p class="help-text">Sans serveur, une copie de secours de toutes les listes et du catalogue y est aussi refaite après chaque changement (sauvegarde_inventaire_….json). Pour la reprendre, par exemple après avoir effacé les données du navigateur, choisissez de nouveau ce dossier.</p>
         </div>
         <p id="folderAbsent" class="help-text" hidden>Ce navigateur ne permet pas de choisir un dossier : les fichiers Excel vont dans Téléchargements. Utilisez Chrome ou Edge, et une adresse HTTPS si vous passez par le serveur.</p>
       </section>
