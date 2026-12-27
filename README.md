@@ -21,6 +21,7 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
 - Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
+- Après l'export Excel, remettre la liste à zéro : l'inventaire est archivé et un nouveau commence
 - Gérer plusieurs inventaires (⚙ → Inventaires) et passer de l'un à l'autre dans la page de saisie
 - Fermer ou archiver chaque inventaire : la liste reste visible et exportable, mais n'est plus modifiable
 - Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs

@@ -21,7 +21,7 @@
       setItem: (key, value) => localStorage.setItem(key, value),
       keys: () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)),
       saveSettings: async values => { localStorage.setItem(SETTINGS, JSON.stringify(values)); },
-      connect() {}
+      connect() {}, sent: async () => true
     };
     return;
   }
@@ -78,6 +78,11 @@
     getItem: key => key === SETTINGS ? JSON.stringify(server.settings) : key.startsWith(PREFIX) && lists.has(key.slice(PREFIX.length)) ? JSON.stringify(lists.get(key.slice(PREFIX.length))) : null,
     setItem(key, value) { if (key === PREFIX + id) { wanted = JSON.parse(value); lists.set(id, wanted); pump(); } },
     keys: () => [...lists.keys()].map(name => PREFIX + name),
+    // true quand tout est arrive au serveur ; false apres 5 secondes d'attente.
+    async sent() {
+      for (let i = 0; i < 50 && (busy || pending); i++) await new Promise(done => setTimeout(done, 100));
+      return !busy && !pending && !diff(base, wanted).length;
+    },
     saveSettings: async values => { await api('PUT', 'settings', values); server.settings = values; },
     connect(rowsChanged, failed) {
       onRows = rowsChanged; onError = failed;

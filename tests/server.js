@@ -119,10 +119,21 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('Excel a la creation', [await admin.textContent('#inventoriesMessage'), await files(admin)], ['Inventaire créé. Il est maintenant en cours. inventaire_2027.xlsx enregistré dans le dossier « Excel ».', ['inventaire_2027.xlsx']]);
   const sheets = () => admin.evaluate(async () => [...(await (await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).getFile()).text()).matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]));
   same('un onglet par inventaire', await sheets(), ['INV-2027', 'INV-2027-B']);
-  const again = () => admin.evaluate(() => InventoryFiles.toFolder(InventoryFiles.workbook('2027')));
+  const again = () => admin.evaluate(() => InventoryFiles.toFolder(InventoryFiles.workbook('2027')).then(reply => reply.text));
   await again(); same('remplace sans copie', await files(admin), ['inventaire_2027.xlsx']);
   await admin.evaluate(async () => { const w = await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).createWritable(); await w.write('modifie a la main'); await w.close(); });
   const answer = await again(); same('fichier modifie garde', [answer.includes('il est gardé sous le nom'), await files(admin)], [true, ['inventaire_2027.xlsx', 'inventaire_2027_copie']]);
+
+  // Liste a zero : proposee a l'administrateur seulement, car la liste est commune
+  const press = async p => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#exportExcelBtn')]); await d.delete(); await p.waitForTimeout(150); return p.isVisible('#modalConfirm'); };
+  await one.waitForFunction(() => InventoryList.data().current === 'INV-2027-B'); await one.selectOption('#inventorySelect', 'INV-2027'); await wait(one, ['N1⚠ Inconnu=1']);
+  same('pas pour un utilisateur', await press(one), false);
+  const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await chief.fill('#loginInput', 'yarden.b'); await chief.click('#signIn button[type=submit]'); await chief.waitForSelector('#signIn', { state: 'hidden' });
+  await chief.selectOption('#inventorySelect', 'INV-2027'); await wait(chief, ['N1⚠ Inconnu=1']); await add(chief, 'E1');
+  await chief.click('#exportExcelBtn'); await chief.waitForSelector('#modalConfirm'); await Promise.all([chief.waitForEvent('load'), chief.click('#modalConfirm')]);
+  const kept = JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));
+  same('archive, rien de perdu', [kept.inventories['INV-2027'].map(r => r.article), kept.list.items.find(i => i.id === 'INV-2027').status, kept.list.current, await chief.locator('#tableBody .edit-btn').count()], [['N1', 'E1'], 'archived', 'INV-2027-B', 0]);
+  await chief.close();
 
   // Le PC qui ouvre l'ancienne page est envoye vers le serveur, ou bloque si celui-ci ne repond pas
   const file = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');

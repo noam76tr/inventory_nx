@@ -99,7 +99,7 @@
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  // Reponse : message pret a traduire et ses valeurs.
+  // Reponse : message pret a traduire, ses valeurs, et true si le fichier est ecrit.
   async function toFolder(book) {
     const directory = await current();
     try {
@@ -108,12 +108,12 @@
       await write(directory, book.name, book.build());
       const file = await (await directory.getFileHandle(book.name)).getFile();
       try { localStorage.setItem(WRITTEN, JSON.stringify({ ...parse(localStorage.getItem(WRITTEN)), [book.name]: { size: file.size, time: file.lastModified } })); } catch {}
-      return [copy ? '{file} enregistré dans le dossier « {folder} ». L’ancien fichier avait été modifié : il est gardé sous le nom {copy}.' : '{file} enregistré dans le dossier « {folder} ».', { file: book.name, folder: directory.name, copy }];
+      return [copy ? '{file} enregistré dans le dossier « {folder} ». L’ancien fichier avait été modifié : il est gardé sous le nom {copy}.' : '{file} enregistré dans le dossier « {folder} ».', { file: book.name, folder: directory.name, copy }, true];
     } catch (error) {
       console.warn('Excel :', error);
       return ['{file} n’a pas pu être enregistré. Fermez-le dans Excel et vérifiez que le dossier « {folder} » existe encore, puis recommencez.', { file: book.name, folder: directory.name }];
     }
   }
   const text = ([message, values]) => Object.entries(values).reduce((result, [key, value]) => result.replace(`{${key}}`, () => value), InventoryI18n.t(message));
-  window.InventoryFiles = { english, years, yearOf, workbook, supported, current, choose, view, toFolder: async book => text(await toFolder(book)), download, XLSX };
+  window.InventoryFiles = { english, years, yearOf, workbook, supported, current, choose, view, toFolder: async book => { const reply = await toFolder(book); return { text: text(reply), ok: reply[2] === true }; }, download, XLSX };
 })();

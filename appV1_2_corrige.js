@@ -87,7 +87,10 @@
     const saved = InventoryStore.server ? 'Liste enregistrée sur le serveur.' : 'Liste enregistrée dans ce navigateur.';
     showStatus(saved);
     const book = InventoryFiles.workbook(InventoryFiles.yearOf(live()), live());
-    if (book.filled && await InventoryFiles.current()) showStatus(`${tr(saved)} ${await InventoryFiles.toFolder(book)}`);
+    if (!book.filled || !await InventoryFiles.current()) return;
+    const { text, ok } = await InventoryFiles.toFolder(book);
+    showStatus(`${tr(saved)} ${text}`);
+    if (ok) await offerNewList(book.name);
   }
   function setError(input, message) {
     const field = input.closest('.field');
@@ -235,7 +238,7 @@
    POPUP DE CONFIRMATION
 ========================================= */
 
-function showConfirm(message, confirmText = "Confirmer") {
+function showConfirm(message, confirmText = "Confirmer", cancelText = "") {
 
     return new Promise(resolve => {
 
@@ -256,12 +259,12 @@ function showConfirm(message, confirmText = "Confirmer") {
 
         confirmBtn.textContent = confirmText;
 
-        cancelBtn.textContent = tr("Annuler");
+        cancelBtn.textContent = cancelText || tr("Annuler");
 
         // Afficher le popup
         overlay.classList.remove("hidden");
 
-        confirmBtn.focus();
+        (cancelText ? cancelBtn : confirmBtn).focus(); // Un scan pendant la question ne doit pas la valider.
 
         function close(result) {
 
@@ -350,7 +353,7 @@ async function reset() {
     if (settings.confirmReset !== false) {
 
         const confirmed = await showConfirm(
-            tr("Vider toute la liste locale de cet inventaire ?"),
+            tr("Vider toute la liste de cet inventaire ? Ses articles disparaîtront aussi du fichier Excel au prochain export."),
             tr("Réinitialiser")
         );
 
@@ -408,9 +411,35 @@ async function reset() {
     showYears();
     const year = el.year.value, book = year && InventoryFiles.workbook(year, live());
     if (!book || !book.filled) { showStatus('Aucune ligne à exporter.'); return; }
-    if (await InventoryFiles.current()) { showStatus(await InventoryFiles.toFolder(book)); return; }
+    const exported = year === InventoryFiles.yearOf(live()); // L'inventaire affiche est dans ce fichier.
+    if (await InventoryFiles.current()) {
+      const { text, ok } = await InventoryFiles.toFolder(book);
+      showStatus(text);
+      if (ok && exported) await offerNewList(book.name);
+      return;
+    }
     InventoryFiles.download(book.build(), InventoryFiles.XLSX, book.name);
     showStatus(tr('{file} enregistré dans le dossier Téléchargements du navigateur ({n} onglet(s)).').replace('{file}', () => book.name).replace('{n}', book.count));
+    if (exported) await offerNewList(book.name);
+  }
+  // Apres l'export : liste a zero. Le fichier Excel est refait en entier chaque fois : vider les lignes viderait
+  // aussi leur onglet. L'inventaire est donc archive avec ses articles, et un nouvel inventaire vide commence.
+  async function offerNewList(file) {
+    if (!rows.length || isLocked() || (InventoryStore.server && !InventoryUsers.isAdmin())) return; // Liste commune : administrateur seulement.
+    const message = tr('{file} est enregistré. Mettre la liste à zéro ? Les articles de {id} restent dans le fichier Excel et un nouvel inventaire commence.')
+      .replace('{file}', () => file).replace('{id}', () => activeInventoryId);
+    if (!await showConfirm(message, tr('Mettre à zéro'), tr('Garder la liste'))) { el.article.focus(); return; }
+    try {
+      if (!writeJSON(currentStorageKey(), rows)) return;
+      if (!await InventoryStore.sent()) throw new Error('pending');
+      const { current, items } = InventoryList.data(), id = InventoryList.nextId();
+      await InventoryList.save({
+        current: current === activeInventoryId ? id : current,
+        items: [...items.filter(item => item.id !== activeInventoryId), { ...inventory, status: 'archived' }, { id, name: '', status: 'open' }]
+      });
+      InventoryList.choose(id);
+      location.reload();
+    } catch { showStatus('La liste n’a pas été mise à zéro. Rien n’est perdu : recommencez.'); }
   }
   // Premier clic : choisir le dossier. Ensuite : le montrer.
   async function openFolder() {

@@ -21,6 +21,7 @@ It runs directly in the browser, with nothing to install.
 - Import a JSON backup
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
 - Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
+- After the Excel export, reset the list to zero: the inventory is archived and a new one starts
 - Manage several inventories (⚙ → Inventories) and switch between them on the entry page
 - Close or archive each inventory: the list can still be viewed and exported, but no longer changed
 - Change the language (French / English), theme (light / dark) and colors

@@ -71,7 +71,7 @@
     if (await change({ current: id, items: [...items, { id, name: $('newName').value.trim(), status: 'open' }] }, 'Inventaire créé. Il est maintenant en cours.')) {
       list.choose(id);
       $('newName').value = ''; $('newId').value = list.nextId();
-      if (await files.current()) say(`${tr('Inventaire créé. Il est maintenant en cours.')} ${await files.toFolder(files.workbook(files.yearOf({ id, rows: [] })))}`);
+      if (await files.current()) say(`${tr('Inventaire créé. Il est maintenant en cours.')} ${(await files.toFolder(files.workbook(files.yearOf({ id, rows: [] })))).text}`);
     }
   });
   const FAILED = 'Impossible d’ouvrir ce dossier. Choisissez-en un autre.';

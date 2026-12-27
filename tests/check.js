@@ -112,6 +112,7 @@ function same(name, actual, expected) {
   const yearFile = async () => {
     const [d] = await Promise.all([y.waitForEvent('download'), y.click('#exportExcelBtn')]);
     await d.saveAs(path.join(tmp, 'y.xlsx'));
+    await y.waitForTimeout(50); if (await y.isVisible('#modalCancel')) await y.click('#modalCancel');
     return [d.suggestedFilename(), [...fs.readFileSync(path.join(tmp, 'y.xlsx'), 'utf8').matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1])];
   };
   for (const id of ['INV-2025-06-01', 'INV-2026-03-01', 'INV-2026-12-08']) {
@@ -122,6 +123,18 @@ function same(name, actual, expected) {
   same('fichier 2026', await yearFile(), ['Usine 2026.xlsx', ['INV-2026-03-01', 'INV-2026-12-08']]);
   await y.selectOption('#exportYear', '2025');
   same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['INV-2025-06-01']]);
+
+  // Liste a zero apres l'export : rien ne sort du fichier Excel
+  const zero = await open(APP), rowsOf = () => zero.evaluate(() => JSON.parse(localStorage.getItem('inventory_data:INV-2026-12-08')).length);
+  await add(zero, 'Z1', 5); await download(zero, '#exportExcelBtn', 'z.xlsx'); await zero.waitForSelector('#modalCancel');
+  same('un scan ne valide pas', await zero.evaluate(() => document.activeElement.id), 'modalCancel');
+  await zero.click('#modalCancel'); same('garder la liste', [await count(zero), await zero.evaluate(() => InventoryList.data().current)], [1, 'INV-2026-12-08']);
+  await download(zero, '#exportExcelBtn', 'z.xlsx'); await zero.waitForSelector('#modalConfirm');
+  await Promise.all([zero.waitForEvent('load'), zero.click('#modalConfirm')]);
+  const now = await zero.evaluate(() => InventoryList.chosen().id);
+  same('liste a zero', [await count(zero), await zero.isDisabled('#addBtn'), await rowsOf(), await zero.evaluate(() => InventoryList.data().items.map(i => i.status))], [0, false, 1, ['archived', 'open']]);
+  await add(zero, 'Z2'); const both = await download(zero, '#exportExcelBtn', 'z.xlsx');
+  same('ancien onglet garde', [both.includes('>Z1<'), both.includes('>Z2<'), both.includes(`"${now}"`)], [now.startsWith('INV-2026'), true, true]);
 
   // Plusieurs inventaires : ancien reglage repris, choix dans la page de saisie, statut propre a chacun
   const m = await open(APP);

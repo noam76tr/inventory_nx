@@ -93,6 +93,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - Only the admin creates inventories; one that contains items can never be deleted.
+- "Reset to zero" after export archives the inventory and starts a new one (emptied rows would empty their Excel tab). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.
