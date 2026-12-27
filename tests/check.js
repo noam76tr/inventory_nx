@@ -53,6 +53,16 @@ function same(name, actual, expected) {
   await s.selectOption('[name=theme]', 'dark'); await s.uncheck('[name=exportCsv]', { force: true });
   await s.click('#saveSettings'); await s.reload();
   same('parametres gardes', await selects(), ['all', 'fr', 'dark']);
+  // Menu qui suit le defilement, dans l'ordre et sans sauter de rubrique
+  const active = () => s.locator('.nav-link.active').evaluateAll(l => l.map(x => x.hash).join());
+  const seen = await s.evaluate(async () => {
+    document.documentElement.style.scrollBehavior = 'auto'; const out = [], end = document.documentElement.scrollHeight - innerHeight;
+    for (let y = 0; y <= end + 60; y += 60) { scrollTo(0, y); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const now = document.querySelector('.nav-link.active').hash; if (out.at(-1) !== now) out.push(now); }
+    return out;
+  });
+  same('menu suit le defilement', seen, await s.locator('.nav-link').evaluateAll(l => l.map(x => x.hash)));
+  await s.click('.nav-link[href="#appearance"]'); await s.waitForTimeout(150); same('rubrique cliquee', await active(), '#appearance');
+  await s.mouse.move(700, 300); await s.mouse.wheel(0, -20000); await s.waitForTimeout(200); same('retour en haut', await active(), '#inventories');
   await s.goto(APP);
   same('bouton CSV masque', await s.isVisible('#exportCsvBtn'), false);
 

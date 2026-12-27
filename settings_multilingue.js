@@ -92,12 +92,34 @@
     announce('Valeurs par défaut chargées. Cliquez sur Enregistrer.');
   });
 
-  document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-      document.querySelectorAll('.nav-link').forEach(item => item.classList.remove('active'));
-      link.classList.add('active');
-    });
-  });
+  // Menu : la rubrique affichee est marquee pendant le defilement.
+  const links = [...document.querySelectorAll('.nav-link')], sidebar = document.querySelector('.settings-sidebar');
+  let clicked = false, waiting = false;
+  function activate(link) {
+    if (link.classList.contains('active') && link.hasAttribute('aria-current')) return;
+    for (const item of links) { item.classList.toggle('active', item === link); item.removeAttribute('aria-current'); }
+    link.setAttribute('aria-current', 'true');
+    // Garder le bouton visible si le menu depasse, sans faire bouger la page.
+    for (const box of [sidebar, link.parentElement]) {
+      const outer = box.getBoundingClientRect(), inner = link.getBoundingClientRect();
+      if (inner.top < outer.top || inner.bottom > outer.bottom) box.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2;
+      if (inner.left < outer.left || inner.right > outer.right) box.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
+    }
+  }
+  function follow() {
+    waiting = false;
+    if (clicked) return;
+    // Le repere descend de haut en bas de l'ecran avec la page : les dernieres rubriques, courtes, ont aussi leur tour.
+    const room = document.documentElement.scrollHeight - innerHeight, line = room > 0 ? Math.min(1, scrollY / room) * innerHeight : 0;
+    const shown = links.filter(link => !link.hidden);
+    activate(shown.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= line).pop() || shown[0]);
+  }
+  const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(follow); } };
+  // Apres un clic, la rubrique choisie reste marquee jusqu'au prochain defilement fait par la personne.
+  for (const link of links) link.addEventListener('click', () => { clicked = true; activate(link); });
+  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, event => { if (!event.target.closest?.('.nav-link')) clicked = false; }, { passive: true });
+  addEventListener('scroll', later, { passive: true });
+  addEventListener('resize', later);
 
   // Emplacement des donnees : ce navigateur, ou le serveur de l'entreprise.
   document.getElementById('serverChoice').hidden = Boolean(InventoryStore.server);
@@ -115,4 +137,5 @@
   });
 
   load();
+  follow();
 })();
