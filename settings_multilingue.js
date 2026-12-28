@@ -50,6 +50,20 @@
     return '';
   }
 
+  // Reglages venus d'un fichier : garder seulement les champs connus et du bon type.
+  function clean(values) {
+    const known = values && typeof values === 'object' ? values : {};
+    return Object.fromEntries(fields.map(field => {
+      const value = Object.hasOwn(known, field.name) ? known[field.name] : defaults[field.name];
+      const valid = field.type === 'checkbox' ? typeof value === 'boolean'
+        : field.tagName === 'SELECT' ? [...field.options].some(option => option.value === value)
+        : field.type === 'color' ? /^#[0-9a-f]{6}$/i.test(value)
+        : ['string', 'number'].includes(typeof value) && String(value).length <= (field.maxLength > 0 ? field.maxLength : 500);
+      return [field.name, valid ? value : defaults[field.name]];
+    }));
+  }
+  window.InventorySettings = { clean, validate };
+
   let savedTheme = '';
   function load() {
     let values = {};
@@ -77,6 +91,7 @@
       InventoryBackup.schedule(); // La copie dit aux autres PC si cette liste est partagee.
       announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');
       notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
+      InventorySharedUsers.join().catch(() => {});
     } catch {
       announce(InventoryStore.server ? 'Échec de sauvegarde : le serveur a refusé ou ne répond pas.' : 'Échec de sauvegarde : stockage local indisponible.');
     }

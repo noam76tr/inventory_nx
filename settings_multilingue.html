@@ -14,6 +14,7 @@
   <script src="store.js" defer></script>
   <script src="theme.js" defer></script>
   <script src="users.js" defer></script>
+  <script src="shared_users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
   <script src="catalog.js" defer></script>
   <script src="excel.js" defer></script>
@@ -22,6 +23,7 @@
   <script src="settings_inventories.js" defer></script>
   <script src="settings_catalog.js" defer></script>
   <script src="settings_users.js" defer></script>
+  <script src="settings_transfer.js" defer></script>
 </head>
 <body>
   <div class="settings-layout">
@@ -39,6 +41,7 @@
         <a href="#exports" class="nav-link">Exports</a>
         <a href="#appearance" class="nav-link">Apparence</a>
         <a href="#users" class="nav-link">Utilisateurs</a>
+        <a href="#transfer" class="nav-link">Copier la configuration</a>
       </nav>
       <a class="back-link" href="index_multilingue.html">← Retour à l'inventaire</a>
     </aside>
@@ -121,7 +124,7 @@
           <div class="section-heading"><span class="section-icon" aria-hidden="true">⧉</span><div><h2 id="sharedTitle">Dossier partagé</h2><p>Réunir les listes de plusieurs PC dans un seul Excel, sans serveur.</p></div></div>
           <label class="switch-row"><span><strong>Utiliser un dossier partagé</strong><small>Les quantités d'un même article sont additionnées.</small></span><input type="checkbox" name="sharedFolder"></label>
           <p class="help-text">Sur chaque PC : activez cette option, enregistrez, puis choisissez le même dossier du réseau dans la section Inventaires. L'identifiant de l'inventaire doit être le même partout pour aller dans le même onglet.</p>
-          <p class="help-text">Chaque PC garde sa propre liste et n'affiche pas celles des autres. L'export réunit la dernière copie de chaque PC et affiche les noms de connexion de ceux qui l'ont remplie. Sans serveur, créez les utilisateurs sur chaque PC, avec les mêmes noms de connexion. Si un navigateur est vidé, ses articles restent comptés dans l'Excel : ne les saisissez pas de nouveau.</p>
+          <p class="help-text">Chaque PC garde sa propre liste et n'affiche pas celles des autres. L'export réunit la dernière copie de chaque PC et affiche les noms de connexion de ceux qui l'ont remplie. Les utilisateurs sont communs : créez-les une seule fois, les autres PC les reçoivent par ce dossier. Si un navigateur est vidé, ses articles restent comptés dans l'Excel : ne les saisissez pas de nouveau.</p>
         </section>
         <section class="settings-card" id="server" aria-labelledby="serverTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">⇄</span><div><h2 id="serverTitle">Serveur</h2><p>Partager les inventaires entre plusieurs PC.</p></div></div>
@@ -191,10 +194,17 @@
             <div class="section-actions"><button type="submit" class="save-btn">Ajouter l'utilisateur</button></div>
           </form>
           <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
-          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent seulement dans ce navigateur.</p>
+          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent dans ce navigateur, et dans le dossier partagé s'il est activé.</p>
           <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
         </div>
         <p id="usersMessage" class="users-message" role="status" aria-live="polite"></p>
+      </section>
+      <section class="settings-card" id="transfer" aria-labelledby="transferTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">⇅</span><div><h2 id="transferTitle">Copier la configuration</h2><p>Configurer un seul PC, puis reprendre ses réglages sur les autres.</p></div></div>
+        <p class="help-text">Pour préparer les autres PC : exportez ici, puis importez ce fichier sur chaque PC. Il contient les réglages, les utilisateurs, le catalogue et l'inventaire en cours.</p>
+        <div class="section-actions"><button type="button" id="exportConfig" class="save-btn">Exporter la configuration</button><button type="button" id="importConfig" class="outline-btn">Importer une configuration</button><input type="file" id="configFile" accept=".json,application/json" hidden></div>
+        <p id="transferMessage" class="users-message" role="status" aria-live="polite"></p>
+        <p class="help-text">Il ne contient ni les articles comptés, ni le mot de passe administrateur, ni le choix du dossier : ces deux derniers sont à faire sur chaque PC.</p>
       </section>
     </main>
   </div>

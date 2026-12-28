@@ -24,6 +24,7 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
 - Garder une copie de secours automatique des listes dans le dossier Excel (sans serveur), et la reprendre
 - Réunir les listes de plusieurs PC dans un seul Excel par un dossier partagé, sans serveur (⚙ → Dossier partagé)
+- Exporter la configuration d'un PC et l'importer sur les autres (⚙ → Copier la configuration)
 - Gérer plusieurs inventaires (⚙ → Inventaires) et passer de l'un à l'autre dans la page de saisie
 - Fermer ou archiver chaque inventaire : la liste reste visible et exportable, mais n'est plus modifiable
 - Changer la langue (français / anglais), le thème (clair / sombre) et les couleurs

@@ -647,6 +647,7 @@ async function reset() {
     };
     el.signIn.querySelector('form').addEventListener('submit', async event => {
       event.preventDefault();
+      await InventorySharedUsers.pull(true); // Un utilisateur cree sur un autre PC doit pouvoir se connecter.
       const refused = await InventoryUsers.signIn(el.login.value);
       if (refused) { el.loginError.textContent = tr(refused); el.login.select(); return; }
       if (InventoryStore.server) { location.reload(); return; } // Les listes ne sont envoyees qu'apres connexion.
@@ -658,7 +659,9 @@ async function reset() {
       clearForm(); await InventoryUsers.signOut();
       if (InventoryStore.server) location.reload(); else showUser();
     });
+    document.addEventListener('inventory:users', showUser);
     showUser();
+    InventorySharedUsers.pull();
   }
   const REFUSALS = { catalog: 'Refusé : ce numéro n’est pas dans le catalogue.', closed: 'Refusé : cet inventaire est fermé.', unknown: 'Refusé : cet inventaire n’existe plus. Rechargez la page.', 'sign-in': 'Refusé : reconnectez-vous.' };
   function bindServer() {

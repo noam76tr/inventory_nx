@@ -44,6 +44,30 @@
     return `${start}.${end.join('')}${number}`;
   }
 
+  // Liste venue d'un fichier : ne garder que les utilisateurs valides, sans doublon.
+  function cleanList(items) {
+    const found = new Map();
+    for (const item of Array.isArray(items) ? items : []) {
+      if (!item || typeof item !== 'object') continue;
+      const login = String(item.login || ''), first = capital(String(item.first || '').trim()).slice(0, 60), last = capital(String(item.last || '').trim()).slice(0, 60);
+      if (first && last && login.length <= 130 && login === login.toLowerCase() && /^[\p{L}\p{N}-]+\.[\p{L}\p{N}-]+$/u.test(login) && !found.has(login))
+        found.set(login, { first, last, login, role: item.role === 'leader' ? 'leader' : 'user', active: item.active === true });
+    }
+    return [...found.values()];
+  }
+  // Ajoute a base les personnes absentes. Meme login pour une autre personne : elle recoit un autre login, signale dans renamed.
+  function merge(base, added) {
+    const users = [...base], renamed = [], same = (a, b) => clean(a.first) === clean(b.first) && clean(a.last) === clean(b.last);
+    for (const user of added) {
+      const taken = users.find(item => item.login === user.login);
+      if (!taken) users.push(user);
+      else if (!same(taken, user) && !users.some(item => same(item, user))) {
+        const login = makeLogin(user.first, user.last, users);
+        users.push({ ...user, login }); renamed.push(`${user.first} ${user.last} : ${login}`);
+      }
+    }
+    return { users, renamed };
+  }
   function current() {
     if (server) return server.me;
     const login = session.get(SESSION);
@@ -88,7 +112,7 @@
   }
 
   window.InventoryUsers = {
-    list, save, capital, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
+    list, save, clean: cleanList, merge, capital, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
     signOut: async () => { if (server) await api('POST', 'sign-out', {}); else session.set(SESSION, null); },
     signInNeeded: () => server ? !server.me : list().some(user => user.active) && !current(),
     canProtect: () => Boolean(server || (window.crypto && crypto.subtle)),

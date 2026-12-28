@@ -81,7 +81,11 @@
         say('Dossier choisi.'); InventoryBackup.allow();
         if (await InventoryBackup.offer(message => confirm(message))) { location.reload(); return; }
         InventoryBackup.schedule();
-        if (InventoryBackup.shared()) say(`${tr('Dossier choisi.')} ${InventoryBackup.describe(await InventoryBackup.team())}`);
+        if (InventoryBackup.shared()) {
+          InventorySharedUsers.forget(); // Autre dossier possible : reunir de nouveau les utilisateurs.
+          const renamed = await InventorySharedUsers.join();
+          say([tr('Dossier choisi.'), InventoryBackup.describe(await InventoryBackup.team()), renamed?.length ? tr('Nouveau nom de connexion, car l’ancien était déjà pris : {list}.').replace('{list}', () => renamed.join(', ')) : ''].filter(Boolean).join(' '));
+        }
       }
     } catch { say(FAILED); }
     showFolder();

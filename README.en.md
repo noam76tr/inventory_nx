@@ -24,6 +24,7 @@ It runs directly in the browser, with nothing to install.
 - After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
 - Keep an automatic backup copy of the lists in the Excel folder (without a server), and restore it
 - Combine the lists of several PCs in one Excel file through a shared folder, without a server (⚙ → Shared folder)
+- Export the configuration of one PC and import it on the others (⚙ → Copy the configuration)
 - Manage several inventories (⚙ → Inventories) and switch between them on the entry page
 - Close or archive each inventory: the list can still be viewed and exported, but no longer changed
 - Change the language (French / English), theme (light / dark) and colors

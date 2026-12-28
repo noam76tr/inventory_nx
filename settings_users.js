@@ -37,7 +37,7 @@
   }
   async function change(login, update, message) {
     const next = users.list().map(user => user.login === login ? update({ ...user }) : user).filter(Boolean);
-    say(await users.save(next) ? message : 'Échec de sauvegarde : stockage local indisponible.');
+    say(await InventorySharedUsers.save(next) || message);
     render();
   }
   function rename(user) {
@@ -101,7 +101,8 @@
     const [first, last] = [users.capital($('userFirst').value.trim()), users.capital($('userLast').value.trim())];
     const login = users.makeLogin(first, last);
     if (!login) { say('Saisissez un prénom et un nom.'); return; }
-    if (!await users.save([...users.list(), { first, last, login, role: $('userRole').value, active: true }])) { say('Échec de sauvegarde : stockage local indisponible.'); return; }
+    const refused = await InventorySharedUsers.save([...users.list(), { first, last, login, role: $('userRole').value, active: true }]);
+    if (refused) { say(refused); render(); return; }
     event.target.reset(); say('Utilisateur ajouté.'); render(); $('userFirst').focus();
   });
   for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', event => {
@@ -111,5 +112,7 @@
   });
   document.addEventListener('inventory:language', () => { render(); say(lastMessage); if (!users.hasAdmin()) $('adminHelp').textContent = tr(FIRST); });
 
+  document.addEventListener('inventory:users', render);
   render(); lock();
+  InventorySharedUsers.pull();
 })();

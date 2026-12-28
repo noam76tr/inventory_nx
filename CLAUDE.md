@@ -48,6 +48,8 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
 | `excel_files.js` | `InventoryFiles`: yearly workbook, chosen folder (IndexedDB handle, Chrome/Edge, HTTPS or `file:`), download |
 | `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen. Shared folder (`sharedFolder`): the Excel combines every PC's `shared` copy; those are never restored (double count) |
+| `shared_users.js` | `InventorySharedUsers`: user list in the shared folder; that file is the reference, the admin writes it |
+| `settings_transfer.js` | Export / import of the configuration (no counted items, no password) |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |

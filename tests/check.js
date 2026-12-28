@@ -229,6 +229,30 @@ function same(name, actual, expected) {
   same('copie partagee jamais reprise', await j.evaluate(() => { localStorage.clear(); return InventoryBackup.offer(async () => true); }), false);
   await pc('un'); await enter('marie.m'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
   const before = await sheet(); await j.click('#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
+
+  // Utilisateurs dans le dossier partage, et configuration copiee sur un PC neuf
+  const conf = site.replace('index_', 'settings_'), logins = () => j.evaluate(() => InventoryUsers.list().map(x => x.login + (x.active ? '' : '-')).join());
+  const asAdmin = () => j.evaluate(() => { localStorage.setItem('inventory_admin', '{}'); sessionStorage.setItem('inventory_admin_session', '1'); });
+  const user = async (first, last) => { await j.fill('#userFirst', first); await j.fill('#userLast', last); await j.click('#userForm button'); await j.waitForTimeout(120); };
+  const pick = async () => { await j.click('#chooseFolder'); await j.waitForFunction(() => inventoriesMessage.textContent.startsWith('Dossier choisi. ')); };
+  j.on('dialog', d => d.accept());
+  await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); });
+  await pc('chef'); await asAdmin(); await j.evaluate(() => localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true, excelName: 'Usine_{annee}', evil: 1 }))); await j.goto(conf);
+  await user('Marie', 'Martin'); await create(j, 'INV-2026-X', 'Dépôt'); await j.fill('#itemArticle', 'K1'); await j.click('#itemForm button[type=submit]'); await pick();
+  const [out] = await Promise.all([j.waitForEvent('download'), j.click('#exportConfig')]); await out.saveAs(path.join(tmp, 'conf.json'));
+  const text0 = fs.readFileSync(path.join(tmp, 'conf.json'), 'utf8'); same('configuration sans mot de passe', [/hash|salt|inventory_admin/.test(text0), Object.keys(JSON.parse(text0))], [false, ['type', 'saved', 'settings', 'users', 'catalog', 'inventory']]);
+  await j.goto(site); await pc('neuf'); await asAdmin(); await j.goto(conf);
+  await Promise.all([j.waitForEvent('load'), j.setInputFiles('#configFile', path.join(tmp, 'conf.json'))]);
+  same('configuration reprise', await j.evaluate(() => { const v = JSON.parse(localStorage.inventory_settings_v1); return [v.sharedFolder, v.excelName, 'evil' in v, InventoryList.data(), InventoryCatalog.data().items.map(i => i.article), InventoryUsers.list().map(x => x.login), transferMessage.textContent.startsWith('Configuration importée. Choisissez')]; }),
+    [true, 'Usine_{annee}', false, { current: 'INV-2026-X', items: [{ id: 'INV-2026-X', name: 'Dépôt', status: 'open' }] }, ['K1'], ['marie.m'], true]);
+  await pick(); await user('Dan', 'Levi'); same('ajout partage', await logins(), 'marie.m,dan.l');
+  await j.goto(site); await pc('chef'); await j.waitForTimeout(150); same('recu sur l autre PC', await logins(), 'marie.m,dan.l');
+  await asAdmin(); await j.goto(conf); await j.waitForTimeout(100);
+  await j.evaluate(async () => { const d = await InventoryFiles.current(), h = await d.getFileHandle('utilisateurs_inventaire.json'), v = JSON.parse(await (await h.getFile()).text()), w = await h.createWritable(); v.version = 'autre'; v.users[1].active = false; await w.write(JSON.stringify(v)); await w.close(); });
+  await user('Zoé', 'Zola'); same('liste changee ailleurs : pas ecrasee', [await logins(), (await text(j, '#usersMessage')).includes('recommencez')], ['marie.m,dan.l-', true]);
+  await j.click('#userForm button'); await j.waitForTimeout(120); same('deuxieme essai', await logins(), 'marie.m,dan.l-,zoe.z');
+  same('meme login, autre personne', await j.evaluate(() => InventoryUsers.merge([{ first: 'Marie', last: 'Martin', login: 'marie.m' }], [{ first: 'Marie', last: 'Moreau', login: 'marie.m' }, { first: 'Marie', last: 'Martin', login: 'marie.m' }]).users.map(x => x.login)), ['marie.m', 'marie.mo']);
+  await j.setInputFiles('#configFile', path.join(tmp, 'c.csv')); await j.waitForTimeout(80); same('mauvais fichier refuse', (await text(j, '#transferMessage')).startsWith('Ce fichier'), true);
   web.close();
 
   // Administrateur et utilisateurs
