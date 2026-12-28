@@ -34,7 +34,11 @@
   function announce(message) { status.textContent = tr(message); }
   // Changement non enregistre : le bouton Enregistrer reste visible partout, et le navigateur previent avant de quitter.
   let dirty = false;
-  function changed(on) { dirty = on; document.querySelector('.form-footer').classList.toggle('is-dirty', on); }
+  function changed(on) {
+    dirty = on;
+    document.querySelector('.form-footer').classList.toggle('is-dirty', on);
+    document.getElementById('cancelSettings').hidden = !on;
+  }
   addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
 
   function validate(values) {
@@ -80,6 +84,7 @@
     } catch { announce('Impossible de lire les paramètres enregistrés.'); }
     apply(values);
     savedTheme = form.elements.theme.value;
+    languageBefore = '';
     announce('Paramètres chargés');
   }
 
@@ -93,6 +98,7 @@
       changed(false);
       if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Sinon, garder le choix fait avec le bouton.
       savedTheme = values.theme;
+      languageBefore = '';
       InventoryBackup.schedule(); // La copie dit aux autres PC si cette liste est partagee.
       announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');
       notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
@@ -103,6 +109,17 @@
   });
 
   for (const type of ['input', 'change']) form.addEventListener(type, () => { changed(true); announce('Modifications non enregistrées'); });
+
+  // La langue par defaut s'applique des qu'elle est choisie : retenir celle d'avant, pour « Ne pas enregistrer ».
+  const languageField = form.elements.defaultLanguage;
+  let languageBefore = '';
+  form.addEventListener('change', event => { if (event.target === languageField && !languageBefore) languageBefore = InventoryI18n.getLanguage(); }, true); // Avant i18n.js.
+  document.getElementById('cancelSettings').addEventListener('click', () => {
+    if (languageBefore) InventoryI18n.setLanguage(languageBefore);
+    load(); changed(false);
+    notice.textContent = tr('Modifications abandonnées : les réglages enregistrés sont gardés.');
+    announce('Modifications abandonnées : les réglages enregistrés sont gardés.');
+  });
 
   document.getElementById('resetSettings').addEventListener('click', () => {
     if (!confirm(tr('Rétablir les valeurs par défaut ? Les modifications seront enregistrées uniquement après avoir cliqué sur Enregistrer.'))) return;

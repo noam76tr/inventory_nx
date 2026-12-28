@@ -53,6 +53,12 @@ function same(name, actual, expected) {
   await s.selectOption('[name=theme]', 'dark'); await s.uncheck('[name=exportCsv]', { force: true });
   await s.click('#saveSettings'); await s.reload();
   same('parametres gardes', await selects(), ['all', 'fr', 'dark']);
+  // Ne pas enregistrer, et valeurs par defaut dans leur rubrique
+  same('rien a annuler', await s.isVisible('#cancelSettings'), false);
+  await s.selectOption('[name=theme]', 'light'); await s.selectOption('[name=defaultLanguage]', 'en'); await s.click('#cancelSettings');
+  same('modifications abandonnees', [await selects(), await text(s, 'h1'), await s.isVisible('#cancelSettings'), await s.evaluate(() => JSON.parse(localStorage.inventory_settings_v1).theme)], [['all', 'fr', 'dark'], 'Paramètres', false, 'dark']);
+  await Promise.all([s.waitForEvent('dialog').then(d => d.accept()), s.click('#defaults #resetSettings')]); same('valeurs par defaut a confirmer', [await selects(), await s.isVisible('#cancelSettings')], [['all', 'fr', 'light'], true]);
+  await s.click('#cancelSettings'); same('valeurs par defaut abandonnees', await selects(), ['all', 'fr', 'dark']);
   // Menu qui suit le defilement, dans l'ordre et sans sauter de rubrique
   const active = () => s.locator('.nav-link.active').evaluateAll(l => l.map(x => x.hash).join());
   const seen = await s.evaluate(async () => {
