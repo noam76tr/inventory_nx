@@ -47,7 +47,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await admin.fill('#adminPassword', 'mauvais'); await admin.click('#adminDialog button[type=submit]'); await admin.waitForFunction(() => adminError.textContent);
   same('mauvais mot de passe', await admin.textContent('#adminError'), 'Mot de passe incorrect.');
   await admin.fill('#adminPassword', 'motdepasse1'); await admin.click('#adminDialog button[type=submit]'); await admin.waitForSelector('#adminDialog', { state: 'hidden' });
-  for (const [first, last, role] of [['Yarden', 'Bitton', 'leader'], ['Yarden', 'Benamou', 'user']]) {
+  for (const [first, last, role] of [['Marie', 'Martin', 'leader'], ['Marie', 'Moreau', 'user']]) {
     await admin.fill('#userFirst', first); await admin.fill('#userLast', last); await admin.selectOption('#userRole', role);
     await admin.click('#userForm button'); await admin.waitForFunction(l => usersBody.textContent.includes(l), last);
   }
@@ -62,14 +62,14 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   const wait = (p, expected) => p.waitForFunction(e => JSON.stringify([...tableBody.rows].map(r => r.children[1].textContent + '=' + r.children[2].textContent).sort()) === e, JSON.stringify(expected)).catch(() => {});
   const [one, two] = [await open(URL_), await open(URL_)];
   same('listes cachees avant connexion', await one.evaluate(() => [CONFIG.SERVER.inventories, CONFIG.SERVER.users, CONFIG.SERVER.me]), [{}, [], null]);
-  await signIn(one, 'yarden.b'); await signIn(two, 'yarden.be');
+  await signIn(one, 'marie.m'); await signIn(two, 'marie.mo');
   await one.waitForSelector('#signIn', { state: 'hidden' }); await two.waitForSelector('#signIn', { state: 'hidden' });
   await Promise.all([one, two].map(async p => { for (let i = 0; i < 5; i++) await add(p, 'A1'); }));
   await add(one, 'B1', 3); await add(two, 'C1', 4);
   await Promise.all([wait(one, ['A1=10', 'B1=3', 'C1=4']), wait(two, ['A1=10', 'B1=3', 'C1=4'])]);
   same('deux PC, rien de perdu', [await list(one), await list(two), stored()], Array(3).fill(['A1=10', 'B1=3', 'C1=4']));
   const row0 = JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2026-12-08'].find(r => r.article === 'C1');
-  same('auteur', row0.createdBy, 'yarden.be');
+  same('auteur', row0.createdBy, 'marie.mo');
 
   // Coupure : la saisie repart sans doublon ; la session est a refaire apres un redemarrage
   await one.route('**/api/rows', async route => { await route.fetch(); await route.abort(); }, { times: 1 });
@@ -79,7 +79,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
 
   // Regles decidees par l'administrateur
   await settings(() => admin.selectOption('[name=entryAccess]', 'leaders'));
-  await two.waitForSelector('#signIn[open]'); await signIn(two, 'yarden.be'); await two.waitForFunction(() => loginError.textContent);
+  await two.waitForSelector('#signIn[open]'); await signIn(two, 'marie.mo'); await two.waitForFunction(() => loginError.textContent);
   same('chefs seulement', [await two.textContent('#loginError'), await one.isVisible('#signIn')], ['La saisie est réservée aux chefs d’équipe.', false]);
   const statusOf = async value => { await admin.reload(); await admin.locator('#inventoriesBody tr').last().locator('select').selectOption(value); await admin.waitForFunction(() => inventoriesMessage.textContent === 'Statut changé.'); };
   await statusOf('closed');
@@ -128,7 +128,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   const press = async p => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#exportExcelBtn')]); await d.delete(); await p.waitForTimeout(150); return p.isVisible('#modalConfirm'); };
   await one.waitForFunction(() => InventoryList.data().current === 'INV-2027-B'); await one.selectOption('#inventorySelect', 'INV-2027'); await wait(one, ['N1⚠ Inconnu=1']);
   same('pas pour un utilisateur', await press(one), false);
-  const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await chief.fill('#loginInput', 'yarden.b'); await chief.click('#signIn button[type=submit]'); await chief.waitForSelector('#signIn', { state: 'hidden' });
+  const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await chief.fill('#loginInput', 'marie.m'); await chief.click('#signIn button[type=submit]'); await chief.waitForSelector('#signIn', { state: 'hidden' });
   await chief.selectOption('#inventorySelect', 'INV-2027'); await wait(chief, ['N1⚠ Inconnu=1']); await add(chief, 'E1');
   await chief.click('#exportExcelBtn'); await chief.waitForSelector('#modalConfirm'); await Promise.all([chief.waitForEvent('load'), chief.click('#modalConfirm')]);
   const kept = JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));

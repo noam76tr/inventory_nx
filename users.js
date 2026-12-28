@@ -14,7 +14,12 @@
     set: (key, value) => { try { value === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, value); } catch {} }
   };
 
-  function list() { const users = server ? server.users : read(USERS); return Array.isArray(users) ? users.filter(user => user && user.login) : []; }
+  // Majuscule au debut de chaque partie du nom (« jean-pierre » -> « Jean-Pierre ») ; le reste n'est pas change.
+  const capital = text => String(text || '').replace(/(^|[\s'’-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
+  function list() {
+    const users = server ? server.users : read(USERS);
+    return Array.isArray(users) ? users.filter(user => user && user.login).map(user => ({ ...user, first: capital(user.first), last: capital(user.last) })) : [];
+  }
   async function save(users) {
     if (!server) return write(USERS, users);
     try { await api('PUT', 'users', { users }); server.users = users; return true; } catch { return false; }
@@ -22,10 +27,10 @@
   // Reglage « Qui peut saisir » : tous les utilisateurs, ou seulement les chefs d'equipe.
   const mayEnter = user => read('inventory_settings_v1')?.entryAccess !== 'leaders' || user.role === 'leader';
 
-  // « Yarden Bitton » -> yarden.b ; accents, espaces et apostrophes retires.
+  // « Marie Martin » -> marie.m ; accents, espaces et apostrophes retires.
   const clean = text => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}-]/gu, '');
   const cleanLogin = text => String(text || '').split('.').map(clean).join('.');
-  // Si le login est pris, ajouter une lettre du nom (yarden.be), puis un numero.
+  // Si le login est pris, ajouter une lettre du nom (marie.mo), puis un numero.
   function makeLogin(first, last, users = list()) {
     const [start, end] = [clean(first), [...clean(last)]];
     if (!start || !end.length) return '';
@@ -83,7 +88,7 @@
   }
 
   window.InventoryUsers = {
-    list, save, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
+    list, save, capital, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
     signOut: async () => { if (server) await api('POST', 'sign-out', {}); else session.set(SESSION, null); },
     signInNeeded: () => server ? !server.me : list().some(user => user.active) && !current(),
     canProtect: () => Boolean(server || (window.crypto && crypto.subtle)),

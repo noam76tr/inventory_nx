@@ -91,6 +91,7 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "prenom.n": "firstname.l",
       "Dossier partagé": "Shared folder",
       "Réunir les listes de plusieurs PC dans un seul Excel, sans serveur.": "Combine the lists of several PCs in one Excel file, without a server.",
       "Utiliser un dossier partagé": "Use a shared folder",

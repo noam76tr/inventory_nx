@@ -98,13 +98,17 @@
   $('adminSignOut').addEventListener('click', async () => { await users.signOutAdmin(); location.href = 'index_multilingue.html'; });
   $('userForm').addEventListener('submit', async event => {
     event.preventDefault();
-    const [first, last] = [$('userFirst').value.trim(), $('userLast').value.trim()];
+    const [first, last] = [users.capital($('userFirst').value.trim()), users.capital($('userLast').value.trim())];
     const login = users.makeLogin(first, last);
     if (!login) { say('Saisissez un prénom et un nom.'); return; }
     if (!await users.save([...users.list(), { first, last, login, role: $('userRole').value, active: true }])) { say('Échec de sauvegarde : stockage local indisponible.'); return; }
     event.target.reset(); say('Utilisateur ajouté.'); render(); $('userFirst').focus();
   });
-  for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', preview);
+  for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', event => {
+    const input = event.target, text = users.capital(input.value);
+    if (!event.isComposing && text !== input.value) { const at = input.selectionStart; input.value = text; input.setSelectionRange(at, at); } // Garder le curseur.
+    preview();
+  });
   document.addEventListener('inventory:language', () => { render(); say(lastMessage); if (!users.hasAdmin()) $('adminHelp').textContent = tr(FIRST); });
 
   render(); lock();

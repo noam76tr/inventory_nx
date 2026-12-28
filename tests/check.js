@@ -220,14 +220,14 @@ function same(name, actual, expected) {
   const send = async () => { await j.click('#exportExcelBtn'); await j.waitForSelector('#modalCancel'); await j.click('#modalCancel'); return [...(await sheet()).matchAll(/<v>(\d+)<\/v>/g)].map(m => +m[1]); };
   const names = () => j.evaluate(async () => { const out = []; for await (const n of (await InventoryFiles.current()).keys()) if (n.includes('copie_')) out.push(n); return out.length; });
   await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); });
-  await pc('un'); await share('yarden.b'); await add(j, 'A1', 10); await add(j, 'B1', 3); await j.waitForTimeout(700);
+  await pc('un'); await share('marie.m'); await add(j, 'A1', 10); await add(j, 'B1', 3); await j.waitForTimeout(700);
   await pc('deux'); await share('dan.l'); await add(j, 'A1', 5); await add(j, 'C1', 1);
-  same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Listes réunies avec celles de : yarden.b (')], [[15, 1, 3], ['A1=5', 'C1=1'], true]);
-  await pc('un'); await enter('yarden.b'); await add(j, 'A1', 1); same('export depuis l autre PC', [await send(), await names()], [[16, 3, 1], 0]);
+  same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Listes réunies avec celles de : marie.m (')], [[15, 1, 3], ['A1=5', 'C1=1'], true]);
+  await pc('un'); await enter('marie.m'); await add(j, 'A1', 1); same('export depuis l autre PC', [await send(), await names()], [[16, 3, 1], 0]);
   await j.click('#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]); await add(j, 'A1', 2); await j.waitForTimeout(700);
   await pc('deux'); await enter('dan.l'); same('un PC remis a zero reste compte', [await send(), await names()], [[18, 1, 3], 0]);
   same('copie partagee jamais reprise', await j.evaluate(() => { localStorage.clear(); return InventoryBackup.offer(async () => true); }), false);
-  await pc('un'); await enter('yarden.b'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
+  await pc('un'); await enter('marie.m'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
   const before = await sheet(); await j.click('#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
   web.close();
 
@@ -240,10 +240,11 @@ function same(name, actual, expected) {
   await password('court', 'court'); same('mot de passe court', await text(u, '#adminError'), 'Le mot de passe doit avoir au moins 8 caractères.');
   await password('motdepasse1', 'motdepasse2'); same('mots de passe differents', await text(u, '#adminError'), 'Les deux mots de passe sont différents.');
   await password('motdepasse1', 'motdepasse1'); same('admin cree', await u.isVisible('#adminDialog'), false);
-  for (const [first, last] of [['Yarden', 'Bitton'], ['Yarden', 'Benamou'], ['Yarden', 'Be'], ['Élie', "D'Or"], ['Yarden', 'B']]) {
+  for (const [first, last] of [['Marie', 'Martin'], ['Marie', 'Moreau'], ['Marie', 'Mo'], ['élie', "d'or"], ['Marie', 'M']]) {
     await u.fill('#userFirst', first); await u.fill('#userLast', last); await u.click('#userForm button'); await u.waitForTimeout(30);
   }
-  same('logins', await u.locator('#usersBody td:nth-child(2)').allInnerTexts(), ['yarden.b', 'yarden.be', 'yarden.be2', 'elie.d', 'yarden.b2']);
+  same('noms en majuscule', (await u.locator('#usersBody td:first-child').allInnerTexts())[3], "Élie D'Or");
+  same('logins', await u.locator('#usersBody td:nth-child(2)').allInnerTexts(), ['marie.m', 'marie.mo', 'marie.mo2', 'elie.d', 'marie.m2']);
   await u.locator('#usersBody tr').nth(1).locator('button').nth(2).click(); await u.waitForTimeout(30);
   same('desactive', await u.locator('#usersBody tr').nth(1).locator('td').nth(3).innerText(), 'Désactivé');
   same('mot de passe non lisible', await u.evaluate(() => JSON.stringify(localStorage).includes('motdepasse1')), false);
@@ -252,10 +253,10 @@ function same(name, actual, expected) {
   same('Echap ne contourne pas', await u.isVisible('#signIn'), true);
   const signIn = async login => { await u.fill('#loginInput', login); await u.click('#signIn button[type=submit]'); };
   await signIn('inconnu.x'); await u.waitForTimeout(50); same('login inconnu', await text(u, '#loginError'), 'Nom de connexion inconnu.');
-  await signIn('yarden.be'); await u.waitForTimeout(50); same('login desactive refuse', await u.isVisible('#signIn'), true);
-  await signIn(' Yarden.B '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName'), await u.isVisible('#settingsBtn')], [false, 'yarden.b', false]);
+  await signIn('marie.mo'); await u.waitForTimeout(50); same('login desactive refuse', await u.isVisible('#signIn'), true);
+  await signIn(' Marie.M '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName'), await u.isVisible('#settingsBtn')], [false, 'marie.m', false]);
   await add(u, 'A1'); await u.reload();
-  same('session gardee et auteur', [await u.isVisible('#signIn'), JSON.parse(await u.evaluate(() => localStorage['inventory_data:INV-2026-12-08']))[0].createdBy], [false, 'yarden.b']);
+  same('session gardee et auteur', [await u.isVisible('#signIn'), JSON.parse(await u.evaluate(() => localStorage['inventory_data:INV-2026-12-08']))[0].createdBy], [false, 'marie.m']);
   await u.click('#signOut'); await u.waitForTimeout(50); same('deconnexion', await u.isVisible('#signIn'), true);
   await u.click('#signIn a'); await u.waitForSelector('#adminDialog[open]');
   const admin = async value => { await u.fill('#adminPassword', value); await u.click('#adminDialog button[type=submit]'); await u.waitForTimeout(400); };
@@ -268,7 +269,7 @@ function same(name, actual, expected) {
   await u.selectOption('#signIn [data-language]', 'en'); same('langue a la connexion', await text(u, '#signIn h2'), 'Sign in'); await u.selectOption('#signIn [data-language]', 'fr');
   const dark = () => u.evaluate(() => document.body.classList.contains('dark'));
   await u.click('#signIn .theme-btn'); same('sombre a la connexion', await dark(), true);
-  await signIn('yarden.b'); await u.waitForTimeout(50); await u.reload(); same('sombre garde', await dark(), true);
+  await signIn('marie.m'); await u.waitForTimeout(50); await u.reload(); same('sombre garde', await dark(), true);
   await u.goto(SETTINGS); same('sombre dans les parametres', await dark(), true);
   await u.click('#adminDialog .theme-btn'); same('retour clair', await dark(), false);
 

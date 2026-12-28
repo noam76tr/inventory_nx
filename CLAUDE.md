@@ -91,7 +91,7 @@ Never rename a key or change the row shape without a migration: users would lose
 
 - Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
 - `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
-- Users: login `first.l`, more letters if taken (`yarden.b`, `yarden.be`), then a number. **No user password** (user's decision).
+- Users: login `first.l`, more letters if taken (`marie.m`, `marie.mo`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - Only the admin creates inventories; one that contains items can never be deleted.
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.

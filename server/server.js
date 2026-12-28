@@ -63,12 +63,13 @@ function checkOps(ops, login, rows) {
     return { op: 'change', id: text(op.id, 80), delta: op.delta, ...(op.article === undefined ? {} : { article: rows.some(row => row.clientRowId === op.id && row.article === op.article) ? op.article : listed(op.article), type: type(op.type) }), modified: now, modifiedBy: login };
   });
 }
+const capital = value => value.replace(/(^|[\s'’-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
 function checkUsers(list) {
   if (!Array.isArray(list) || list.length > 2000) throw new Refused(400, 'invalid');
   const users = list.map(item => {
     const user = plain(item), login = text(user.login, 130);
     if (!/^[\p{L}\p{N}-]+\.[\p{L}\p{N}-]+$/u.test(login) || login !== login.toLowerCase()) throw new Refused(400, 'invalid');
-    return { first: text(user.first, 60), last: text(user.last, 60), login, role: user.role === 'leader' ? 'leader' : 'user', active: user.active === true };
+    return { first: capital(text(user.first, 60)), last: capital(text(user.last, 60)), login, role: user.role === 'leader' ? 'leader' : 'user', active: user.active === true };
   });
   if (new Set(users.map(user => user.login)).size !== users.length) throw new Refused(400, 'duplicate');
   return users;
