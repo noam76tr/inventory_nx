@@ -49,7 +49,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `excel_files.js` | `InventoryFiles`: yearly workbook, chosen folder (IndexedDB handle, Chrome/Edge, HTTPS or `file:`), download |
 | `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen. Shared folder (`sharedFolder`): the Excel combines every PC's `shared` copy; those are never restored (double count) |
 | `shared_users.js` | `InventorySharedUsers`: user list in the shared folder; that file is the reference, the admin writes it |
-| `settings_transfer.js` | Export / import of the configuration (no counted items, no password) |
+| `settings_transfer.js` | Export / import of the configuration (no counted items, no password), and its automatic copy in the chosen folder |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
@@ -98,6 +98,8 @@ Never rename a key or change the row shape without a migration: users would lose
 - Only the admin creates inventories; one that contains items can never be deleted.
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
+- Settings: admin (password) changes them, a signed-in `leader` sees them read-only, a `user` has no access. User sign-in ends the admin session.
+- Raise the version badge in `settings_multilingue.html` when a visible change is merged.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
@@ -106,6 +108,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - `useServer` + `serverUrl` (PC mode): the entry page redirects to the server, or locks if it does not answer.
 
 ## Not built yet
+Company SQL database through the server: waiting for the IT answers listed in `server/README.md`.
 Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
 adjust the counts in `tests/check.js`: SharePoint,
 PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.

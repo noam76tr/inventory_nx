@@ -79,7 +79,8 @@
     try {
       if (await files.choose()) {
         say('Dossier choisi.'); InventoryBackup.allow();
-        if (await InventoryBackup.offer(message => confirm(message))) { location.reload(); return; }
+        const config = await InventoryConfigFile.offer(); // D'abord la configuration, puis les listes.
+        if (await InventoryBackup.offer(message => confirm(message)) || config) { location.reload(); return; }
         InventoryBackup.schedule();
         if (InventoryBackup.shared()) {
           InventorySharedUsers.forget(); // Autre dossier possible : reunir de nouveau les utilisateurs.

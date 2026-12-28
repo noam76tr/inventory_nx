@@ -641,8 +641,9 @@ async function reset() {
       const user = InventoryUsers.current();
       el.userBox.hidden = !user;
       if (user) el.userName.textContent = user.login;
-      // Parametres reserves a l'administrateur ; il y accede aussi depuis la fenetre de connexion.
-      if (el.settingsLink) el.settingsLink.hidden = Boolean(user) && !InventoryUsers.isAdmin();
+      // Un simple utilisateur n'a pas les parametres, meme si l'administrateur vient de les ouvrir dans cet onglet.
+      if (user && user.role !== 'leader' && InventoryUsers.isAdmin()) InventoryUsers.signOutAdmin().catch(() => {});
+      if (el.settingsLink) el.settingsLink.hidden = Boolean(user) && user.role !== 'leader';
       if (InventoryUsers.signInNeeded() && !el.signIn.open) { el.login.value = ''; el.loginError.textContent = ''; el.signIn.showModal(); }
     };
     el.signIn.querySelector('form').addEventListener('submit', async event => {

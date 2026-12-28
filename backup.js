@@ -76,6 +76,7 @@
   const now = () => { clearTimeout(timer); timer = null; return local() ? queue = queue.then(write) : Promise.resolve(); };
   function schedule() {
     if (!local()) return;
+    document.dispatchEvent(new CustomEvent('inventory:changed')); // Copie de la configuration (settings_transfer.js).
     clearTimeout(timer); timer = setTimeout(now, DELAY);
   }
   function watch(action) {

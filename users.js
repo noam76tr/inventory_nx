@@ -85,6 +85,7 @@
     if (!user) return REFUSED.unknown;
     if (!mayEnter(user)) return REFUSED.leaders;
     session.set(SESSION, user.login);
+    session.set(ADMIN_SESSION, null); // L'acces administrateur ne passe pas a la personne suivante.
     return '';
   }
 
@@ -113,11 +114,12 @@
 
   window.InventoryUsers = {
     list, save, clean: cleanList, merge, capital, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
-    signOut: async () => { if (server) await api('POST', 'sign-out', {}); else session.set(SESSION, null); },
+    signOut: async () => { if (server) await api('POST', 'sign-out', {}); else { session.set(SESSION, null); session.set(ADMIN_SESSION, null); } },
     signInNeeded: () => server ? !server.me : list().some(user => user.active) && !current(),
     canProtect: () => Boolean(server || (window.crypto && crypto.subtle)),
     hasAdmin: () => Boolean(server || read(ADMIN)),
+    mayRead: () => current()?.role === 'leader', // Un chef d'equipe voit les parametres sans pouvoir les changer.
     isAdmin: () => server ? server.admin : session.get(ADMIN_SESSION) === '1',
-    signOutAdmin: async () => { if (server) await api('POST', 'admin/sign-out', {}); else session.set(ADMIN_SESSION, null); }
+    signOutAdmin: async () => { if (server) { await api('POST', 'admin/sign-out', {}); server.admin = false; } else session.set(ADMIN_SESSION, null); }
   };
 })();

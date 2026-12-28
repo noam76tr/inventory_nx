@@ -123,10 +123,10 @@ const routes = {
     const fail = limited(request), user = db.users.find(item => item.active && item.login === String(body.login || ''));
     if (!user) { fail(); throw new Refused(401, 'unknown'); }
     if (!mayEnter(user)) throw new Refused(403, 'leaders');
-    openSession(request, response, { login: user.login });
+    openSession(request, response, { login: user.login, admin: false });
     return { login: user.login };
   },
-  'POST sign-out'({ request, response }) { openSession(request, response, { login: null }); return {}; },
+  'POST sign-out'({ request, response }) { openSession(request, response, { login: null, admin: false }); return {}; },
   'POST admin/sign-in'({ body, request, response }) {
     const fail = limited(request), given = Buffer.from(hash(String(body.password || '').slice(0, 200), db.admin.salt));
     if (!crypto.timingSafeEqual(given, Buffer.from(db.admin.hash))) { fail(); throw new Refused(401, 'password'); }
@@ -164,7 +164,7 @@ const routes = {
 function boot(request) { // Remplace config.js : etat de depart de la page.
   const session = sessionOf(request), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   const server = { me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
-    users: session?.admin ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
+    users: session?.admin || user?.role === 'leader' ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
     catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;
 }

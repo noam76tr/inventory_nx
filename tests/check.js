@@ -241,6 +241,7 @@ function same(name, actual, expected) {
   await user('Marie', 'Martin'); await create(j, 'INV-2026-X', 'Dépôt'); await j.fill('#itemArticle', 'K1'); await j.click('#itemForm button[type=submit]'); await pick();
   const [out] = await Promise.all([j.waitForEvent('download'), j.click('#exportConfig')]); await out.saveAs(path.join(tmp, 'conf.json'));
   const text0 = fs.readFileSync(path.join(tmp, 'conf.json'), 'utf8'); same('configuration sans mot de passe', [/hash|salt|inventory_admin/.test(text0), Object.keys(JSON.parse(text0))], [false, ['type', 'saved', 'settings', 'users', 'catalog', 'inventory']]);
+  await j.goto(site); await j.evaluate(async () => { await (await InventoryFiles.current()).removeEntry('configuration_inventaire.json'); }); // Ici, seulement l'import a la main.
   await j.goto(site); await pc('neuf'); await asAdmin(); await j.goto(conf);
   await Promise.all([j.waitForEvent('load'), j.setInputFiles('#configFile', path.join(tmp, 'conf.json'))]);
   same('configuration reprise', await j.evaluate(() => { const v = JSON.parse(localStorage.inventory_settings_v1); return [v.sharedFolder, v.excelName, 'evil' in v, InventoryList.data(), InventoryCatalog.data().items.map(i => i.article), InventoryUsers.list().map(x => x.login), transferMessage.textContent.startsWith('Configuration importée. Choisissez')]; }),
@@ -252,6 +253,14 @@ function same(name, actual, expected) {
   await user('Zoé', 'Zola'); same('liste changee ailleurs : pas ecrasee', [await logins(), (await text(j, '#usersMessage')).includes('recommencez')], ['marie.m,dan.l-', true]);
   await j.click('#userForm button'); await j.waitForTimeout(120); same('deuxieme essai', await logins(), 'marie.m,dan.l-,zoe.z');
   same('meme login, autre personne', await j.evaluate(() => InventoryUsers.merge([{ first: 'Marie', last: 'Martin', login: 'marie.m' }], [{ first: 'Marie', last: 'Moreau', login: 'marie.m' }, { first: 'Marie', last: 'Martin', login: 'marie.m' }]).users.map(x => x.login)), ['marie.m', 'marie.mo']);
+  // Navigateur entierement vide : configuration et listes reprises depuis le dossier (sans partage)
+  await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); localStorage.clear(); sessionStorage.clear(); }); await asAdmin(); await j.reload();
+  await j.fill('[name=excelName]', 'Depot_{annee}'); await j.click('#saveSettings'); await user('Lea', 'Roy'); await create(j, 'INV-2026-W'); await j.waitForTimeout(200);
+  await j.goto(site); await j.fill('#loginInput', 'lea.r'); await j.click('#signIn button[type=submit]'); await j.waitForSelector('#signIn', { state: 'hidden' }); await add(j, 'W1', 7); await j.waitForTimeout(700);
+  await j.evaluate(() => { localStorage.clear(); sessionStorage.clear(); indexedDB.deleteDatabase('inventory_files'); }); await asAdmin(); await j.goto(conf);
+  same('navigateur vide : rien', await j.evaluate(() => [localStorage.inventory_settings_v1, InventoryUsers.list().length]), [null, 0]);
+  await Promise.all([j.waitForEvent('load'), j.click('#chooseFolder')]);
+  same('tout est repris', await j.evaluate(() => [JSON.parse(localStorage.inventory_settings_v1).excelName, InventoryUsers.list().map(x => x.login), InventoryList.data().current, JSON.parse(localStorage['inventory_data:INV-2026-W']).map(r => r.article + r.quantity)]), ['Depot_{annee}', ['lea.r'], 'INV-2026-W', ['W17']]);
   await j.setInputFiles('#configFile', path.join(tmp, 'c.csv')); await j.waitForTimeout(80); same('mauvais fichier refuse', (await text(j, '#transferMessage')).startsWith('Ce fichier'), true);
   web.close();
 
@@ -286,6 +295,22 @@ function same(name, actual, expected) {
   const admin = async value => { await u.fill('#adminPassword', value); await u.click('#adminDialog button[type=submit]'); await u.waitForTimeout(400); };
   await admin('faux'); same('mauvais mot de passe', [await text(u, '#adminError'), await u.isVisible('#adminDialog')], ['Mot de passe incorrect.', true]);
   await admin('motdepasse1'); same('admin connecte', [await u.isVisible('#adminDialog'), await u.locator('#usersBody tr').count()], [false, 5]);
+
+  // Droits : utilisateur sans parametres, chef d'equipe en lecture seule
+  await u.locator('#usersBody tr').nth(3).locator('button').nth(1).click(); await u.waitForTimeout(30);
+  await u.selectOption('[name=entryAccess]', 'leaders'); await u.waitForTimeout(30);
+  same('non enregistre : bouton visible', await u.evaluate(() => { const r = saveSettings.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), true);
+  await u.click('#saveSettings'); await u.reload(); same('qui peut saisir garde', await u.inputValue('[name=entryAccess]'), 'leaders');
+  await u.goto(APP); await signIn('marie.m'); await u.waitForTimeout(50); same('utilisateur refuse', await text(u, '#loginError'), 'La saisie est réservée aux chefs d’équipe.');
+  await signIn('elie.d'); await u.waitForTimeout(50); same('chef : parametres visibles', await u.isVisible('#settingsBtn'), true);
+  await u.click('#settingsBtn'); await u.waitForSelector('#readOnly:not([hidden])');
+  same('chef : lecture seule', [await u.isVisible('#adminDialog'), await u.locator('.settings-main button:enabled, .settings-card input:enabled, .settings-card select:enabled').evaluateAll(l => l.filter(x => x.offsetParent).map(x => x.id || x.className)), await u.isVisible('#saveSettings')], [false, ['theme-btn', 'unlock'], false]);
+  await u.click('#unlock'); await admin('motdepasse1'); same('chef puis administrateur', [await u.isVisible('#readOnly'), await u.isDisabled('#exportConfig')], [false, false]);
+  await u.selectOption('[name=entryAccess]', 'all'); await u.click('#saveSettings'); await u.goto(APP); await u.click('#signOut'); await signIn('marie.m'); await u.waitForTimeout(50);
+  same('utilisateur : pas de parametres', await u.isVisible('#settingsBtn'), false);
+  await u.goto(SETTINGS); same('utilisateur : mot de passe demande', await u.isVisible('#adminDialog'), true);
+  await admin('motdepasse1'); await u.goto(APP); await u.waitForTimeout(50); same('acces administrateur ferme pour un utilisateur', [await u.isVisible('#settingsBtn'), await u.evaluate(() => InventoryUsers.isAdmin())], [false, false]);
+  await u.click('#signOut'); await u.goto(SETTINGS); await admin('motdepasse1');
 
   // Mode clair / sombre : pour tous, y compris a la connexion, et garde d'une page a l'autre
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');

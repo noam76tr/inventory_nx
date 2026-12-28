@@ -35,6 +35,16 @@ Ouvrir ensuite `http://nom-du-serveur:3000/settings_multilingue.html` pour crée
 - Les sessions durent 12 heures et sont perdues au redémarrage.
 - **Mot de passe administrateur oublié** : arrêter le serveur, sauvegarder `inventory.json`, puis `node server/reset-admin.js` avec `ADMIN_PASSWORD` défini.
 
+### Utiliser une base de données de l'entreprise (pas encore programmé)
+
+Le serveur enregistre aujourd'hui dans un fichier JSON. Pour le relier à une base SQL, il faut savoir :
+
+1. Quelle base : SQL Server, PostgreSQL, MySQL, Oracle… et quelle version ?
+2. La base remplace-t-elle le fichier du serveur, ou reçoit-elle seulement une copie des inventaires terminés ?
+3. Faut-il créer de nouvelles tables, ou écrire dans des tables existantes (lesquelles, quelles colonnes) ?
+4. Un compte technique limité à ces tables est-il possible ? Son mot de passe reste sur le serveur, jamais dans l'application ni sur GitHub.
+5. La base est-elle joignable depuis la machine où tourne le serveur, et peut-on y installer un pilote npm ?
+
 ---
 
 ## English
@@ -60,3 +70,13 @@ Before going live:
 - **One instance** at a time per data folder. Designed for a small team.
 - Sessions last 12 hours and are lost on restart.
 - **Forgotten administrator password**: stop the server, back up `inventory.json`, then run `node server/reset-admin.js` with `ADMIN_PASSWORD` set.
+
+### Using a company database (not built yet)
+
+The server currently stores everything in a JSON file. To connect it to a SQL database, we need to know:
+
+1. Which database: SQL Server, PostgreSQL, MySQL, Oracle… and which version?
+2. Does the database replace the server's file, or only receive a copy of finished inventories?
+3. Should new tables be created, or existing ones used (which ones, which columns)?
+4. Is a technical account limited to these tables possible? Its password stays on the server, never in the application or on GitHub.
+5. Can the machine running the server reach the database, and can an npm driver be installed there?

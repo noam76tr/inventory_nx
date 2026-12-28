@@ -1,4 +1,4 @@
-/* Parametres V1.0 : preferences locales, sans connexion SharePoint. */
+/* Page des parametres : reglages du formulaire (sans connexion SharePoint). */
 (() => {
   'use strict';
   const KEY = 'inventory_settings_v1';
@@ -32,6 +32,10 @@
   }
 
   function announce(message) { status.textContent = tr(message); }
+  // Changement non enregistre : le bouton Enregistrer reste visible partout, et le navigateur previent avant de quitter.
+  let dirty = false;
+  function changed(on) { dirty = on; document.querySelector('.form-footer').classList.toggle('is-dirty', on); }
+  addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
 
   function validate(values) {
     const qty = Number(values.defaultQuantity);
@@ -86,6 +90,7 @@
     if (error) { announce(error); notice.textContent = tr(error); return; }
     try {
       await InventoryStore.saveSettings(values);
+      changed(false);
       if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Sinon, garder le choix fait avec le bouton.
       savedTheme = values.theme;
       InventoryBackup.schedule(); // La copie dit aux autres PC si cette liste est partagee.
@@ -97,12 +102,11 @@
     }
   });
 
-  form.addEventListener('input', () => announce('Modifications non enregistrées'));
-  form.addEventListener('change', () => announce('Modifications non enregistrées'));
+  for (const type of ['input', 'change']) form.addEventListener(type, () => { changed(true); announce('Modifications non enregistrées'); });
 
   document.getElementById('resetSettings').addEventListener('click', () => {
     if (!confirm(tr('Rétablir les valeurs par défaut ? Les modifications seront enregistrées uniquement après avoir cliqué sur Enregistrer.'))) return;
-    apply(defaults);
+    apply(defaults); changed(true);
     announce('Valeurs par défaut chargées. Cliquez sur Enregistrer.');
   });
 

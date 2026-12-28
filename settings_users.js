@@ -16,9 +16,24 @@
     return first === second ? '' : 'Les deux mots de passe sont différents.';
   }
   // Les parametres sont reserves a l'administrateur. A la premiere ouverture, il choisit son mot de passe.
+  let unlocking = false;
+  // Chef d'equipe : tout est visible, rien n'est modifiable. Un <fieldset disabled> bloque aussi les boutons ajoutes plus tard.
+  function readOnly(on) {
+    $('readOnly').hidden = !on;
+    document.querySelector('.form-footer').hidden = on;
+    for (const card of document.querySelectorAll('.settings-card')) {
+      if (on && !card.querySelector(':scope > fieldset')) {
+        const field = document.createElement('fieldset');
+        field.className = 'read-only'; field.append(...card.childNodes); card.append(field);
+      }
+      card.querySelector(':scope > fieldset')?.toggleAttribute('disabled', on);
+    }
+  }
+  $('unlock').addEventListener('click', () => { unlocking = true; lock(); });
   function lock() {
     const dialog = $('adminDialog');
     if (users.hasAdmin() && users.isAdmin()) return;
+    if (users.hasAdmin() && users.mayRead() && !unlocking) { readOnly(true); return; }
     if (!users.hasAdmin()) {
       $('adminRepeat').hidden = false;
       $('adminPassword').autocomplete = 'new-password';
@@ -38,6 +53,7 @@
   async function change(login, update, message) {
     const next = users.list().map(user => user.login === login ? update({ ...user }) : user).filter(Boolean);
     say(await InventorySharedUsers.save(next) || message);
+    InventoryBackup.schedule();
     render();
   }
   function rename(user) {
@@ -83,7 +99,7 @@
     $('adminError').textContent = tr(refused);
     if (refused) return;
     if (InventoryStore.server) location.reload(); // La liste des utilisateurs n'est envoyee qu'a l'administrateur.
-    else $('adminDialog').close();
+    else { $('adminDialog').close(); readOnly(false); document.dispatchEvent(new CustomEvent('inventory:admin')); }
   });
   $('adminCreate').addEventListener('submit', async event => {
     event.preventDefault();
@@ -103,6 +119,7 @@
     if (!login) { say('Saisissez un prénom et un nom.'); return; }
     const refused = await InventorySharedUsers.save([...users.list(), { first, last, login, role: $('userRole').value, active: true }]);
     if (refused) { say(refused); render(); return; }
+    InventoryBackup.schedule();
     event.target.reset(); say('Utilisateur ajouté.'); render(); $('userFirst').focus();
   });
   for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', event => {

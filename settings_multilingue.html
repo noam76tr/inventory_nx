@@ -28,7 +28,7 @@
 <body>
   <div class="settings-layout">
     <aside class="settings-sidebar" aria-label="Navigation des paramètres">
-      <div class="brand"><span class="brand-icon" aria-hidden="true">⚙</span><div><strong>Inventaire</strong><small>Configuration V1.0</small></div></div>
+      <div class="brand"><span class="brand-icon" aria-hidden="true">⚙</span><div><strong>Inventaire</strong><small>Configuration</small></div></div>
       <nav aria-label="Rubriques">
         <a href="#inventories" class="nav-link active">Inventaires</a>
         <a href="#catalog" class="nav-link">Catalogue articles</a>
@@ -49,9 +49,10 @@
     <main class="settings-main">
       <header class="page-header">
         <div><p class="eyebrow">Configuration</p><h1>Paramètres</h1><p>Personnalisez le fonctionnement de votre application d'inventaire.</p></div>
-        <div class="page-tools"><span class="version-badge">V1.0</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
+        <div class="page-tools"><span class="version-badge">V2.0</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
+      <div id="readOnly" class="read-only-notice" hidden><span>Lecture seule : seul l'administrateur peut changer les paramètres.</span><button type="button" id="unlock" class="outline-btn">Se connecter en administrateur</button></div>
       <section class="settings-card" id="inventories" aria-labelledby="inventoriesTitle">
         <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><div><h2 id="inventoriesTitle">Inventaires</h2><p>Créer un inventaire et choisir celui en cours.</p></div></div>
         <form id="newInventory">
@@ -103,6 +104,7 @@
             <label class="switch-row"><span><strong>Confirmation avant réinitialisation</strong><small>Éviter l'effacement accidentel de la liste.</small></span><input type="checkbox" name="confirmReset" checked></label>
           </div>
           <label class="field short-field">Qui peut saisir<select name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
+          <p class="help-text">« Seulement les chefs d'équipe » : un simple utilisateur ne peut plus se connecter pour compter. Le rôle se choisit dans la section Utilisateurs. Si aucun utilisateur n'est créé, tout le monde peut saisir.</p>
         </section>
 
         <section class="settings-card" id="scanner" aria-labelledby="scannerTitle">
@@ -146,7 +148,7 @@
             <label class="field"><span>Liste catalogue <em class="soon">Bientôt</em></span><input type="text" name="sharepointCatalogList" disabled value="CatalogueArticles"></label>
           </div>
           <div class="section-actions"><button type="button" class="outline-btn" disabled>Tester la connexion <em class="soon">Bientôt</em></button></div>
-          <p class="help-text">Aucune connexion réelle n'est effectuée en V1.0. Ne renseignez jamais de mot de passe, de jeton d'accès ou d'URL de flux contenant une clé secrète dans cette page.</p>
+          <p class="help-text">Aucune connexion réelle n'est effectuée dans cette version. Ne renseignez jamais de mot de passe, de jeton d'accès ou d'URL de flux contenant une clé secrète dans cette page.</p>
         </section>
 
         <section class="settings-card" id="exports" aria-labelledby="exportsTitle">
@@ -203,8 +205,10 @@
         <div class="section-heading"><span class="section-icon" aria-hidden="true">⇅</span><div><h2 id="transferTitle">Copier la configuration</h2><p>Configurer un seul PC, puis reprendre ses réglages sur les autres.</p></div></div>
         <p class="help-text">Pour préparer les autres PC : exportez ici, puis importez ce fichier sur chaque PC. Il contient les réglages, les utilisateurs, le catalogue et l'inventaire en cours.</p>
         <div class="section-actions"><button type="button" id="exportConfig" class="save-btn">Exporter la configuration</button><button type="button" id="importConfig" class="outline-btn">Importer une configuration</button><input type="file" id="configFile" accept=".json,application/json" hidden></div>
+        <p id="configState" class="help-text"></p>
         <p id="transferMessage" class="users-message" role="status" aria-live="polite"></p>
         <p class="help-text">Il ne contient ni les articles comptés, ni le mot de passe administrateur, ni le choix du dossier : ces deux derniers sont à faire sur chaque PC.</p>
+        <p class="help-text">La configuration est aussi copiée automatiquement dans le dossier Excel, s'il est choisi. Si le navigateur est vidé : créez de nouveau le mot de passe administrateur, puis choisissez le même dossier dans la section Inventaires. L'application propose alors de tout reprendre.</p>
       </section>
     </main>
   </div>

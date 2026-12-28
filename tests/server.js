@@ -129,7 +129,10 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await one.waitForFunction(() => InventoryList.data().current === 'INV-2027-B'); await one.selectOption('#inventorySelect', 'INV-2027'); await wait(one, ['N1⚠ Inconnu=1']);
   same('pas pour un utilisateur', await press(one), false);
   const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await chief.fill('#loginInput', 'marie.m'); await chief.click('#signIn button[type=submit]'); await chief.waitForSelector('#signIn', { state: 'hidden' });
-  await chief.selectOption('#inventorySelect', 'INV-2027'); await wait(chief, ['N1⚠ Inconnu=1']); await add(chief, 'E1');
+  await chief.goto(`${URL_}/settings_multilingue.html`);
+  same('chef d equipe : lecture seule', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button'), await chief.locator('#usersBody tr').count() > 1, await chief.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status))], [true, true, true, 401]);
+  await chief.click('#unlock'); await chief.fill('#adminPassword', 'motdepasse1'); await Promise.all([chief.waitForEvent('load'), chief.click('#adminDialog button[type=submit]')]); same('chef puis administrateur', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button')], [false, false]);
+  await chief.goto(URL_); await chief.selectOption('#inventorySelect', 'INV-2027'); await wait(chief, ['N1⚠ Inconnu=1']); await add(chief, 'E1');
   await chief.click('#exportExcelBtn'); await chief.waitForSelector('#modalConfirm'); await Promise.all([chief.waitForEvent('load'), chief.click('#modalConfirm')]);
   const kept = JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));
   same('archive, rien de perdu', [kept.inventories['INV-2027'].map(r => r.article), kept.list.items.find(i => i.id === 'INV-2027').status, kept.list.current, await chief.locator('#tableBody .edit-btn').count()], [['N1', 'E1'], 'archived', 'INV-2027-B', 0]);

@@ -104,3 +104,7 @@ body.dark .eyebrow,body.dark .section-icon{color:#93b8ff}
 .badge-current{display:inline-block;margin-right:10px;padding:4px 11px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700;font-style:normal}
 .page-tools select{height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--ink)}
 .nav-link[hidden]{display:none}
+fieldset.read-only{display:contents;border:0;margin:0;padding:0}
+.read-only-notice{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;padding:14px 18px;border:1px solid #f3d48a;border-radius:12px;background:#fef3c7;color:#7c3f08;font-weight:600}
+.read-only-notice[hidden],.form-footer[hidden]{display:none}
+.form-footer.is-dirty{position:fixed;z-index:20;right:20px;bottom:16px;padding:13px 18px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-shadow:0 10px 34px rgba(15,30,55,.28)}
