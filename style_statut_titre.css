@@ -245,35 +245,35 @@ table{min-width:0!important}
 #tableBody td:nth-child(2){overflow-wrap:anywhere}
 }
 
-/* En-tete toujours visible ; compact sur telephone pour laisser la place a la liste. */
-.top-header{position:sticky;top:0;z-index:50;padding-top:14px;padding-bottom:14px}
-.user-name{padding:3px 11px;border-radius:999px;background:var(--selected-bg);color:var(--text);font-size:14px;overflow-wrap:anywhere}
-.user-name[hidden]{display:none}
-.brand-name{display:flex;align-items:center;gap:9px}
-@media(min-width:641px) and (max-width:900px){.header-status-card span{display:none}.header-status-card{padding:0;border:0}.header-tools select{min-width:105px}}
-@media(min-width:641px){ /* Nom de connexion juste au-dessus du statut. */
-.logo-section{display:grid;grid-template-columns:max-content auto;justify-content:start;align-items:center;gap:7px 16px}
-.brand-line,.title-status-row{display:contents}
-.brand-name,.logo-section h1,#inventoryId,.inventory-select{grid-column:1;justify-self:start}
-.user-name,.header-status-card{grid-column:2;justify-self:start}
-.brand-name,.user-name{grid-row:1}
-.logo-section h1,.header-status-card{grid-row:2}
-#inventoryId,.inventory-select{margin-top:0}}
+/* En-tete toujours visible, a la meme distance du haut qu'au depart ; compact sur telephone pour laisser la place a la liste. */
+:root{--top-gap:24px}
+body{padding-top:var(--top-gap)}
+body::before{content:'';position:fixed;z-index:49;top:0;left:0;right:0;height:calc(var(--top-gap) + var(--radius));background:var(--bg)} /* La liste ne se voit pas au-dessus de l'en-tete. */
+.top-header{position:sticky;top:var(--top-gap);z-index:50;padding-top:14px;padding-bottom:14px}
+#userName{overflow-wrap:anywhere}
+@media(max-width:900px){
+:root{--top-gap:16px}
+.header-status-card{padding:0;border:0;background:none}
+.header-status-card span{display:none}
+.header-tools{justify-content:flex-end}
+.header-tools{gap:6px}
+.title-status-row{gap:10px}
+.header-tools select{min-width:105px}
+.header-tools button,.settings-link{width:42px}}
 @media(max-width:640px){
+:root{--top-gap:10px}
 .top-header{gap:8px;padding:10px 12px}
 .brand-line{margin-bottom:5px}
 .brand-mark{width:22px;height:22px;font-size:14px;border-radius:6px}
 .logo-section h1{font-size:18px}
 .title-status-row{gap:8px;flex-wrap:nowrap;justify-content:space-between}
-.header-status-card{padding:0;border:0;background:none}
-.header-status-card span{display:none}
 #inventoryId,.inventory-select{margin-top:5px}
 #inventoryId{padding:2px 9px;font-size:12px}
-.header-tools{flex-wrap:nowrap;gap:7px}
-.header-tools .user-box{width:auto}
-.header-tools select,.header-tools button,.header-tools .user-box button,.settings-link{min-height:42px;height:42px}
+.header-tools{gap:7px}
+.header-tools select,.header-tools button,.header-tools .user-box button,.settings-link{min-height:40px;height:40px}
 .header-tools button,.settings-link{width:42px;flex:none}}
 @media(max-height:500px){
+:root{--top-gap:8px}
 .top-header{padding-top:6px;padding-bottom:6px}
 .brand-line{margin-bottom:2px}
 .logo-section h1{font-size:18px}

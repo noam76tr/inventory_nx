@@ -655,14 +655,14 @@ async function reset() {
   // En-tete fixe : un champ atteint au clavier ou par un lien s'arrete dessous, pas derriere.
   function bindHeader() {
     const header = document.querySelector('.top-header');
-    if (header && window.ResizeObserver) new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${header.offsetHeight + 12}px`; }).observe(header);
+    if (header && window.ResizeObserver) new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${header.offsetHeight + parseFloat(getComputedStyle(header).top) + 12}px`; }).observe(header);
   }
   // Connexion : demandee seulement si l'administrateur a cree des utilisateurs.
   function bindSignIn() {
     if (!el.signIn || !window.InventoryUsers) return;
     const showUser = () => {
       const user = InventoryUsers.current();
-      el.userBox.hidden = el.userName.hidden = !user;
+      el.userBox.hidden = !user;
       if (user) el.userName.textContent = user.login;
       // Un simple utilisateur n'a pas les parametres, meme si l'administrateur vient de les ouvrir dans cet onglet.
       if (user && user.role !== 'leader' && InventoryUsers.isAdmin()) InventoryUsers.signOutAdmin().catch(() => {});
