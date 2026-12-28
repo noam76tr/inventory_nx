@@ -120,3 +120,8 @@ fieldset.read-only{display:contents;border:0;margin:0;padding:0}
 body.dark .settings-card{box-shadow:-2px -2px 4px rgba(0,0,0,.5),1px 2px 1px #000,4px 8px 12px rgba(0,0,0,.6)}
 body.dark .settings-card::after{box-shadow:inset 2px 2px 2px rgba(190,215,250,.42),inset -1px -1px 1px #000,inset -4px -7px 8px rgba(0,0,0,.5),inset 0 0 3px 9px rgba(140,170,215,.1)}
 .settings-card{position:relative;margin-bottom:28px}
+.nav-link{transition:box-shadow .25s ease}
+.nav-link.active{background:linear-gradient(135deg,#35537c,#27405f);box-shadow:inset 1px 1px 1px rgba(205,225,255,.55),inset -1px -2px 2px rgba(0,0,0,.45),inset -3px -5px 6px rgba(0,0,0,.2),1px 2px 2px rgba(0,0,0,.6),2px 5px 8px rgba(0,0,0,.35)}
+.nav-link:active{box-shadow:inset 3px 4px 5px rgba(0,0,0,.6),inset 1px 2px 2px rgba(0,0,0,.5),inset -1px -1px 1px rgba(205,225,255,.25);transition-duration:0s}
+.right{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:13px;cursor:pointer}
+.right input{width:17px;height:17px;flex:none;accent-color:var(--accent)}

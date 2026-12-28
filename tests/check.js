@@ -359,12 +359,35 @@ function same(name, actual, expected) {
   await signIn('elie.d'); await u.waitForTimeout(50); same('chef : parametres visibles', await u.isVisible('#settingsBtn'), true);
   await u.click('#settingsBtn'); await u.waitForSelector('#readOnly:not([hidden])');
   same('chef : lecture seule', [await u.isVisible('#adminDialog'), await u.locator('.settings-main button:enabled, .settings-card input:enabled, .settings-card select:enabled').evaluateAll(l => l.filter(x => x.offsetParent).map(x => x.id || x.className)), await u.isVisible('#saveSettings')], [false, ['theme-btn', 'unlock'], false]);
-  await u.click('#unlock'); await admin('motdepasse1'); same('chef puis administrateur', [await u.isVisible('#readOnly'), await u.isDisabled('#exportConfig')], [false, false]);
+  // Retour : inventaire pour un chef, connexion pour l'administrateur
+  same('chef : retour a l inventaire', [await u.isVisible('#backToEntry'), await u.isVisible('#backToSignIn')], [true, false]);
+  // Droits donnes par l'administrateur : seules ces rubriques s'ouvrent
+  await u.click('#unlock'); await admin('motdepasse1');
+  const elie = u.locator('#usersBody tr').filter({ hasText: 'elie.d' }), right = n => elie.locator('.right input').nth(n);
+  same('cases pour les chefs seulement', [await u.locator('.right input').count(), await right(0).isChecked()], [3, false]);
+  for (const n of [0, 1, 2]) { await right(n).check(); await u.waitForTimeout(40); }
+  await u.goto(APP); await u.click('#signOut'); await signIn('elie.d'); await u.waitForTimeout(50); await u.goto(SETTINGS);
+  same('droits du chef', [await text(u, '#readOnlyText'), await u.isDisabled('#userFirst'), await u.isDisabled('#userRole'), await u.isDisabled('[name=entryAccess]'), await u.isVisible('#changePassword'), await u.isDisabled('#newId'), await u.isDisabled('#chooseFolder'), await u.isDisabled('#itemArticle'), await u.isDisabled('[name=theme]'), await u.isDisabled('#exportConfig')],
+    ['Vos droits : Gérer les utilisateurs, Créer et configurer les inventaires, Gérer le catalogue. Le reste est réservé à l’administrateur.', false, true, true, false, false, true, false, true, true]);
+  same('ni role, ni autre chef', [await elie.locator('button').count(), await right(0).isDisabled(), await u.locator('#usersBody tr').first().locator('button').allInnerTexts()], [0, true, ['Modifier', 'Désactiver', 'Supprimer']]);
+  await u.fill('#userFirst', 'zoe'); await u.fill('#userLast', 'petit'); await u.click('#userForm button'); await u.waitForTimeout(40);
+  await create(u, 'INV-CHEF'); await u.fill('#itemArticle', 'chef1'); await u.click('#itemForm button');  await u.waitForTimeout(40);
+  same('le chef gere', await u.evaluate(() => [InventoryUsers.list().find(x => x.login === 'zoe.p').role, InventoryUsers.list().find(x => x.login === 'elie.d').rights, InventoryList.data().current, InventoryCatalog.data().items.map(i => i.article)]), ['user', ['users', 'inventories', 'catalog'], 'INV-CHEF', ['CHEF1']]);
+  await u.click('#unlock'); await admin('motdepasse1'); await right(0).uncheck(); await u.waitForTimeout(40);
+  same('droit retire', await u.evaluate(() => InventoryUsers.list().find(x => x.login === 'elie.d').rights), ['inventories', 'catalog']);
+  await line(u, 'INV-2026-12-08').locator('button', { hasText: 'Mettre en cours' }).click(); await u.waitForTimeout(40);
+  // Bouton enfonce pendant l'appui
+  const shadow = () => u.evaluate(() => getComputedStyle(exportConfig).boxShadow); await u.locator('#exportConfig').scrollIntoViewIfNeeded(); await u.waitForTimeout(600);
+  const up = await shadow(), box = await u.locator('#exportConfig').boundingBox(); await u.mouse.move(box.x + 20, box.y + 10); await u.mouse.down(); await u.waitForTimeout(60); const down = await shadow();
+  await u.mouse.move(5, 5); await u.mouse.up(); await u.waitForTimeout(400); same('bouton enfonce puis releve', [up === 'none', up === down, await shadow() === up], [false, false, true]);
+  same('chef puis administrateur', [await u.isVisible('#readOnly'), await u.isDisabled('#exportConfig')], [false, false]);
   await u.selectOption('[name=entryAccess]', 'all'); await u.click('#saveSettings'); await u.goto(APP); await u.click('#signOut'); await signIn('marie.m'); await u.waitForTimeout(50);
   same('utilisateur : pas de parametres', await u.isVisible('#settingsBtn'), false);
   await u.goto(SETTINGS); same('utilisateur : mot de passe demande', await u.isVisible('#adminDialog'), true);
   await admin('motdepasse1'); await u.goto(APP); await u.waitForTimeout(50); same('acces administrateur ferme pour un utilisateur', [await u.isVisible('#settingsBtn'), await u.evaluate(() => InventoryUsers.isAdmin())], [false, false]);
   await u.click('#signOut'); await u.goto(SETTINGS); await admin('motdepasse1');
+  await u.click('#backToSignIn'); await u.waitForSelector('#signIn[open]'); same('retour a la connexion', await u.evaluate(() => InventoryUsers.isAdmin()), false);
+  await u.goto(SETTINGS); await admin('motdepasse1');
 
   // Mode clair / sombre : pour tous, y compris a la connexion, et garde d'une page a l'autre
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');

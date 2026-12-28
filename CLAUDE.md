@@ -70,7 +70,7 @@ start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn
 - `inventory_list`: `{ current, items: [{ id, name, status, tab? }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
 - `inventory_catalog`: `{ mode, items: [{ article, name, barcode }] }`, mode `warn` (default) / `block` / `off`
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
-- `inventory_users`: `[{ first, last, login, role, active }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
+- `inventory_users`: `[{ first, last, login, role, active, rights? }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
 - sessionStorage `inventory_session` (login) and `inventory_admin_session`: end with the tab
 
 Rows and settings go through `InventoryStore`; only language and theme use localStorage directly.
@@ -96,15 +96,15 @@ Never rename a key or change the row shape without a migration: users would lose
 - `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
 - Users: login `first.l`, more letters if taken (`marie.m`, `marie.mo`), then a number. **No user password** (user's decision).
   Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
-- Only the admin creates inventories; one that contains items can never be deleted.
+- An inventory that contains items can never be deleted.
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
-- Settings: admin (password) changes them, a signed-in `leader` sees them read-only, a `user` has no access. User sign-in ends the admin session.
+- Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`). User sign-in ends the admin session.
 - Every setting has `form="settingsForm"` and can sit in any section; the save bar shows only after a change.
 - After each merge, send the user a zip of the site files (`PAGES` in `server/server.js` + README.md).
 - Raise the version badge in `settings_multilingue.html` when a visible change is merged.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
-- Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.
+- Admin password chosen on first opening. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
 - Server mode: every rule must also be checked in `server/server.js` (never trust the browser). Quantities travel as
   differences so that two people can count the same item. A new public file must be added to `PAGES`.

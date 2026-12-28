@@ -43,8 +43,8 @@ input::placeholder{color:var(--text-light);opacity:.8}
 .article-column input{font-weight:650;letter-spacing:.3px}
 .quantity-column input{font-variant-numeric:tabular-nums}
 .button-column{padding-top:29px}
-#addBtn{height:54px;width:100%;border-radius:11px;background:var(--primary);color:#fff;font-size:16px;box-shadow:0 5px 12px rgba(37,99,235,.19)}
-#addBtn:hover{background:var(--primary-hover);box-shadow:0 8px 18px rgba(37,99,235,.24)}
+#addBtn{height:54px;width:100%;border-radius:11px;background:var(--primary);color:#fff;font-size:16px}
+#addBtn:hover{background:var(--primary-hover)}
 /* Validation : erreur visible sous le champ, sans alertes bloquantes */
 .field-error{display:none;margin-top:6px;color:var(--danger);font-size:12px;font-weight:650;line-height:1.35;min-height:0}
 .field.is-invalid .field-error{display:block}

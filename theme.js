@@ -15,6 +15,7 @@
   function choose(theme) { try { localStorage.setItem(KEY, theme); } catch {} show(theme); }
   for (const button of document.querySelectorAll('[data-theme-toggle]'))
     button.addEventListener('click', () => choose(document.body.classList.contains('dark') ? 'light' : 'dark'));
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone : sans cela, l'effet d'appui des boutons ne s'affiche pas.
   show(current());
   window.InventoryTheme = { choose };
 })();

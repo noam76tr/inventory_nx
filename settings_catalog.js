@@ -12,7 +12,7 @@
   }
   async function store(change, ...message) {
     try { await catalog.save({ ...catalog.data(), ...change }); say(...message); InventoryBackup.schedule(); return true; }
-    catch { say('Échec de sauvegarde : la liste n’a pas été modifiée.'); return false; }
+    catch (error) { say(error.message === 'changed' ? InventoryStore.CHANGED : 'Échec de sauvegarde : la liste n’a pas été modifiée.'); return false; }
     finally { render(); }
   }
   function add(list, message) {

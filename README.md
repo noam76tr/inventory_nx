@@ -15,6 +15,7 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Choisir le dossier des fichiers Excel (Chrome ou Edge) : ils y sont enregistrés à chaque nouvel inventaire et avec **Sauvegarder**
 - Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
 - Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe
+- Donner à un chef d'équipe des droits d'administration : simples utilisateurs, inventaires, catalogue
 - Créer des utilisateurs (`prenom.n`), qui se connectent sans mot de passe (⚙ → Utilisateurs)
 - Réserver les paramètres à l'administrateur : il choisit son mot de passe à la première ouverture de ⚙
 - Exporter la liste affichée en JSON (sauvegarde) ou en CSV

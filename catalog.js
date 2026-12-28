@@ -16,7 +16,7 @@
   index();
 
   async function save(next) {
-    if (server) await InventoryStore.api('PUT', 'catalog', next); else localStorage.setItem(KEY, JSON.stringify(next));
+    if (server) server.catalogRevision = (await InventoryStore.api('PUT', 'catalog', { ...next, revision: server.catalogRevision })).revision; else localStorage.setItem(KEY, JSON.stringify(next));
     data = next; index();
   }
   // Un numero d'article passe avant un code-barres identique.

@@ -15,6 +15,7 @@ It runs directly in the browser, with nothing to install.
 - Choose the folder of the Excel files (Chrome or Edge): they are saved there for each new inventory and with **Save**
 - Share between several PCs with an optional server ([server guide](server/README.md#english))
 - Choose who can enter items: all users, or team leaders only
+- Give a team leader administration rights: regular users, inventories, catalog
 - Create users (`firstname.l`), who sign in without a password (⚙ → Users)
 - Keep the settings for the administrator, who chooses a password when ⚙ is first opened
 - Export the displayed list as JSON (backup) or CSV

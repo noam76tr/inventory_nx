@@ -33,7 +33,14 @@ else {
 class Refused extends Error { constructor(status, message) { super(message); this.status = status; } }
 const list = () => db.list || { current: DEFAULT_ID, items: [{ id: DEFAULT_ID, name: '', status: 'open' }] };
 const mayEnter = user => user.active && (db.settings.entryAccess !== 'leaders' || user.role === 'leader');
-const publicUser = user => ({ first: user.first, last: user.last, login: user.login, role: user.role, active: user.active });
+const RIGHTS = ['users', 'inventories', 'catalog']; // Droits donnes par l'administrateur a un chef d'equipe.
+const rightsOf = user => user.role === 'leader' && Array.isArray(user.rights) ? RIGHTS.filter(right => user.rights.includes(right)) : [];
+const withRights = user => rightsOf(user).length ? { rights: rightsOf(user) } : {};
+const publicUser = user => ({ first: user.first, last: user.last, login: user.login, role: user.role, active: user.active, ...withRights(user) });
+// Deux personnes peuvent gerer la meme liste : refuser un envoi fait a partir d'une ancienne version.
+const revision = name => db.revisions?.[name] || 0;
+const fresh = (value, now) => { if (value !== undefined && value !== now) throw new Refused(409, 'changed'); };
+const next = name => ({ revisions: { ...db.revisions, [name]: revision(name) + 1 } });
 const text = (value, max) => { if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Refused(400, 'invalid'); return value.trim(); };
 const article = value => text(value, 200).toUpperCase();
 const type = value => { if (!TYPES.includes(value)) throw new Refused(400, 'invalid'); return value; };
@@ -64,12 +71,26 @@ function checkOps(ops, login, rows) {
   });
 }
 const capital = value => value.replace(/(^|[\s'’-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
+// Un chef d'equipe gere les simples utilisateurs : les chefs, leurs roles et leurs droits restent exactement les memes.
+function onlyPlainUsers(users) {
+  const leaders = list => JSON.stringify(list.filter(user => user.role === 'leader').map(publicUser).sort((a, b) => a.login < b.login ? -1 : 1));
+  const wasLeader = new Set(db.users.filter(user => user.role === 'leader').map(user => user.login));
+  if (leaders(users) !== leaders(checkUsers(db.users)) || users.some(user => user.role !== 'leader' && wasLeader.has(user.login))) throw new Refused(403, 'rights');
+  return users;
+}
+// Il cree et configure des inventaires, sans en supprimer.
+function onlyAdded(value) {
+  for (const old of list().items) if (!value.items.some(item => item.id === old.id && item.tab === old.tab)) throw new Refused(403, 'rights');
+  const known = new Set(list().items.map(item => item.id));
+  if (value.items.some(item => item.tab !== undefined && !known.has(item.id))) throw new Refused(403, 'rights');
+  return value;
+}
 function checkUsers(list) {
   if (!Array.isArray(list) || list.length > 2000) throw new Refused(400, 'invalid');
   const users = list.map(item => {
     const user = plain(item), login = text(user.login, 130);
     if (!/^[\p{L}\p{N}-]+\.[\p{L}\p{N}-]+$/u.test(login) || login !== login.toLowerCase()) throw new Refused(400, 'invalid');
-    return { first: capital(text(user.first, 60)), last: capital(text(user.last, 60)), login, role: user.role === 'leader' ? 'leader' : 'user', active: user.active === true };
+    return { first: capital(text(user.first, 60)), last: capital(text(user.last, 60)), login, role: user.role === 'leader' ? 'leader' : 'user', active: user.active === true, ...withRights(user) };
   });
   if (new Set(users.map(user => user.login)).size !== users.length) throw new Refused(400, 'duplicate');
   return users;
@@ -141,9 +162,23 @@ const routes = {
     return {};
   },
   'PUT settings'({ body, admin }) { admin(); save({ ...db, settings: checkSettings(body) }); return {}; },
-  'PUT users'({ body, admin }) { admin(); save({ ...db, users: checkUsers(body.users) }); return {}; },
-  'PUT catalog'({ body, admin }) { admin(); save({ ...db, catalog: checkCatalog(body) }); return {}; },
-  'PUT inventories'({ body, admin }) { admin(); save({ ...db, list: checkList(body) }); return {}; },
+  'PUT users'({ body, may }) {
+    const all = may('users'); fresh(body.revision, revision('users'));
+    const users = checkUsers(body.users);
+    save({ ...db, users: all ? users : onlyPlainUsers(users), ...next('users') });
+    return { revision: revision('users') };
+  },
+  'PUT catalog'({ body, may }) {
+    may('catalog'); fresh(body.revision, catalog().revision);
+    save({ ...db, catalog: checkCatalog(body) });
+    return { revision: catalog().revision };
+  },
+  'PUT inventories'({ body, may }) {
+    const all = may('inventories'); fresh(body.revision, revision('list'));
+    const value = checkList(body);
+    save({ ...db, list: all ? value : onlyAdded(value), ...next('list') });
+    return { revision: revision('list') };
+  },
   'GET rows'({ query, me }) {
     me();
     const id = String(query.get('id'));
@@ -165,7 +200,7 @@ function boot(request) { // Remplace config.js : etat de depart de la page.
   const session = sessionOf(request), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   const server = { me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
     users: session?.admin || user?.role === 'leader' ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
-    catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision };
+    catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision, usersRevision: revision('users'), listRevision: revision('list') };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;
 }
 function readBody(request) {
@@ -194,6 +229,13 @@ async function handle(request, response) {
       const session = sessionOf(request); // Apres la lecture : l'etat a pu changer.
       const result = routes[route]({ body, request, response, query: url.searchParams,
         admin() { if (!session?.admin) throw new Refused(401, 'admin'); },
+        // true pour l'administrateur, false pour un chef d'equipe qui a ce droit.
+        may(right) {
+          if (session?.admin) return true;
+          const user = db.users.find(item => item.login === session?.login && mayEnter(item));
+          if (!user || !rightsOf(user).includes(right)) throw new Refused(401, 'admin');
+          return false;
+        },
         me() { const user = db.users.find(item => item.login === session?.login && mayEnter(item)); if (!user) throw new Refused(401, 'sign-in'); return user; } });
       return send(200, 'application/json', JSON.stringify(result));
     } catch (error) {

@@ -43,7 +43,8 @@
         <a href="#transfer" class="nav-link">Copier la configuration</a>
         <a href="#defaults" class="nav-link">Valeurs par défaut</a>
       </nav>
-      <a class="back-link" href="index.html">← Retour à l'inventaire</a>
+      <a class="back-link" id="backToSignIn" href="index.html">← Retour à la page de connexion</a>
+      <a class="back-link" id="backToEntry" href="index.html" hidden>← Retour à l'inventaire</a>
     </aside>
 
     <main class="settings-main">
@@ -52,7 +53,7 @@
         <div class="page-tools"><span class="version-badge">V2.5</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
-      <div id="readOnly" class="read-only-notice" hidden><span>Lecture seule : seul l'administrateur peut changer les paramètres.</span><button type="button" id="unlock" class="outline-btn">Se connecter en administrateur</button></div>
+      <div id="readOnly" class="read-only-notice" hidden><span id="readOnlyText">Lecture seule : seul l'administrateur peut changer les paramètres.</span><button type="button" id="unlock" class="outline-btn">Se connecter en administrateur</button></div>
         <section class="settings-card" id="general" aria-labelledby="generalTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">◈</span><div><h2 id="generalTitle">Général</h2><p>Options de saisie et de sauvegarde.</p></div></div>
           <div class="option-list">
@@ -100,7 +101,8 @@
           </form>
           <label class="field short-field">Qui peut se connecter et compter<select form="settingsForm" name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
           <p class="help-text">« Seulement les chefs d'équipe » : un simple utilisateur ne peut plus se connecter pour compter. Si aucun utilisateur n'est créé, tout le monde peut compter.</p>
-          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Rôle</th><th>Statut</th><th>Droits</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          <p id="rightsHelp" class="help-text">Droits d'un chef d'équipe : sans case cochée, il voit les paramètres sans rien changer. « Gérer les utilisateurs » concerne seulement les simples utilisateurs : il ne peut changer ni un rôle, ni un droit, ni un chef d'équipe.</p>
           <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent dans ce navigateur, et dans le dossier partagé s'il est activé.</p>
           <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
         </div>
@@ -118,7 +120,7 @@
         <p id="inventoriesMessage" class="users-message" role="status" aria-live="polite"></p>
         <div class="users-scroll"><table class="users-table"><thead><tr><th>Inventaire</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="inventoriesBody"></tbody></table></div>
         <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Un inventaire archivé n'est plus proposé dans la page de saisie.</p>
-        <div id="folderPart">
+        <fieldset id="folderPart" class="read-only">
           <p class="help-text"><span>Dossier des fichiers Excel :</span> <strong id="folderName"></strong></p>
           <div class="section-actions"><button type="button" id="chooseFolder" class="outline-btn">Choisir le dossier</button><button type="button" id="viewFolder" class="outline-btn">Voir le dossier</button></div>
           <p class="help-text">Le fichier Excel de l'année y est enregistré à chaque nouvel inventaire, et avec les boutons Sauvegarder et Exporter (Excel). Ce choix est propre à ce PC.</p>
@@ -128,7 +130,7 @@
             <p class="help-text">Chaque PC garde sa propre liste et n'affiche pas celles des autres. L'export réunit la dernière copie de chaque PC et affiche les noms de connexion de ceux qui l'ont remplie. Les utilisateurs sont communs : créez-les une seule fois, les autres PC les reçoivent par ce dossier. Si un navigateur est vidé, ses articles restent comptés dans l'Excel : ne les saisissez pas de nouveau.</p>
           </div>
           <p class="help-text">Sans serveur, une copie de secours de toutes les listes et du catalogue y est aussi refaite après chaque changement (sauvegarde_inventaire_….json). Pour la reprendre, par exemple après avoir effacé les données du navigateur, choisissez de nouveau ce dossier.</p>
-        </div>
+        </fieldset>
         <p id="folderAbsent" class="help-text" hidden>Ce navigateur ne permet pas de choisir un dossier : les fichiers Excel vont dans Téléchargements. Utilisez Chrome ou Edge, et une adresse HTTPS si vous passez par le serveur.</p>
       </section>
       <section class="settings-card" id="catalog" aria-labelledby="catalogTitle">

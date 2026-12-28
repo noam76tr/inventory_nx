@@ -1,5 +1,5 @@
 /* Liste des utilisateurs dans le dossier partage (mode PC) : window.InventorySharedUsers.
-   Le fichier du dossier fait foi. L'administrateur l'ecrit ; les autres PC le lisent. Jamais de mot de passe dedans. */
+   Le fichier du dossier fait foi. L'administrateur, ou un chef d'equipe qui en a le droit, l'ecrit ; les autres PC le lisent. Jamais de mot de passe dedans. */
 (() => {
   'use strict';
   const FILE = 'utilisateurs_inventaire.json', SYNC = 'inventory_users_sync';
@@ -51,10 +51,9 @@
   }
   // Changement fait par l'administrateur. Reponse : '' ou le message d'erreur ; rien n'est change en cas d'erreur.
   async function save(list) {
-    const failed = 'Échec de sauvegarde : stockage local indisponible.';
     try {
       const folder = await folderOf();
-      if (!folder) return await users.save(list) ? '' : failed;
+      if (!folder) return await users.save(list) ? '' : users.problem();
       if (!await InventoryFiles.allowed(folder)) throw new Error('refused');
       const data = await read(folder);
       if (data ? data.version !== synced() : synced()) {
@@ -63,7 +62,7 @@
         return 'La liste des utilisateurs avait changé dans le dossier partagé. Elle est maintenant à jour : recommencez.';
       }
       localStorage.setItem(SYNC, await write(folder, list));
-      return await users.save(list) ? '' : failed;
+      return await users.save(list) ? '' : users.problem();
     } catch (error) {
       console.warn('Utilisateurs partages :', error);
       return 'Non enregistré : le dossier partagé n’est pas accessible.';

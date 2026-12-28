@@ -20,7 +20,7 @@
     return list && Array.isArray(list.items) && list.items.length ? list : rebuild();
   }
   async function save(list) {
-    if (server) { await InventoryStore.api('PUT', 'inventories', list); server.list = list; }
+    if (server) { server.listRevision = (await InventoryStore.api('PUT', 'inventories', { ...list, revision: server.listRevision })).revision; server.list = list; }
     else localStorage.setItem(KEY, JSON.stringify(list));
   }
   function chosen() {

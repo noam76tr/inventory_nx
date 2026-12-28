@@ -131,6 +131,27 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await chief.fill('#loginInput', 'marie.m'); await chief.click('#signIn button[type=submit]'); await chief.waitForSelector('#signIn', { state: 'hidden' });
   await chief.goto(`${URL_}/settings_multilingue.html`);
   same('chef d equipe : lecture seule', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button'), await chief.locator('#usersBody tr').count() > 1, await chief.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status))], [true, true, true, 401]);
+  // Droits d'un chef d'equipe : verifies par le serveur, quoi qu'envoie le navigateur
+  const put = async (route, change = () => {}) => {
+    const value = await chief.evaluate(r => { const s = CONFIG.SERVER; return { users: { users: s.users, revision: s.usersRevision }, inventories: { ...s.list, revision: s.listRevision }, catalog: { ...s.catalog, revision: s.catalogRevision } }[r]; }, route);
+    change(value); return chief.evaluate(([r, v]) => InventoryStore.api('PUT', r, v).then(() => 200, e => `${e.status} ${e.message}`), [route, value]);
+  };
+  same('sans droit', [await put('users'), await put('inventories'), await put('catalog')], ['401 admin', '401 admin', '401 admin']);
+  const boss = await open(`${URL_}/settings_multilingue.html`); await boss.fill('#adminPassword', 'motdepasse1'); await Promise.all([boss.waitForEvent('load'), boss.click('#adminDialog button[type=submit]')]);
+  const boxes = boss.locator('#usersBody tr').filter({ hasText: 'marie.m' }).first().locator('.right input');
+  for (const n of [0, 1, 2]) { await boxes.nth(n).check(); await boss.waitForTimeout(150); }
+  same('ancienne version refusee', await put('users'), '409 changed'); await chief.reload();
+  same('chef : interdits', [await put('users', v => { v.users.find(u => u.role === "user").role = "leader"; }), await put('users', v => { v.users.find(u => u.login === "marie.m").rights = ["users"]; }), await put('users', v => { v.users = v.users.filter(u => u.role !== "leader"); }),
+    await put('users', v => { v.users.find(u => u.role === "leader").active = false; }), await put('inventories', v => { v.items = v.items.filter(i => i.id === v.current); }), await put('inventories', v => { v.items.push({ id: "T", name: "", status: "open", tab: "INV-2027" }); })],
+    ['403 rights', '403 rights', '403 rights', '403 rights', '409 not-empty', '403 rights']);
+  same('chef : ni mot de passe ni reglages', await chief.evaluate(() => Promise.all([['admin/password', { password: 'motdepasse9' }], ['settings', {}]].map(([r, b]) => InventoryStore.api('PUT', r, b).then(() => 200, e => e.status)))), [401, 401]);
+  await chief.fill('#userFirst', 'Zoé'); await chief.fill('#userLast', 'Petit'); await chief.click('#userForm button'); await chief.waitForFunction(() => usersBody.textContent.includes('zoe.p'));
+  await chief.fill('#itemArticle', 'ZZ1'); await chief.click('#itemForm button'); await chief.waitForFunction(() => catalogBody.textContent.includes('ZZ1'));
+  const onDisk = () => JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));
+  same('chef : ajouts gardes', [onDisk().users.find(x => x.login === 'zoe.p').role, onDisk().catalog.items.some(x => x.article === 'ZZ1')], ['user', true]);
+  chief.on('dialog', d => d.accept()); await chief.locator('#catalogBody tr').filter({ hasText: 'ZZ1' }).locator('button').nth(1).click(); await chief.waitForFunction(() => !catalogBody.textContent.includes('ZZ1'));
+  same('bon statut dans la page', [await chief.isDisabled('#userRole'), await chief.isDisabled('#newId'), await chief.isVisible('#backToEntry')], [true, false, true]);
+  await boss.context().close();
   await chief.click('#unlock'); await chief.fill('#adminPassword', 'motdepasse1'); await Promise.all([chief.waitForEvent('load'), chief.click('#adminDialog button[type=submit]')]); same('chef puis administrateur', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button')], [false, false]);
   await chief.goto(URL_); await chief.selectOption('#inventorySelect', 'INV-2027'); await wait(chief, ['N1⚠ Inconnu=1']); await add(chief, 'E1');
   await chief.click('#exportExcelBtn'); await chief.waitForSelector('#modalConfirm'); await Promise.all([chief.waitForEvent('load'), chief.click('#modalConfirm')]);

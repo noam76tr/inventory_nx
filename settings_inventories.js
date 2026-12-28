@@ -20,7 +20,7 @@
   async function change(next, message) {
     try { await list.save(next); say(message); InventoryBackup.schedule(); return true; }
     catch (error) {
-      say(error.message === 'not-empty' ? 'Refusé : cet inventaire contient des articles.' : 'Échec de sauvegarde : la liste n’a pas été modifiée.');
+      say(error.message === 'changed' ? InventoryStore.CHANGED : error.message === 'not-empty' ? 'Refusé : cet inventaire contient des articles.' : 'Échec de sauvegarde : la liste n’a pas été modifiée.');
       return false;
     } finally { render(); }
   }
@@ -56,7 +56,7 @@
         if (name !== null) update(item.id, { name: name.trim().slice(0, 120) }, 'Nom changé.');
       }));
       // Jamais de suppression d'un inventaire qui contient des articles. Sans connexion au serveur, le nombre est inconnu : le serveur verifie.
-      if (item.id !== current && !countOf(item.id)) actions.append(button('Supprimer', () => {
+      if (InventoryUsers.isAdmin() && item.id !== current && !countOf(item.id)) actions.append(button('Supprimer', () => {
         if (confirm(`${tr('Supprimer')} ${item.id} ?`)) change({ current, items: items.filter(other => other.id !== item.id) }, 'Inventaire supprimé.');
       }));
       return row;
@@ -94,6 +94,7 @@
   $('viewFolder').addEventListener('click', async () => { say('Dossier ouvert : clic droit sur un fichier, puis Ouvrir.'); try { await files.view(); } catch { say(FAILED); } });
   document.addEventListener('inventory:language', () => { render(); say(lastMessage); showFolder(); });
 
+  document.addEventListener('inventory:admin', render);
   // Garder la liste reconstruite avant que l'ancien reglage soit remplace.
   if (!InventoryStore.server) list.save(list.data()).catch(() => {});
   $('newId').value = list.nextId();

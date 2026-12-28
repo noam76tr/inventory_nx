@@ -14,8 +14,10 @@
     return data;
   }
 
+  const CHANGED = 'Non enregistré : la liste a été changée sur un autre PC. Rechargez la page, puis recommencez.';
   if (!server) {
     window.InventoryStore = {
+      CHANGED,
       server: null, api,
       getItem: key => localStorage.getItem(key),
       setItem: (key, value) => localStorage.setItem(key, value),
@@ -74,7 +76,7 @@
     }
   }
   window.InventoryStore = {
-    server, api,
+    server, api, CHANGED,
     getItem: key => key === SETTINGS ? JSON.stringify(server.settings) : key.startsWith(PREFIX) && lists.has(key.slice(PREFIX.length)) ? JSON.stringify(lists.get(key.slice(PREFIX.length))) : null,
     setItem(key, value) { if (key === PREFIX + id) { wanted = JSON.parse(value); lists.set(id, wanted); pump(); } },
     keys: () => [...lists.keys()].map(name => PREFIX + name),

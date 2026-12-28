@@ -21,9 +21,15 @@
     return Array.isArray(users) ? users.filter(user => user && user.login).map(user => ({ ...user, first: capital(user.first), last: capital(user.last) })) : [];
   }
   async function save(users) {
+    problem = 'Échec de sauvegarde : stockage local indisponible.';
     if (!server) return write(USERS, users);
-    try { await api('PUT', 'users', { users }); server.users = users; return true; } catch { return false; }
+    try { server.usersRevision = (await api('PUT', 'users', { users, revision: server.usersRevision })).revision; server.users = users; return true; }
+    catch (error) { problem = error.message === 'changed' ? InventoryStore.CHANGED : 'Échec de sauvegarde : le serveur a refusé ou ne répond pas.'; return false; }
   }
+  // Droits donnes par l'administrateur a un chef d'equipe ; rien pour les autres.
+  const RIGHTS = { users: 'Gérer les utilisateurs', inventories: 'Créer et configurer les inventaires', catalog: 'Gérer le catalogue' };
+  const rightsOf = user => user?.role === 'leader' && Array.isArray(user.rights) ? Object.keys(RIGHTS).filter(right => user.rights.includes(right)) : [];
+  let problem = '';
   // Reglage « Qui peut saisir » : tous les utilisateurs, ou seulement les chefs d'equipe.
   const mayEnter = user => read('inventory_settings_v1')?.entryAccess !== 'leaders' || user.role === 'leader';
 
@@ -51,7 +57,7 @@
       if (!item || typeof item !== 'object') continue;
       const login = String(item.login || ''), first = capital(String(item.first || '').trim()).slice(0, 60), last = capital(String(item.last || '').trim()).slice(0, 60);
       if (first && last && login.length <= 130 && login === login.toLowerCase() && /^[\p{L}\p{N}-]+\.[\p{L}\p{N}-]+$/u.test(login) && !found.has(login))
-        found.set(login, { first, last, login, role: item.role === 'leader' ? 'leader' : 'user', active: item.active === true });
+        found.set(login, { first, last, login, role: item.role === 'leader' ? 'leader' : 'user', active: item.active === true, ...(rightsOf(item).length ? { rights: rightsOf(item) } : {}) });
     }
     return [...found.values()];
   }
@@ -113,12 +119,14 @@
   }
 
   window.InventoryUsers = {
+    RIGHTS, rightsOf, problem: () => problem,
+    can: right => window.InventoryUsers.isAdmin() || rightsOf(current()).includes(right),
     list, save, clean: cleanList, merge, capital, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
     signOut: async () => { if (server) await api('POST', 'sign-out', {}); else { session.set(SESSION, null); session.set(ADMIN_SESSION, null); } },
     signInNeeded: () => server ? !server.me : list().some(user => user.active) && !current(),
     canProtect: () => Boolean(server || (window.crypto && crypto.subtle)),
     hasAdmin: () => Boolean(server || read(ADMIN)),
-    mayRead: () => current()?.role === 'leader', // Un chef d'equipe voit les parametres sans pouvoir les changer.
+    mayRead: () => current()?.role === 'leader', // Un chef d'equipe voit les parametres ; il change seulement ce que ses droits permettent.
     isAdmin: () => server ? server.admin : session.get(ADMIN_SESSION) === '1',
     signOutAdmin: async () => { if (server) { await api('POST', 'admin/sign-out', {}); server.admin = false; } else session.set(ADMIN_SESSION, null); }
   };

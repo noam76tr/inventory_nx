@@ -19,7 +19,7 @@
   function showState(message, values = '') { $('configState').textContent = tr(message).replace('{time}', values); }
   async function write() {
     const folder = InventoryStore.server ? null : await InventoryFiles.current();
-    if (!folder || !users.isAdmin()) return;
+    if (!folder || !(users.isAdmin() || users.rightsOf(users.current()).length)) return;
     try {
       if (!await InventoryFiles.allowed(folder)) throw new Error('refused');
       await InventoryFiles.write(folder, FILE, JSON.stringify(content(), null, 2));
