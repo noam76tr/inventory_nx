@@ -63,7 +63,7 @@
     const items = (Array.isArray(data.catalog?.items) ? data.catalog.items : []).filter(item => item && typeof item === 'object').map(item => catalog.entry(item.article, item.name, item.barcode)).filter(item => item.article);
     const text = tr('Importer cette configuration ? Les réglages de ce PC seront remplacés. {users} utilisateur(s) et {items} article(s) du catalogue seront ajoutés ou mis à jour. Les articles déjà comptés ne changent pas.')
       .replace('{users}', users.clean(data.users).length).replace('{items}', items.length);
-    if (!confirm([intro, text].filter(Boolean).join('\n\n'))) return 'Import annulé.';
+    if (!await InventoryPopup.ask([intro, text].filter(Boolean).join('\n\n'))) return 'Import annulé.';
     await InventoryStore.saveSettings(settings);
     if (!await users.save(users.merge(users.clean(data.users), users.list()).users)) throw new Error('users');
     InventorySharedUsers.forget(); // Les reunir de nouveau avec le dossier partage.

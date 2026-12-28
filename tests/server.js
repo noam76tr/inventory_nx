@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { diff, apply } = require('../sync.js');
+const { diff, apply } = require('../sync.js'), confirmAll = require('./popup.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-srv-')), SERVER = path.join(__dirname, '../server/server.js');
 let total = 0, failed = 0, child;
 function same(name, actual, expected) {
@@ -34,13 +34,13 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('fichiers prives', await Promise.all(['/server/data/inventory.json', '/server/server.js', '/..%2fserver/server.js', '/.git/config', '/CLAUDE.md', '/constructor'].map(async p => (await fetch(URL_ + p)).status)), [404, 404, 404, 404, 404, 404]);
   same('route piegee', await call('GET', '__proto__'), 404);
 
-  const browser = await chromium.launch(), errors = [];
+  const browser = await chromium.launch(), errors = [], codes = {};
+  const seen = text => { const found = /^Code provisoire de (\S+) :\n(\w+)/.exec(text); if (found) codes[found[1]] = found[2]; };
   const open = async url => {
     const p = await (await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce' })).newPage();
     p.setDefaultTimeout(6000);
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (/Content Security/.test(m.text())) errors.push(m.text()); });
-    p.on('dialog', d => d.accept());
-    await p.goto(url); return p;
+    await p.goto(url); await confirmAll(p, seen); return p;
   };
   // L'administrateur cree les utilisateurs
   const admin = await open(`${URL_}/settings_multilingue.html`);
@@ -49,13 +49,20 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await admin.fill('#adminPassword', 'motdepasse1'); await admin.click('#adminDialog button[type=submit]'); await admin.waitForSelector('#adminDialog', { state: 'hidden' });
   for (const [first, last, role] of [['Marie', 'Martin', 'leader'], ['Marie', 'Moreau', 'user']]) {
     await admin.fill('#userFirst', first); await admin.fill('#userLast', last); await admin.selectOption('#userRole', role);
-    await admin.click('#userForm button'); await admin.waitForFunction(l => usersBody.textContent.includes(l), last);
+    await admin.click('#userForm button'); await admin.waitForFunction(l => usersBody.textContent.includes(l) && usersMessage.textContent.includes('ajouté') && !document.querySelector('.modal-overlay'), last); await admin.waitForTimeout(150);
   }
   same('roles', await admin.locator('#usersBody td:nth-child(3)').allInnerTexts(), ['Chef d’équipe', 'Utilisateur']);
   const settings = async change => { await admin.reload(); await change(); await admin.click('#saveSettings'); await admin.waitForFunction(() => saveStatus.textContent.includes('serveur')); };
 
   // Deux PC en meme temps
-  const signIn = async (p, login) => { await p.fill('#loginInput', login); await p.click('#signIn button[type=submit]'); };
+  const chosen = {};
+  const signIn = async (p, login) => { // Premiere fois : avec le code provisoire, puis choix du mot de passe.
+    await p.waitForTimeout(150); if (await p.isVisible('#modalConfirm')) await p.click('#modalConfirm'); // Message de session fermee.
+    await p.fill('#loginInput', login); await p.fill('#loginPassword', chosen[login] || codes[login]); await p.click('#signIn button[type=submit]');
+    if (chosen[login]) return;
+    await p.waitForSelector('#loginNew'); chosen[login] = 'secret-' + login;
+    await p.fill('#loginNew', chosen[login]); await p.fill('#loginNew2', chosen[login]); await p.click('#signIn button[type=submit]');
+  };
   const add = async (p, article, quantity = 1) => { await p.fill('#articleInput', article); await p.fill('#quantityInput', String(quantity)); await p.click('#addBtn'); };
   const list = p => p.locator('#tableBody tr').evaluateAll(rows => rows.map(r => r.children[1].textContent + '=' + r.children[2].textContent).sort());
   const stored = () => JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2026-12-08'].map(r => `${r.article}=${r.quantity}`).sort();
@@ -128,8 +135,8 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   const press = async p => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#exportExcelBtn')]); await d.delete(); await p.waitForTimeout(150); return p.isVisible('#modalConfirm'); };
   await one.waitForFunction(() => InventoryList.data().current === 'INV-2027-B'); await one.selectOption('#inventorySelect', 'INV-2027'); await wait(one, ['N1⚠ Inconnu=1']);
   same('pas pour un utilisateur', await press(one), false);
-  const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await chief.fill('#loginInput', 'marie.m'); await chief.click('#signIn button[type=submit]'); await chief.waitForSelector('#signIn', { state: 'hidden' });
-  await chief.goto(`${URL_}/settings_multilingue.html`);
+  const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await signIn(chief, 'marie.m'); await chief.click('#modalConfirm'); await chief.waitForSelector('#signIn', { state: 'hidden' });
+  await chief.goto(`${URL_}/settings_multilingue.html`); await confirmAll(chief, seen);
   same('chef d equipe : lecture seule', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button'), await chief.locator('#usersBody tr').count() > 1, await chief.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status))], [true, true, true, 401]);
   // Droits d'un chef d'equipe : verifies par le serveur, quoi qu'envoie le navigateur
   const put = async (route, change = () => {}) => {
@@ -149,7 +156,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await chief.fill('#itemArticle', 'ZZ1'); await chief.click('#itemForm button'); await chief.waitForFunction(() => catalogBody.textContent.includes('ZZ1'));
   const onDisk = () => JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));
   same('chef : ajouts gardes', [onDisk().users.find(x => x.login === 'zoe.p').role, onDisk().catalog.items.some(x => x.article === 'ZZ1')], ['user', true]);
-  chief.on('dialog', d => d.accept()); await chief.locator('#catalogBody tr').filter({ hasText: 'ZZ1' }).locator('button').nth(1).click(); await chief.waitForFunction(() => !catalogBody.textContent.includes('ZZ1'));
+  await chief.locator('#catalogBody tr').filter({ hasText: 'ZZ1' }).locator('button').nth(1).click(); await chief.waitForFunction(() => !catalogBody.textContent.includes('ZZ1'));
   same('bon statut dans la page', [await chief.isDisabled('#userRole'), await chief.isDisabled('#newId'), await chief.isVisible('#backToEntry')], [true, false, true]);
   await boss.context().close();
   await chief.click('#unlock'); await chief.fill('#adminPassword', 'motdepasse1'); await Promise.all([chief.waitForEvent('load'), chief.click('#adminDialog button[type=submit]')]); same('chef puis administrateur', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button')], [false, false]);

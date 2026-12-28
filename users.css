@@ -1,16 +1,31 @@
-/* Connexion : partage par la page de saisie et les parametres. */
-.sign-in{width:min(400px,calc(100% - 32px));border:1px solid #dbe4f0;border-radius:18px;padding:28px;background:#fff;color:#17263d;box-shadow:0 24px 70px rgba(0,0,0,.18)}
+/* Popups et connexion : partage par la page de saisie et les parametres. */
+.sign-in,.modal-overlay{--box:#fff;--strong:#17263d;--soft-text:#64748b;--line:#dbe3ee;--plain:#f8fafc}
+body.dark .sign-in,body.dark .modal-overlay{--box:#192638;--strong:#f2f6fc;--soft-text:#b2c2d6;--line:#34445a;--plain:#111d2c}
+.modal-overlay{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px;overflow:auto;background:rgba(7,18,34,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.modal-overlay[open]{display:flex}
+.modal-overlay::backdrop{background:transparent}
+.modal{width:min(440px,100%);margin:auto;text-align:center;animation:modalAppear .2s ease-out}
+.modal h3{margin:0 0 10px;font-size:22px;font-weight:700}
+.modal p{margin:0 0 22px;font-size:15px;line-height:1.6;color:var(--soft-text);white-space:pre-line;overflow-wrap:anywhere}
+.modal input{width:100%;box-sizing:border-box;min-height:46px;margin:0 0 22px;padding:11px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--plain);color:var(--strong)}
+.modal-actions{display:flex;justify-content:center;gap:10px}
+.modal-actions button{min-height:42px;border-radius:9px;padding:8px 16px;font-weight:650;background:var(--plain);color:var(--strong);border:1px solid var(--line)}
+#modalConfirm{background:#dc2626;color:#fff;border-color:#dc2626}
+#modalConfirm:hover{background:#b91c1c}
+@keyframes modalAppear{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-width:640px){.modal-actions button{flex:1}}
+@media(prefers-reduced-motion:reduce){.modal{animation:none}}
+.sign-in,.modal{border:1px solid var(--line);border-radius:18px;padding:26px;background:var(--box);color:var(--strong);box-shadow:0 24px 70px rgba(0,0,0,.25)}
+.sign-in{width:min(400px,calc(100% - 32px))}
 .sign-in::backdrop{background:#f3f6fb}
 .sign-in h2{margin:0 0 6px;font-size:22px}
-.sign-in p{margin:0 0 18px;font-size:14px;color:#64748b}
+.sign-in p{margin:0 0 18px;font-size:14px;color:var(--soft-text)}
 .sign-in label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
 .sign-in input{width:100%;box-sizing:border-box;min-height:46px;padding:11px 12px;font-size:16px;border:1px solid #cad6e5;border-radius:10px;background:#fff;color:#17263d}
-.sign-in button{width:100%;min-height:46px;margin-top:14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.sign-in button{width:100%;min-height:42px;margin-top:14px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
 .sign-in .sign-in-error{min-height:20px;margin:8px 0 0;color:#b91c1c;font-weight:600}
 .sign-in a{display:block;margin-top:14px;text-align:center;font-size:14px;color:#2563eb}
-body.dark .sign-in{background:#1b2a3d;color:#f2f6fc;border-color:#40556d}
 body.dark .sign-in::backdrop{background:#101b2a}
-body.dark .sign-in p{color:#b2c2d6}
 body.dark .sign-in a{color:#93b8ff}
 body.dark .sign-in .sign-in-error{color:#fca5a5}
 .sign-in-tools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px}
@@ -18,7 +33,8 @@ body.dark .sign-in .sign-in-error{color:#fca5a5}
 .sign-in-tools option{color:#17263d}
 .sign-in .theme-btn{width:44px;min-height:44px;margin:0;font-size:19px;background:transparent;color:inherit;border:1px solid currentColor}
 .sign-in [hidden]{display:none}
-.sign-in #adminRepeat{margin-top:12px}
+.sign-in #adminRepeat,.sign-in #passwordPart,.sign-in #newPasswordPart,.sign-in #loginNew + label{margin-top:12px}
+.sign-in #newPasswordPart p{margin-bottom:12px}
 body.dark .sign-in input{background:#111d2c;color:#f2f6fc;border-color:#40556d}
 
 /* Boutons en relief, enfonces pendant l'appui. Fichier charge par les deux pages. */

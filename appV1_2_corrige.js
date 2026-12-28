@@ -255,72 +255,8 @@
    POPUP DE CONFIRMATION
 ========================================= */
 
-function showConfirm(message, confirmText = "Confirmer", cancelText = "") {
-
-    return new Promise(resolve => {
-
-        const overlay =
-            document.getElementById("modalOverlay");
-
-        const modalText =
-            document.getElementById("modalText");
-
-        const confirmBtn =
-            document.getElementById("modalConfirm");
-
-        const cancelBtn =
-            document.getElementById("modalCancel");
-
-        // Texte de confirmation
-        modalText.textContent = message;
-
-        confirmBtn.textContent = confirmText;
-
-        cancelBtn.textContent = cancelText || tr("Annuler");
-
-        // Afficher le popup
-        overlay.classList.remove("hidden");
-
-        (cancelText ? cancelBtn : confirmBtn).focus(); // Un scan pendant la question ne doit pas la valider.
-
-        function close(result) {
-
-            overlay.classList.add("hidden");
-
-            confirmBtn.removeEventListener("click", onConfirm);
-
-            cancelBtn.removeEventListener("click", onCancel);
-
-            document.removeEventListener("keydown", onKeyDown);
-
-            resolve(result);
-        }
-
-        function onConfirm() {
-            close(true);
-        }
-
-        function onCancel() {
-            close(false);
-        }
-
-        function onKeyDown(event) {
-
-            if (event.key === "Escape") {
-                close(false);
-            }
-
-        }
-
-        confirmBtn.addEventListener("click", onConfirm);
-
-        cancelBtn.addEventListener("click", onCancel);
-
-        document.addEventListener("keydown", onKeyDown);
-
-    });
-
-}
+// Avec deux reponses nommees, le choix sans effet est propose d'abord : un scan pendant la question ne doit pas la valider.
+const showConfirm = (message, yes = "Confirmer", no = "") => InventoryPopup.ask(message, { yes, no: no || tr("Annuler"), focus: no ? "no" : "yes" });
 
 /* =========================================
    SUPPRIMER UN ARTICLE
@@ -672,15 +608,29 @@ async function reset() {
     el.signIn.querySelector('form').addEventListener('submit', async event => {
       event.preventDefault();
       await InventorySharedUsers.pull(true); // Un utilisateur cree sur un autre PC doit pouvoir se connecter.
-      const refused = await InventoryUsers.signIn(el.login.value);
+      const password = $('loginPassword').value, choosing = !$('newPasswordPart').hidden, more = {};
+      if (choosing) {
+        more.newPassword = $('loginNew').value;
+        const weak = more.newPassword.length < 8 ? 'Le mot de passe doit avoir au moins 8 caractères.' : more.newPassword !== $('loginNew2').value ? 'Les deux mots de passe sont différents.' : '';
+        if (weak) { el.loginError.textContent = tr(weak); $('loginNew').focus(); return; }
+      }
+      let refused = await InventoryUsers.signIn(el.login.value, password, more);
+      if (refused === InventoryUsers.ELSEWHERE) {
+        if (!await InventoryUsers.askElsewhere()) { el.loginError.textContent = ''; return; }
+        refused = await InventoryUsers.signIn(el.login.value, password, { ...more, force: true });
+      }
+      if (refused === InventoryUsers.NEW) { $('newPasswordPart').hidden = false; el.loginError.textContent = ''; $('loginNew').focus(); return; }
       if (refused) { el.loginError.textContent = tr(refused); el.login.select(); return; }
       if (InventoryStore.server) { location.reload(); return; } // Les listes ne sont envoyees qu'apres connexion.
       el.signIn.close(); showUser(); el.article.focus();
     });
+    $('passwordPart').hidden = !InventoryStore.server; $('loginPassword').required = Boolean(InventoryStore.server);
+    el.login.addEventListener('input', () => { $('newPasswordPart').hidden = true; });
     el.signIn.addEventListener('cancel', event => event.preventDefault());
     el.signIn.addEventListener('close', showUser);
     el.signOut.addEventListener('click', async () => {
-      clearForm(); await InventoryUsers.signOut();
+      clearForm();
+      try { await InventoryStore.depart(InventoryUsers.signOut); } catch { showStatus('Le serveur ne répond pas.'); return; }
       if (InventoryStore.server) location.reload(); else showUser();
     });
     document.addEventListener('inventory:users', showUser);

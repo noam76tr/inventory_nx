@@ -23,6 +23,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
 - Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
 - Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
+- Avec le serveur : mot de passe par utilisateur, une session par compte, déconnexion automatique, liste des personnes connectées et sauvegarde quotidienne
+- Faire une sauvegarde complète d'un PC, la vérifier, la restaurer et l'importer sur le serveur (⚙ → Sauvegarde et transfert)
 - Garder une copie de secours automatique des listes dans le dossier Excel (sans serveur), et la reprendre
 - Réunir les listes de plusieurs PC dans un seul Excel par un dossier partagé, sans serveur (⚙ → Inventaires → Partagé avec d'autres PC)
 - Scanner avec la caméra du téléphone (⚙ → Scan code-barres), à une adresse HTTPS

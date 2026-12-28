@@ -45,7 +45,6 @@
   </section>
   <section class="status-bar" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="statusMessage">Application prête</span><span id="backupState" class="backup-state" hidden></span></section>
   <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><button type="button" id="importBtn" class="secondary-btn">Importer (JSON)</button><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="exportBtn" class="secondary-btn">Exporter (JSON)</button><select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select><button type="button" id="exportExcelBtn" class="secondary-btn">Exporter (Excel)</button><button type="button" id="folderBtn" class="secondary-btn">Dossier Excel</button><button type="button" id="exportCsvBtn" class="secondary-btn">Exporter (CSV)</button><button type="button" id="sendBtn" class="primary-btn" disabled>Envoyer (bientôt)</button></section>
-  <div id="modalOverlay" class="modal-overlay hidden"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h3 id="modalTitle">Confirmation</h3><p id="modalText"></p><div class="modal-actions"><button type="button" id="modalCancel">Annuler</button><button type="button" id="modalConfirm">Confirmer</button></div></div></div>
   <div id="loader" class="loader hidden" aria-label="Chargement"><div class="spinner"></div></div>
   <dialog id="cameraDialog" class="camera">
     <div class="camera-view"><video id="cameraVideo" playsinline muted></video><span class="camera-frame" aria-hidden="true"></span></div>
@@ -58,6 +57,10 @@
       <h2>Connexion</h2><p>Votre prénom, un point, puis le début de votre nom.</p>
       <label for="loginInput">Nom de connexion</label>
       <input autofocus id="loginInput" type="text" placeholder="prenom.n" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <div id="passwordPart" hidden><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" maxlength="200"></div>
+      <div id="newPasswordPart" hidden><p>Première connexion : choisissez votre mot de passe. Vous seul le connaîtrez.</p>
+        <label for="loginNew">Nouveau mot de passe</label><input id="loginNew" type="password" autocomplete="new-password" maxlength="200">
+        <label for="loginNew2">Confirmer le mot de passe</label><input id="loginNew2" type="password" autocomplete="new-password" maxlength="200"></div>
       <p id="loginError" class="sign-in-error" role="alert"></p>
       <button type="submit">Se connecter</button>
       <a href="settings_multilingue.html">Espace administrateur</a>
@@ -65,6 +68,7 @@
   </dialog>
   <script src="config.js"></script>
   <script src="i18n.js"></script>
+  <script src="popup.js"></script>
   <script src="inventories.js"></script>
   <script src="sync.js"></script>
   <script src="store.js"></script>
@@ -77,5 +81,6 @@
   <script src="shared_users.js"></script>
   <script src="camera.js"></script>
   <script src="appV1_2_corrige.js"></script>
+  <script src="session.js"></script>
 </body>
 </html>

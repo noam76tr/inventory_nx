@@ -46,11 +46,13 @@
     bar.classList.toggle('is-done', !on); // Montrer le resultat un instant.
     if (!on) closing = setTimeout(() => bar.classList.remove('is-done'), 2500);
   }
-  addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+  addEventListener('beforeunload', event => { if (dirty && !InventoryStore.leaving()) event.preventDefault(); });
 
   function validate(values) {
     const qty = Number(values.defaultQuantity);
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 999999) return 'La quantité par défaut doit être un entier entre 1 et 999999.';
+    const idle = Number(values.idleMinutes);
+    if (!Number.isSafeInteger(idle) || idle < 2 || idle > 720) return 'La déconnexion automatique doit être entre 2 et 720 minutes.';
     if (values.useServer && !/^https?:\/\/[^\s/]+/.test(values.serverUrl)) return 'L’adresse du serveur doit commencer par http:// ou https://.';
     if (values.sharedFolder) {
       if (values.useServer) return 'Choisissez soit le serveur, soit le dossier partagé.';
@@ -130,8 +132,8 @@
     announce('Modifications abandonnées : les réglages enregistrés sont gardés.');
   });
 
-  document.getElementById('resetSettings').addEventListener('click', () => {
-    if (!confirm(tr('Rétablir les valeurs par défaut ? Les modifications seront enregistrées uniquement après avoir cliqué sur Enregistrer.'))) return;
+  document.getElementById('resetSettings').addEventListener('click', async () => {
+    if (!await InventoryPopup.ask(tr('Rétablir les valeurs par défaut ? Les modifications seront enregistrées uniquement après avoir cliqué sur Enregistrer.'))) return;
     apply(defaults); changed(true);
     announce('Valeurs par défaut chargées. Cliquez sur Enregistrer.');
   });

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="users.css">
   <script src="config.js" defer></script>
   <script src="i18n.js" defer></script>
+  <script src="popup.js" defer></script>
   <script src="inventories.js" defer></script>
   <script src="sync.js" defer></script>
   <script src="store.js" defer></script>
@@ -24,6 +25,10 @@
   <script src="settings_catalog.js" defer></script>
   <script src="settings_users.js" defer></script>
   <script src="settings_transfer.js" defer></script>
+  <script src="transfer.js" defer></script>
+  <script src="settings_backup.js" defer></script>
+  <script src="settings_sessions.js" defer></script>
+  <script src="session.js" defer></script>
 </head>
 <body>
   <div class="settings-layout">
@@ -34,11 +39,13 @@
         <a href="#appearance" class="nav-link">Apparence</a>
         <a href="#languages" class="nav-link">Langues</a>
         <a href="#users" class="nav-link">Utilisateurs</a>
+        <a href="#sessions" class="nav-link">Connexions</a>
         <a href="#inventories" class="nav-link">Inventaires</a>
         <a href="#catalog" class="nav-link">Catalogue articles</a>
         <a href="#scanner" class="nav-link">Scan code-barres</a>
         <a href="#exports" class="nav-link">Exports</a>
         <a href="#server" class="nav-link">Serveur</a>
+        <a href="#fullBackup" class="nav-link">Sauvegarde et transfert</a>
         <a href="#sharepoint" class="nav-link">SharePoint</a>
         <a href="#transfer" class="nav-link">Copier la configuration</a>
         <a href="#defaults" class="nav-link">Valeurs par défaut</a>
@@ -107,6 +114,19 @@
           <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
         </div>
         <p id="usersMessage" class="users-message" role="status" aria-live="polite"></p>
+      </section>
+      <section class="settings-card" id="sessions" aria-labelledby="sessionsTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">⏻</span><div><h2 id="sessionsTitle">Connexions</h2><p>Déconnexion automatique et personnes connectées.</p></div></div>
+        <p id="sessionsPc" class="help-text">Disponible seulement avec le serveur : sans lui, l'application ne sait pas qui est connecté sur les autres PC.</p>
+        <div id="sessionsServer" hidden>
+          <label class="field short-field">Déconnexion automatique après (minutes sans activité)<input type="number" form="settingsForm" name="idleMinutes" value="30" min="2" max="720" step="1"></label>
+          <p class="help-text">Pour tout le monde, administrateur compris. Un avertissement s'affiche 1 minute avant.</p>
+          <div id="sessionsList">
+            <div class="users-scroll"><table class="users-table"><thead><tr><th>Utilisateur</th><th>Appareil</th><th>Connecté depuis</th><th>Dernière activité</th><th>Actions</th></tr></thead><tbody id="sessionsBody"></tbody></table></div>
+            <p class="help-text">Une personne déconnectée peut se reconnecter. Pour l'en empêcher, désactivez son compte dans Utilisateurs.</p>
+            <p id="sessionsMessage" class="users-message" role="status" aria-live="polite"></p>
+          </div>
+        </div>
       </section>
       <section class="settings-card" id="inventories" aria-labelledby="inventoriesTitle">
         <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><div><h2 id="inventoriesTitle">Inventaires</h2><p>Créer un inventaire et choisir celui en cours.</p></div></div>
@@ -180,9 +200,25 @@
             <label class="field">Adresse du serveur<input type="url" form="settingsForm" name="serverUrl" placeholder="http://serveur:3000" maxlength="300"></label>
             <div class="section-actions"><button type="button" id="testServer" class="outline-btn">Tester le serveur</button></div>
             <p id="serverResult" class="users-message" role="status" aria-live="polite"></p>
-            <p class="help-text">Le service informatique installe le serveur et donne son adresse. L'application s'ouvrira alors directement sur le serveur. Les inventaires de ce navigateur ne sont pas envoyés : exportez-les d'abord en JSON.</p>
+            <p class="help-text">Le service informatique installe le serveur et donne son adresse. L'application s'ouvrira alors directement sur le serveur. Les inventaires de ce navigateur ne sont pas envoyés tout seuls : utilisez d'abord la rubrique Sauvegarde et transfert.</p>
           </div>
         </section>
+      <section class="settings-card" id="fullBackup" aria-labelledby="fullTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">⛁</span><div><h2 id="fullTitle">Sauvegarde et transfert</h2><p>Tout garder dans un fichier, puis le copier sur le serveur.</p></div></div>
+        <div id="fullPc">
+          <p class="help-text">Le fichier contient toutes les listes, le catalogue, les utilisateurs et les réglages de ce navigateur, sans aucun mot de passe. Rien n'est effacé ici.</p>
+          <div class="section-actions"><button type="button" id="makeFull" class="save-btn">1. Faire une sauvegarde complète</button><button type="button" id="checkFull" class="outline-btn">2. Vérifier une sauvegarde</button><button type="button" id="restoreFull" class="outline-btn" hidden>Restaurer cette sauvegarde</button></div>
+          <p class="help-text">Pour passer au serveur : faites la sauvegarde sur chaque PC, puis ouvrez cette même page sur le serveur et importez les fichiers un par un.</p>
+        </div>
+        <div id="fullServer" hidden>
+          <p id="dailyState" class="help-text"></p>
+          <p class="help-text">Importez un fichier par PC. Les différences sont montrées avant l'import, et le serveur fait d'abord une copie de sécurité.</p>
+          <div class="section-actions"><button type="button" id="chooseFull" class="save-btn">Choisir une sauvegarde de PC</button></div>
+        </div>
+        <input type="file" id="fullFile" accept=".json,application/json" hidden>
+        <p id="fullMessage" class="users-message" role="status" aria-live="polite"></p>
+        <div id="fullResult"></div>
+      </section>
         <section class="settings-card" id="sharepoint" aria-labelledby="sharepointTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">☁</span><div><h2 id="sharepointTitle">SharePoint et Power Automate</h2><p>Paramètres de connexion, sans secrets ni mots de passe.</p></div></div>
           <label class="switch-row"><span><strong>Utiliser SharePoint</strong><small>Inutile si vous utilisez un dossier partagé. Activé : affiche les options à configurer. L'envoi vers SharePoint n'est pas encore disponible.</small></span><input type="checkbox" form="settingsForm" name="useSharepoint" aria-controls="sharepointOptions"></label>

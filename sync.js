@@ -42,6 +42,24 @@
     }
     return result;
   }
-  const api = { TYPES, diff, apply };
+  // Majuscule au debut de chaque partie du nom (« jean-pierre » -> « Jean-Pierre ») ; le reste n'est pas change.
+  const capital = text => String(text || '').replace(/(^|[\s'’-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
+  // « Marie Martin » -> marie.m ; accents, espaces et apostrophes retires.
+  const clean = text => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}-]/gu, '');
+  // Si le login est pris, ajouter une lettre du nom (marie.mo), puis un numero.
+  function makeLogin(first, last, users) {
+    const [start, end] = [clean(first), [...clean(last)]];
+    if (!start || !end.length) return '';
+    const used = new Set(users.map(user => user.login));
+    for (let length = 1; length <= end.length; length++) {
+      const login = `${start}.${end.slice(0, length).join('')}`;
+      if (!used.has(login)) return login;
+    }
+    let number = 2;
+    while (used.has(`${start}.${end.join('')}${number}`)) number++;
+    return `${start}.${end.join('')}${number}`;
+  }
+  const samePerson = (a, b) => clean(a.first) === clean(b.first) && clean(a.last) === clean(b.last);
+  const api = { TYPES, diff, apply, capital, clean, makeLogin, samePerson };
   if (typeof module !== 'undefined') module.exports = api; else root.InventorySync = api;
 })(typeof window === 'undefined' ? globalThis : window);
