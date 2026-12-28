@@ -8,7 +8,7 @@
   const notice = document.getElementById('settingsNotice');
   if (!form) return;
 
-  const fields = [...form.querySelectorAll('[name]')];
+  const fields = [...form.elements].filter(field => field.name); // Relies par form="settingsForm", dans toutes les rubriques.
   // Un <select> n'a pas de defaultValue : prendre l'option marquee par defaut, sinon la premiere.
   function defaultOf(field) {
     if (field.type === 'checkbox') return field.defaultChecked;
@@ -32,12 +32,15 @@
   }
 
   function announce(message) { status.textContent = tr(message); }
-  // Changement non enregistre : le bouton Enregistrer reste visible partout, et le navigateur previent avant de quitter.
-  let dirty = false;
+  // La barre d'enregistrement apparait seulement apres un changement, et le navigateur previent avant de quitter.
+  let dirty = false, closing = 0;
   function changed(on) {
     dirty = on;
-    document.querySelector('.form-footer').classList.toggle('is-dirty', on);
-    document.getElementById('cancelSettings').hidden = !on;
+    clearTimeout(closing);
+    const bar = document.querySelector('.form-footer');
+    bar.classList.toggle('is-dirty', on);
+    bar.classList.toggle('is-done', !on); // Montrer le resultat un instant.
+    if (!on) closing = setTimeout(() => bar.classList.remove('is-done'), 2500);
   }
   addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
 
@@ -108,12 +111,12 @@
     }
   });
 
-  for (const type of ['input', 'change']) form.addEventListener(type, () => { changed(true); announce('Modifications non enregistrées'); });
+  for (const type of ['input', 'change']) document.addEventListener(type, event => { if (event.target.form === form) { changed(true); announce('Modifications non enregistrées'); } });
 
   // La langue par defaut s'applique des qu'elle est choisie : retenir celle d'avant, pour « Ne pas enregistrer ».
   const languageField = form.elements.defaultLanguage;
   let languageBefore = '';
-  form.addEventListener('change', event => { if (event.target === languageField && !languageBefore) languageBefore = InventoryI18n.getLanguage(); }, true); // Avant i18n.js.
+  document.addEventListener('change', event => { if (event.target === languageField && !languageBefore) languageBefore = InventoryI18n.getLanguage(); }, true); // Avant i18n.js.
   document.getElementById('cancelSettings').addEventListener('click', () => {
     if (languageBefore) InventoryI18n.setLanguage(languageBefore);
     load(); changed(false);
@@ -158,8 +161,7 @@
 
   // Emplacement des donnees : ce navigateur, ou le serveur de l'entreprise.
   document.getElementById('serverChoice').hidden = Boolean(InventoryStore.server);
-  document.getElementById('shared').hidden = Boolean(InventoryStore.server);
-  document.querySelector('[href="#shared"]').hidden = Boolean(InventoryStore.server);
+  document.getElementById('sharedPart').hidden = Boolean(InventoryStore.server);
   document.getElementById('serverActive').hidden = !InventoryStore.server;
   document.getElementById('testServer').addEventListener('click', async () => {
     const result = document.getElementById('serverResult');

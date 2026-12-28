@@ -33,12 +33,12 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 **Answering**
 - Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
 - One topic per conversation: suggest a new one when the subject changes. This file holds the context.
-- Keep this file under 9 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
+- Keep this file under 9.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
 | File | Role |
 |---|---|
-| `index_multilingue.html` | Entry page |
+| `index.html` | Entry page |
 | `appV1_2_corrige.js` | Entry logic, one IIFE |
 | `settings_multilingue.html` / `.js` | Settings: `apply`, `collect`, `validate`, `load` |
 | `i18n.js` | Translations; `window.InventoryI18n` (`t`, `setLanguage`, `getLanguage`), event `inventory:language` |
@@ -50,6 +50,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen. Shared folder (`sharedFolder`): the Excel combines every PC's `shared` copy; those are never restored (double count) |
 | `shared_users.js` | `InventorySharedUsers`: user list in the shared folder; that file is the reference, the admin writes it |
 | `settings_transfer.js` | Export / import of the configuration (no counted items, no password), and its automatic copy in the chosen folder |
+| `camera.js` | Phone camera as barcode reader; loads `zxing.min.js` (vendored, never read it) when the browser has no `BarcodeDetector` |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
@@ -99,6 +100,8 @@ Never rename a key or change the row shape without a migration: users would lose
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - Settings: admin (password) changes them, a signed-in `leader` sees them read-only, a `user` has no access. User sign-in ends the admin session.
+- Every setting has `form="settingsForm"` and can sit in any section; the save bar shows only after a change.
+- After each merge, send the user a zip of the site files (`PAGES` in `server/server.js` + README.md).
 - Raise the version badge in `settings_multilingue.html` when a visible change is merged.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Settings are for the admin only: password chosen on first opening, ⚙ hidden for signed-in users. In PC mode this is **not real security**: never present it as such.

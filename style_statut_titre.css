@@ -228,3 +228,19 @@ body.dark .inventory-select{color:#93b8ff}
 .backup-state[hidden]{display:none}
 .backup-state.is-warning{color:#92400e}
 body.dark .backup-state.is-warning{color:#fcd34d}
+.camera-btn[hidden]{display:none}
+.camera-btn{min-height:52px}
+.camera{width:min(560px,calc(100vw - 20px));margin:auto;padding:14px;border:0;border-radius:18px;background:var(--surface);color:var(--text)}
+.camera::backdrop{background:rgba(8,16,30,.75)}
+.camera-view{position:relative;overflow:hidden;border-radius:12px;background:#000;aspect-ratio:3/4;max-height:62vh;width:100%}
+.camera-view video{width:100%;height:100%;object-fit:cover}
+.camera-frame{position:absolute;left:8%;right:8%;top:34%;height:32%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.32)}
+#cameraMessage{min-height:44px;margin:12px 2px;font-size:16px;font-weight:700}
+.camera .secondary-btn{width:100%;min-height:50px}
+.camera-btn{grid-column:1/-1;width:100%;margin:0 0 10px;border-radius:12px}
+@media(max-width:580px){
+#tableBody td:first-child,table thead th:first-child{display:none}
+table{min-width:0!important}
+#tableBody td,table thead th{padding-left:9px;padding-right:9px}
+#tableBody td:nth-child(2){overflow-wrap:anywhere}
+}

@@ -35,7 +35,7 @@
       <div class="field article-column"><label for="articleInput">Article <span class="required">*</span></label><input id="articleInput" list="articleList" type="text" placeholder="Ex. A1001" autocomplete="off" spellcheck="false" required aria-describedby="articleError"><datalist id="articleList"></datalist><small id="articleError" class="field-error" aria-live="polite"></small></div>
       <div class="field quantity-column"><label for="quantityInput">Quantité <span class="required">*</span></label><input id="quantityInput" type="number" min="1" step="1" value="1" inputmode="numeric" required aria-describedby="quantityError"><small id="quantityError" class="field-error" aria-live="polite"></small></div>
       <div class="field type-column"><label for="typeInput">Type <span class="required">*</span></label><select id="typeInput" required aria-describedby="typeError"><option value="Stock">Stock</option><option value="Défectueux">Défectueux</option></select><small id="typeError" class="field-error" aria-live="polite"></small></div>
-      <div class="field button-column"><button type="button" id="addBtn">＋ Ajouter</button></div>
+      <div class="field button-column"><button type="button" id="cameraBtn" class="secondary-btn camera-btn" hidden>📷 Scanner avec la caméra</button><button type="button" id="addBtn">＋ Ajouter</button></div>
     </div>
   </section>
   <section class="inventory-panel" aria-labelledby="listTitle">
@@ -47,6 +47,11 @@
   <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><button type="button" id="importBtn" class="secondary-btn">Importer (JSON)</button><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="exportBtn" class="secondary-btn">Exporter (JSON)</button><select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select><button type="button" id="exportExcelBtn" class="secondary-btn">Exporter (Excel)</button><button type="button" id="folderBtn" class="secondary-btn">Dossier Excel</button><button type="button" id="exportCsvBtn" class="secondary-btn">Exporter (CSV)</button><button type="button" id="sendBtn" class="primary-btn" disabled>Envoyer (bientôt)</button></section>
   <div id="modalOverlay" class="modal-overlay hidden"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h3 id="modalTitle">Confirmation</h3><p id="modalText"></p><div class="modal-actions"><button type="button" id="modalCancel">Annuler</button><button type="button" id="modalConfirm">Confirmer</button></div></div></div>
   <div id="loader" class="loader hidden" aria-label="Chargement"><div class="spinner"></div></div>
+  <dialog id="cameraDialog" class="camera">
+    <div class="camera-view"><video id="cameraVideo" playsinline muted></video><span class="camera-frame" aria-hidden="true"></span></div>
+    <p id="cameraMessage" role="status" aria-live="polite"></p>
+    <button type="button" id="cameraClose" class="secondary-btn">Fermer la caméra</button>
+  </dialog>
   <dialog id="signIn" class="sign-in">
     <form>
       <div class="sign-in-tools"><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
@@ -70,6 +75,7 @@
   <script src="backup.js"></script>
   <script src="users.js"></script>
   <script src="shared_users.js"></script>
+  <script src="camera.js"></script>
   <script src="appV1_2_corrige.js"></script>
 </body>
 </html>

@@ -111,7 +111,7 @@
     say('Mot de passe administrateur changé.');
   });
   $('changePassword').addEventListener('click', () => { $('adminCreate').hidden = false; $('newPassword').focus(); });
-  $('adminSignOut').addEventListener('click', async () => { await users.signOutAdmin(); location.href = 'index_multilingue.html'; });
+  $('adminSignOut').addEventListener('click', async () => { await users.signOutAdmin(); location.href = 'index.html'; });
   $('userForm').addEventListener('submit', async event => {
     event.preventDefault();
     const [first, last] = [users.capital($('userFirst').value.trim()), users.capital($('userLast').value.trim())];

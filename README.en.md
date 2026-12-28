@@ -23,7 +23,8 @@ It runs directly in the browser, with nothing to install.
 - Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
 - After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
 - Keep an automatic backup copy of the lists in the Excel folder (without a server), and restore it
-- Combine the lists of several PCs in one Excel file through a shared folder, without a server (⚙ → Shared folder)
+- Combine the lists of several PCs in one Excel file through a shared folder, without a server (⚙ → Inventories → Shared with other PCs)
+- Scan with the phone's camera (⚙ → Barcode scan), at an HTTPS address
 - Export the configuration of one PC and import it on the others (⚙ → Copy the configuration); it is also copied to the Excel folder, to restore it if the browser is cleared
 - Manage several inventories (⚙ → Inventories) and switch between them on the entry page
 - Close or archive each inventory: the list can still be viewed and exported, but no longer changed
@@ -32,7 +33,7 @@ It runs directly in the browser, with nothing to install.
 ## How to use it
 
 1. Download the project: **Code → Download ZIP**, then extract the folder.
-2. Open `index_multilingue.html` in a browser.
+2. Open `index.html` in a browser.
 3. Enter the item, quantity and type, then press **Enter**.
 
 Use the ⚙ button to open the settings. The app starts in French: choose **English** from the list at the top of the page.
@@ -52,7 +53,7 @@ They are never sent to GitHub. With the server, they are saved on it and shared.
 
 | File | Purpose |
 |---|---|
-| `index_multilingue.html` | Entry page |
+| `index.html` | Entry page |
 | `appV1_2_corrige.js` | Entry page logic |
 | `style_statut_titre.css` | Entry page styles |
 | `settings_multilingue.html` | Settings page |

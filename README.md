@@ -23,7 +23,8 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 - Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
 - Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
 - Garder une copie de secours automatique des listes dans le dossier Excel (sans serveur), et la reprendre
-- Réunir les listes de plusieurs PC dans un seul Excel par un dossier partagé, sans serveur (⚙ → Dossier partagé)
+- Réunir les listes de plusieurs PC dans un seul Excel par un dossier partagé, sans serveur (⚙ → Inventaires → Partagé avec d'autres PC)
+- Scanner avec la caméra du téléphone (⚙ → Scan code-barres), à une adresse HTTPS
 - Exporter la configuration d'un PC et l'importer sur les autres (⚙ → Copier la configuration) ; elle est aussi copiée dans le dossier Excel, pour la reprendre si le navigateur est vidé
 - Gérer plusieurs inventaires (⚙ → Inventaires) et passer de l'un à l'autre dans la page de saisie
 - Fermer ou archiver chaque inventaire : la liste reste visible et exportable, mais n'est plus modifiable
@@ -32,7 +33,7 @@ Elle fonctionne directement dans le navigateur, sans rien installer.
 ## Utilisation
 
 1. Télécharger le projet : **Code → Download ZIP**, puis extraire le dossier.
-2. Ouvrir `index_multilingue.html` dans un navigateur.
+2. Ouvrir `index.html` dans un navigateur.
 3. Saisir l'article, la quantité et le type, puis appuyer sur **Entrée**.
 
 Les réglages s'ouvrent avec le bouton ⚙.
@@ -52,7 +53,7 @@ Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés d
 
 | Fichier | Rôle |
 |---|---|
-| `index_multilingue.html` | Page de saisie |
+| `index.html` | Page de saisie |
 | `appV1_2_corrige.js` | Fonctionnement de la saisie |
 | `style_statut_titre.css` | Apparence de la page de saisie |
 | `settings_multilingue.html` | Page des paramètres |

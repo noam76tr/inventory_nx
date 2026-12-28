@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const page = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
-const APP = page('index_multilingue.html'), SETTINGS = page('settings_multilingue.html');
+const APP = page('index.html'), SETTINGS = page('settings_multilingue.html');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-'));
 let total = 0, failed = 0;
 function same(name, actual, expected) {
@@ -54,7 +54,7 @@ function same(name, actual, expected) {
   await s.click('#saveSettings'); await s.reload();
   same('parametres gardes', await selects(), ['all', 'fr', 'dark']);
   // Ne pas enregistrer, et valeurs par defaut dans leur rubrique
-  same('rien a annuler', await s.isVisible('#cancelSettings'), false);
+  same('rien a enregistrer : pas de barre', await s.isVisible('.form-footer'), false);
   await s.selectOption('[name=theme]', 'light'); await s.selectOption('[name=defaultLanguage]', 'en'); await s.click('#cancelSettings');
   same('modifications abandonnees', [await selects(), await text(s, 'h1'), await s.isVisible('#cancelSettings'), await s.evaluate(() => JSON.parse(localStorage.inventory_settings_v1).theme)], [['all', 'fr', 'dark'], 'Paramètres', false, 'dark']);
   await Promise.all([s.waitForEvent('dialog').then(d => d.accept()), s.click('#defaults #resetSettings')]); same('valeurs par defaut a confirmer', [await selects(), await s.isVisible('#cancelSettings')], [['all', 'fr', 'light'], true]);
@@ -121,7 +121,7 @@ function same(name, actual, expected) {
 
   // Langue pour l'administrateur
   await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', await text(x, 'h1'), 'Settings');
-  await x.click('#saveSettings'); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
+  await x.evaluate(() => settingsForm.requestSubmit()); await x.waitForTimeout(50); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
 
   // Un fichier par annee
   const y = await open(APP);
@@ -157,7 +157,7 @@ function same(name, actual, expected) {
   // Plusieurs inventaires : ancien reglage repris, choix dans la page de saisie, statut propre a chacun
   const m = await open(APP);
   await m.evaluate(() => { localStorage.setItem('inventory_settings_v1', JSON.stringify({ inventoryId: 'VIEUX', inventoryStatus: 'closed' })); localStorage.setItem('inventory_data:AUTRE', JSON.stringify([{ article: 'Z', quantity: 1, type: 'Stock' }])); });
-  await m.goto(SETTINGS); await m.click('#saveSettings'); await m.reload();
+  await m.goto(SETTINGS); await m.evaluate(() => settingsForm.requestSubmit()); await m.waitForTimeout(50); await m.reload();
   same('ancien reglage repris', await m.evaluate(() => InventoryList.data()).then(d => [d.current, d.items.map(i => i.id + i.status).sort()]), ['VIEUX', ['AUTREopen', 'VIEUXclosed']]);
   await create(m, 'autre'); same('doublon refuse', await text(m, '#inventoriesMessage'), 'Cet identifiant existe déjà.');
   await create(m, 'NEUF', 'Dépôt <b>'); same('nouveau en cours', await m.evaluate(() => InventoryList.data().current), 'NEUF');
@@ -203,7 +203,7 @@ function same(name, actual, expected) {
   // Copie de secours et comptage sur deux jours (dossier simule : il demande une adresse http)
   const web = require('http').createServer((q, a) => fs.readFile(path.join(__dirname, '..', path.basename(q.url)), (e, data) => { a.writeHead(e ? 404 : 200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css' }[path.extname(q.url)] || 'text/html; charset=utf-8' }); a.end(data); }));
   await new Promise(done => web.listen(0, '127.0.0.1', done));
-  const site = `http://127.0.0.1:${web.address().port}/index_multilingue.html`;
+  const site = `http://127.0.0.1:${web.address().port}/index.html`;
   const j = await open(site); await j.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle('Excel', { create: true })); }); await j.reload();
   const said = t => j.waitForFunction(e => backupState.textContent.includes(e), t), sheet = () => j.evaluate(async () => (await (await (await InventoryFiles.current()).getFileHandle('inventaire_2026.xlsx')).getFile()).text());
   const list = () => j.locator('#tableBody tr').evaluateAll(r => r.map(x => x.children[1].textContent + '=' + x.children[2].textContent).sort());
@@ -237,7 +237,7 @@ function same(name, actual, expected) {
   const before = await sheet(); await j.click('#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
 
   // Utilisateurs dans le dossier partage, et configuration copiee sur un PC neuf
-  const conf = site.replace('index_', 'settings_'), logins = () => j.evaluate(() => InventoryUsers.list().map(x => x.login + (x.active ? '' : '-')).join());
+  const conf = site.replace('index.html', 'settings_multilingue.html'), logins = () => j.evaluate(() => InventoryUsers.list().map(x => x.login + (x.active ? '' : '-')).join());
   const asAdmin = () => j.evaluate(() => { localStorage.setItem('inventory_admin', '{}'); sessionStorage.setItem('inventory_admin_session', '1'); });
   const user = async (first, last) => { await j.fill('#userFirst', first); await j.fill('#userLast', last); await j.click('#userForm button'); await j.waitForTimeout(120); };
   const pick = async () => { await j.click('#chooseFolder'); await j.waitForFunction(() => inventoriesMessage.textContent.startsWith('Dossier choisi. ')); };
@@ -269,6 +269,27 @@ function same(name, actual, expected) {
   same('tout est repris', await j.evaluate(() => [JSON.parse(localStorage.inventory_settings_v1).excelName, InventoryUsers.list().map(x => x.login), InventoryList.data().current, JSON.parse(localStorage['inventory_data:INV-2026-W']).map(r => r.article + r.quantity)]), ['Depot_{annee}', ['lea.r'], 'INV-2026-W', ['W17']]);
   await j.setInputFiles('#configFile', path.join(tmp, 'c.csv')); await j.waitForTimeout(80); same('mauvais fichier refuse', (await text(j, '#transferMessage')).startsWith('Ce fichier'), true);
   web.close();
+
+  // Telephone : bouton Camera selon le reglage, et lecture d'un vrai EAN-13 filme par une fausse camera
+  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+  const flip = b => b.replace(/./g, c => 1 - c), ean = '3760123456784', half = [...ean].map(Number);
+  const bars = '101' + half.slice(1, 7).map((d, i) => PARITY[half[0]][i] === 'L' ? L[d] : [...flip(L[d])].reverse().join('')).join('') + '01010' + half.slice(7).map(d => flip(L[d])).join('') + '101';
+  const W = 640, H = 480, luma = Buffer.alloc(W * H, 235);
+  for (let y = 160; y < 320; y++) for (let i = 0; i < bars.length * 4; i++) if (bars[i >> 2] === '1') luma[y * W + 130 + i] = 16;
+  fs.writeFileSync(path.join(tmp, 'camera.y4m'), Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420jpeg\nFRAME\n`), luma, Buffer.alloc(W * H / 2, 128)]));
+  const filming = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(tmp, 'camera.y4m')}`] });
+  const mobile = await (await filming.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR' })).newPage(); mobile.setDefaultTimeout(6000);
+  mobile.on('pageerror', e => errors.push(e.message));
+  await mobile.goto(APP); same('camera non activee', await mobile.isVisible('#cameraBtn'), false);
+  const tune = values => mobile.evaluate(v => localStorage.setItem('inventory_settings_v1', JSON.stringify(v)), values).then(() => mobile.reload());
+  await tune({ phoneCamera: true }); await mobile.click('#cameraBtn'); await mobile.waitForSelector('#cameraDialog', { state: 'hidden' });
+  same('code dans le champ', [await mobile.inputValue('#articleInput'), await count(mobile), await mobile.evaluate(() => cameraVideo.srcObject)], [ean, 0, null]);
+  await tune({ phoneCamera: true, autoAddScan: true }); await mobile.click('#cameraBtn'); await mobile.waitForFunction(c => cameraMessage.textContent.startsWith(c), ean); await mobile.waitForTimeout(2200);
+  same('code ajoute une seule fois', await mobile.evaluate(() => JSON.parse(localStorage['inventory_data:INV-2026-12-08']).map(r => [r.article, r.quantity])), [[ean, 1]]);
+  await mobile.click('#cameraClose'); same('camera eteinte', await mobile.evaluate(() => cameraVideo.srcObject), null);
+  for (const url of [APP, SETTINGS]) { await mobile.goto(url); same('pas de debordement sur telephone', await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); }
+  await filming.close();
+  const desk = await open(APP); await desk.evaluate(() => localStorage.setItem('inventory_settings_v1', JSON.stringify({ phoneCamera: true }))); await desk.reload(); same('pas de camera sur PC', await desk.isVisible('#cameraBtn'), false);
 
   // Administrateur et utilisateurs
   const u = await open(APP, 'fr-FR', false);

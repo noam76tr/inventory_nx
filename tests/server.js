@@ -145,9 +145,9 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await local.fill('[name=serverUrl]', URL_); await local.click('#testServer'); await local.waitForFunction(() => /trouvé|Aucun/.test(serverResult.textContent));
   same('test du serveur', await local.textContent('#serverResult'), 'Serveur trouvé.');
   await local.check('[name=useServer]', { force: true }); await local.click('#saveSettings');
-  await local.goto(file('index_multilingue.html')); await local.waitForURL(`${URL_}/`);
+  await local.goto(file('index.html')); await local.waitForURL(`${URL_}/`);
   await stop();
-  await local.goto(file('index_multilingue.html')); await local.waitForSelector('#serverNotice:not([hidden])');
+  await local.goto(file('index.html')); await local.waitForSelector('#serverNotice:not([hidden])');
   same('serveur absent : bloque', await local.isDisabled('#addBtn'), true);
   same('nouveau mot de passe admin', spawnSync(process.execPath, [path.join(__dirname, '../server/reset-admin.js')], { env: { ...process.env, DATA_DIR: tmp, ADMIN_PASSWORD: 'motdepasse3' } }).status, 0);
   await start(port);

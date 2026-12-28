@@ -14,7 +14,7 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), backup: $('backupState'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
-    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), year: $('exportYear'), folder: $('folderBtn'),
+    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), camera: $('cameraBtn'), year: $('exportYear'), folder: $('folderBtn'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -519,11 +519,24 @@ async function reset() {
       if (!el.article.value && performance.now() - addedAt < 500) { event.preventDefault(); event.stopImmediatePropagation(); }
     });
   }
+  // Camera : avec l'ajout automatique, chaque code est ajoute et la camera reste ouverte ; sinon, le champ Article est rempli.
+  function scanWithCamera() {
+    InventoryCamera.open(code => {
+      const automatic = settings.autoAddScan === true && editId === null;
+      if (el.quantity.value.trim() === '') el.quantity.value = String(settings.defaultQuantity || 1);
+      el.article.value = code;
+      if (!automatic) { clearErrors(); showStatus('Code scanné : vérifiez la quantité, puis ajoutez.'); setTimeout(() => el.quantity.focus()); return { more: false }; }
+      const before = JSON.stringify(rows);
+      addOrUpdate();
+      if (JSON.stringify(rows) === before) return { more: false }; // Refuse : l'erreur est affichee dans la page.
+      return { message: tr(lastStatus), more: true };
+    });
+  }
   let unreachable = false; // Serveur choisi dans les parametres, mais sans reponse.
   function isLocked() { return unreachable || ['closed', 'archived'].includes(inventory.status); }
   function applyLock() {
     const locked = isLocked();
-    for (const control of [el.article, el.quantity, el.type, el.add, el.reset, el.import]) if (control) control.disabled = locked;
+    for (const control of [el.article, el.quantity, el.type, el.add, el.camera, el.reset, el.import]) if (control) control.disabled = locked;
     if (el.lockNotice) el.lockNotice.hidden = !locked || unreachable;
     if (el.serverNotice) el.serverNotice.hidden = !unreachable;
     if (el.editNote) el.editNote.hidden = locked;
@@ -592,6 +605,10 @@ async function reset() {
       });
   }
   function bind() {
+    if (el.camera) {
+      el.camera.hidden = settings.phoneCamera !== true || !InventoryCamera.isPhone();
+      el.camera.addEventListener('click', scanWithCamera);
+    }
     bindScanner(); // Avant l'ecouteur Entree ci-dessous.
     el.add.addEventListener('click', addOrUpdate);
     for (const input of [el.article, el.quantity, el.type]) {
