@@ -279,3 +279,15 @@ body::before{content:'';position:fixed;z-index:49;top:0;left:0;right:0;height:ca
 .logo-section h1{font-size:18px}
 .header-status-card{padding:2px 8px}
 #inventoryId,.inventory-select{margin-top:3px}}
+
+/* Cadres en relief, bombes comme un bouton : reflet en haut a gauche, arrondi ombre en bas a droite. */
+:is(.top-header,.entry-panel,.inventory-panel,.status-bar){border-top:2px solid var(--primary);box-shadow:-2px -2px 4px rgba(24,47,85,.16),1px 2px 1px rgba(20,35,60,.55),4px 7px 9px rgba(24,47,85,.34)}
+:is(.top-header,.entry-panel,.inventory-panel,.status-bar)::after{content:'';position:absolute;inset:0;z-index:5;border-radius:inherit;pointer-events:none;box-shadow:inset 2px 2px 2px #fff,inset -1px -1px 1px rgba(40,60,95,.45),inset -4px -7px 8px rgba(60,85,125,.36),inset 0 0 3px 9px rgba(226,234,245,.6),inset 5px 5px 7px rgba(255,255,255,.9)}
+body.dark :is(.top-header,.entry-panel,.inventory-panel,.status-bar){box-shadow:-2px -2px 4px rgba(0,0,0,.5),1px 2px 1px #000,4px 8px 12px rgba(0,0,0,.6)}
+body.dark :is(.top-header,.entry-panel,.inventory-panel,.status-bar)::after{box-shadow:inset 2px 2px 2px rgba(190,215,250,.42),inset -1px -1px 1px #000,inset -4px -7px 8px rgba(0,0,0,.5),inset 0 0 3px 9px rgba(140,170,215,.1)}
+.entry-panel,.inventory-panel,.status-bar{position:relative}
+/* Liste : pas de reflet a gauche, il cacherait la barre verte ou rouge des lignes. */
+.inventory-panel::after{box-shadow:inset 0 2px 2px #fff,inset -1px -1px 1px rgba(40,60,95,.45),inset -7px -7px 8px -3px rgba(60,85,125,.4)}
+body.dark .inventory-panel::after{box-shadow:inset 0 2px 2px rgba(190,215,250,.42),inset -1px -1px 1px #000,inset -7px -7px 8px -3px rgba(0,0,0,.55)}
+body{gap:24px}
+@media(max-width:640px){body{gap:18px}}
