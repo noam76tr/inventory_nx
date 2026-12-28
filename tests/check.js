@@ -211,22 +211,23 @@ function same(name, actual, expected) {
   same('navigateur vide', await count(j), 0);
   await j.click('#folderBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
   same('copie reprise', [await list(), await j.evaluate(() => InventoryFiles.workbook('2026')).then(w => w.count), await j.evaluate(() => InventoryList.data().items.map(i => i.id + i.status + (i.tab || '')).sort())], [['D1=2'], 1, ['INV-2026-12-08 (2)openINV-2026-12-08', 'INV-2026-12-08archived']]);
-  same('sans utilisateurs ni mot de passe', await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const [n, h] of d.entries()) if (n.endsWith('.json')) return Object.keys(JSON.parse(await (await h.getFile()).text())); }), ['type', 'shared', 'pc', 'written', 'saved', 'list', 'inventories', 'catalog']);
+  same('sans utilisateurs ni mot de passe', await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const [n, h] of d.entries()) if (n.endsWith('.json')) return Object.keys(JSON.parse(await (await h.getFile()).text())); }), ['type', 'shared', 'users', 'written', 'saved', 'list', 'inventories', 'catalog']);
 
   // Dossier partage : deux PC simules par deux listes et deux numeros d'appareil sur le meme dossier
   const pc = async name => { await j.evaluate(n => { const all = JSON.parse(sessionStorage.pcs || '{}'), old = sessionStorage.pc; if (old) all[old] = { ...localStorage }; localStorage.clear(); for (const [k, v] of Object.entries(all[n] || {})) localStorage.setItem(k, v); sessionStorage.pcs = JSON.stringify(all); sessionStorage.pc = n; sessionStorage.removeItem('inventory_choice'); }, name); await j.reload(); };
-  const share = name => j.evaluate(n => localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true, pcName: n })), name);
+  const enter = async login => { await j.fill('#loginInput', login); await j.click('#signIn button[type=submit]'); await j.waitForSelector('#signIn', { state: 'hidden' }); };
+  const share = async login => { await j.evaluate(l => { sessionStorage.removeItem('inventory_session'); localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true })); localStorage.setItem('inventory_users', JSON.stringify([{ login: l, first: 'A', last: 'B', role: 'user', active: true }])); }, login); await j.reload(); await enter(login); };
   const send = async () => { await j.click('#exportExcelBtn'); await j.waitForSelector('#modalCancel'); await j.click('#modalCancel'); return [...(await sheet()).matchAll(/<v>(\d+)<\/v>/g)].map(m => +m[1]); };
   const names = () => j.evaluate(async () => { const out = []; for await (const n of (await InventoryFiles.current()).keys()) if (n.includes('copie_')) out.push(n); return out.length; });
   await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); });
-  await pc('un'); await share('Quai 1'); await j.reload(); await add(j, 'A1', 10); await add(j, 'B1', 3); await j.waitForTimeout(700);
-  await pc('deux'); await share('Quai 2'); await j.reload(); await add(j, 'A1', 5); await add(j, 'C1', 1);
-  same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Quai 1 (')], [[15, 1, 3], ['A1=5', 'C1=1'], true]);
-  await pc('un'); await add(j, 'A1', 1); same('export depuis l autre PC', [await send(), await names()], [[16, 3, 1], 0]);
+  await pc('un'); await share('yarden.b'); await add(j, 'A1', 10); await add(j, 'B1', 3); await j.waitForTimeout(700);
+  await pc('deux'); await share('dan.l'); await add(j, 'A1', 5); await add(j, 'C1', 1);
+  same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Listes réunies avec celles de : yarden.b (')], [[15, 1, 3], ['A1=5', 'C1=1'], true]);
+  await pc('un'); await enter('yarden.b'); await add(j, 'A1', 1); same('export depuis l autre PC', [await send(), await names()], [[16, 3, 1], 0]);
   await j.click('#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]); await add(j, 'A1', 2); await j.waitForTimeout(700);
-  await pc('deux'); same('un PC remis a zero reste compte', [await send(), await names()], [[18, 1, 3], 0]);
+  await pc('deux'); await enter('dan.l'); same('un PC remis a zero reste compte', [await send(), await names()], [[18, 1, 3], 0]);
   same('copie partagee jamais reprise', await j.evaluate(() => { localStorage.clear(); return InventoryBackup.offer(async () => true); }), false);
-  await pc('un'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
+  await pc('un'); await enter('yarden.b'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
   const before = await sheet(); await j.click('#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
   web.close();
 

@@ -1,5 +1,6 @@
 /* Copie de secours (mode PC) : window.InventoryBackup. Un fichier par navigateur dans le dossier Excel, refait
-   apres chaque changement. Il contient les listes et le catalogue, jamais les utilisateurs ni le mot de passe. */
+   apres chaque changement. Il contient les listes et le catalogue, jamais les comptes ni le mot de passe
+   (seulement les noms de connexion de ceux qui ont saisi). */
 (() => {
   'use strict';
   const PREFIX = 'inventory_data:', LIST = 'inventory_list', CATALOG = 'inventory_catalog', DEVICE = 'inventory_device', DELAY = 500;
@@ -37,7 +38,7 @@
       if (data?.type !== 'inventory-backup' || !data.inventories || !Array.isArray(data.list?.items)) throw new Error(name);
       if (data.shared !== true) continue; // Copie d'un PC qui ne partage pas.
       const tabOf = id => String(data.list.items.find(item => item?.id === id)?.tab || id);
-      found.push({ pc: String(data.pc || '?').slice(0, 40), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, tab: tabOf(data.list.current) });
+      found.push({ pc: (Array.isArray(data.users) ? data.users.map(String).join(' + ').slice(0, 200) : '') || InventoryI18n.t('sans nom'), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, tab: tabOf(data.list.current) });
     }
     return found.sort((a, b) => a.pc.localeCompare(b.pc, undefined, { numeric: true }));
   }
@@ -46,13 +47,20 @@
     const t = InventoryI18n.t, mine = InventoryList.tabOf(InventoryList.data().current);
     if (!list.length) return t('Aucune liste d’un autre PC dans ce dossier.');
     const different = list.filter(pc => pc.tab !== mine).map(pc => `${pc.pc} (${pc.tab})`);
-    return [t('Listes des autres PC réunies : {list}.').replace('{list}', () => list.map(pc => `${pc.pc} (${when(pc.saved)})`).join(', ')),
+    return [t('Listes réunies avec celles de : {list}.').replace('{list}', () => list.map(pc => `${pc.pc} (${when(pc.saved)})`).join(', ')),
       different.length ? t('Attention, autre inventaire en cours, donc autre onglet : {list}.').replace('{list}', () => different.join(', ')) : ''].filter(Boolean).join(' ');
+  }
+  // Noms de connexion de ceux qui ont rempli la liste en cours sur ce PC, sinon la personne connectee.
+  function people() {
+    const { current, items } = InventoryList.data(), tab = InventoryList.tabOf(current), names = new Set();
+    for (const { id } of items) if (InventoryList.tabOf(id) === tab) for (const row of rowsOf(id)) for (const login of [row.createdBy, row.modifiedBy]) if (login) names.add(String(login));
+    if (!names.size && InventoryUsers.current()) names.add(InventoryUsers.current().login);
+    return [...names].sort();
   }
   function content() {
     const inventories = {};
     for (const key of InventoryStore.keys()) if (key.startsWith(PREFIX)) { const id = key.slice(PREFIX.length); if (rowsOf(id).length) inventories[id] = rowsOf(id); }
-    return JSON.stringify({ type: 'inventory-backup', shared: shared(), pc: settings().pcName || '', written: parse(localStorage.getItem('inventory_files')) || {}, saved: new Date().toISOString(), list: InventoryList.data(), inventories, catalog: parse(localStorage.getItem(CATALOG)) });
+    return JSON.stringify({ type: 'inventory-backup', shared: shared(), users: people(), written: parse(localStorage.getItem('inventory_files')) || {}, saved: new Date().toISOString(), list: InventoryList.data(), inventories, catalog: parse(localStorage.getItem(CATALOG)) });
   }
   function tell(next) { state = next; onState(state); }
   async function write() {

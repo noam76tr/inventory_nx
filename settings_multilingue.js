@@ -39,7 +39,6 @@
     if (values.useServer && !/^https?:\/\/[^\s/]+/.test(values.serverUrl)) return 'L’adresse du serveur doit commencer par http:// ou https://.';
     if (values.sharedFolder) {
       if (values.useServer) return 'Choisissez soit le serveur, soit le dossier partagé.';
-      if (!values.pcName) return 'Donnez un nom à ce PC pour le dossier partagé.';
       if (!InventoryFiles.supported()) return 'Le dossier partagé demande Chrome ou Edge.';
     }
     if (values.sharepointSite) {
