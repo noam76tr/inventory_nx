@@ -5,7 +5,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const page = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
 const APP = page('index.html'), SETTINGS = page('settings_multilingue.html');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-'));
-let total = 0, failed = 0;
+let total = 0, failed = 0, files = 0;
 function same(name, actual, expected) {
   total++;
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
@@ -34,7 +34,7 @@ function same(name, actual, expected) {
     return fs.readFileSync(path.join(tmp, file), 'utf8');
   };
   const choose = async (p, content, answer) => {
-    const file = path.join(tmp, 'import.json');
+    const file = path.join(tmp, `import${++files}.json`);
     fs.writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content));
     await p.setInputFiles('#importFile', file);
     if (answer) { await p.waitForSelector('#modalOverlay:not(.hidden)'); await p.click(answer); }
@@ -46,6 +46,8 @@ function same(name, actual, expected) {
   const create = async (p, id, name = '') => { await p.fill('#newId', id); await p.fill('#newName', name); await p.click('#newInventory button'); await p.waitForTimeout(30); };
   const line = (p, id) => p.locator('#inventoriesBody tr').filter({ has: p.locator('strong', { hasText: new RegExp(`^${id}$`) }) });
 
+  // Parties independantes, lancees ensemble : chacune a ses pages. Une nouvelle verification va dans la partie de sa page.
+  await Promise.all([(async () => {
   // Parametres
   const s = await open(SETTINGS);
   const selects = () => s.evaluate(() => ['entryAccess', 'defaultLanguage', 'theme'].map(n => document.querySelector(`[name=${n}]`).value));
@@ -75,7 +77,7 @@ function same(name, actual, expected) {
   });
   same('menu suit le defilement', seen, await s.locator('.nav-link').evaluateAll(l => l.map(x => x.hash)));
   await s.click('.nav-link[href="#appearance"]'); await s.waitForTimeout(150); same('rubrique cliquee', await active(), '#appearance');
-  await s.mouse.move(700, 300); await s.mouse.wheel(0, -20000); await s.waitForTimeout(200); same('retour en haut', await active(), '#inventories');
+  await s.mouse.move(700, 300); await s.mouse.wheel(0, -20000); await s.waitForTimeout(200); same('retour en haut', await active(), '#general');
   await s.goto(APP);
   same('bouton CSV masque', await s.isVisible('#exportCsvBtn'), false);
 
@@ -115,6 +117,7 @@ function same(name, actual, expected) {
   await c.keyboard.press('Enter');
   same('frappe normale puis Entree', await count(c), 2);
 
+  })(), (async () => {
   // Excel : un onglet par inventaire (zip non compresse, donc lisible comme du texte)
   const x = await open(APP);
   for (const id of ['INV-10', 'INV-2/A', 'INV-10 vide']) {
@@ -207,6 +210,7 @@ function same(name, actual, expected) {
   same('onglets a jour', [await count(t1), await count(t2)], [2, 2]);
   await t1.close(); await t2.reload(); same('fermer un onglet ne perd rien', await count(t2), 2);
 
+  })(), (async () => {
   // Copie de secours et comptage sur deux jours (dossier simule : il demande une adresse http)
   const web = require('http').createServer((q, a) => fs.readFile(path.join(__dirname, '..', path.basename(q.url)), (e, data) => { a.writeHead(e ? 404 : 200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css' }[path.extname(q.url)] || 'text/html; charset=utf-8' }); a.end(data); }));
   await new Promise(done => web.listen(0, '127.0.0.1', done));
@@ -277,6 +281,7 @@ function same(name, actual, expected) {
   await j.setInputFiles('#configFile', path.join(tmp, 'c.csv')); await j.waitForTimeout(80); same('mauvais fichier refuse', (await text(j, '#transferMessage')).startsWith('Ce fichier'), true);
   web.close();
 
+  })(), (async () => {
   // Telephone : bouton Camera selon le reglage, et lecture d'un vrai EAN-13 filme par une fausse camera
   const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
   const flip = b => b.replace(/./g, c => 1 - c), ean = '3760123456784', half = [...ean].map(Number);
@@ -316,7 +321,7 @@ function same(name, actual, expected) {
   same('desactive', await u.locator('#usersBody tr').nth(1).locator('td').nth(3).innerText(), 'Désactivé');
   same('mot de passe non lisible', await u.evaluate(() => JSON.stringify(localStorage).includes('motdepasse1')), false);
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');
-  await u.keyboard.press('Escape'); await u.keyboard.press('Escape'); await u.waitForTimeout(50);
+  await u.keyboard.press('Escape'); await u.keyboard.press('Escape'); await u.waitForTimeout(400);
   same('Echap ne contourne pas', await u.isVisible('#signIn'), true);
   const signIn = async login => { await u.fill('#loginInput', login); await u.click('#signIn button[type=submit]'); };
   await signIn('inconnu.x'); await u.waitForTimeout(50); same('login inconnu', await text(u, '#loginError'), 'Nom de connexion inconnu.');
@@ -356,6 +361,7 @@ function same(name, actual, expected) {
   await u.goto(SETTINGS); same('sombre dans les parametres', await dark(), true);
   await u.click('#adminDialog .theme-btn'); same('retour clair', await dark(), false);
 
+  })(), (async () => {
   // Saisie et langue
   const p = await open(APP);
   same('message de depart', await text(p, '#statusMessage'), 'Application prête');
@@ -393,6 +399,7 @@ function same(name, actual, expected) {
   await choose(p, mix, '#modalConfirm'); same('import en echec', [await count(p), await text(p, '#statusMessage')], [1, FAILED]);
   await p.click('.delete-btn'); await p.click('#modalConfirm'); same('suppression en echec', await text(p, '#statusMessage'), FAILED);
   await p.click('#resetBtn'); await p.click('#modalConfirm'); same('reinitialisation en echec', await text(p, '#statusMessage'), FAILED);
+  })()]);
 
   same('erreurs JavaScript', errors, []);
   await browser.close();

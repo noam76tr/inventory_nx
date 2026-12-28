@@ -30,16 +30,16 @@
     <aside class="settings-sidebar" aria-label="Navigation des paramètres">
       <div class="brand"><span class="brand-icon" aria-hidden="true">⚙</span><div><strong>Inventaire</strong><small>Configuration</small></div></div>
       <nav aria-label="Rubriques">
-        <a href="#inventories" class="nav-link active">Inventaires</a>
-        <a href="#catalog" class="nav-link">Catalogue articles</a>
-        <a href="#general" class="nav-link">Général</a>
-        <a href="#users" class="nav-link">Utilisateurs</a>
-        <a href="#scanner" class="nav-link">Scan code-barres</a>
+        <a href="#general" class="nav-link active">Général</a>
+        <a href="#appearance" class="nav-link">Apparence</a>
         <a href="#languages" class="nav-link">Langues</a>
+        <a href="#users" class="nav-link">Utilisateurs</a>
+        <a href="#inventories" class="nav-link">Inventaires</a>
+        <a href="#catalog" class="nav-link">Catalogue articles</a>
+        <a href="#scanner" class="nav-link">Scan code-barres</a>
+        <a href="#exports" class="nav-link">Exports</a>
         <a href="#server" class="nav-link">Serveur</a>
         <a href="#sharepoint" class="nav-link">SharePoint</a>
-        <a href="#exports" class="nav-link">Exports</a>
-        <a href="#appearance" class="nav-link">Apparence</a>
         <a href="#transfer" class="nav-link">Copier la configuration</a>
         <a href="#defaults" class="nav-link">Valeurs par défaut</a>
       </nav>
@@ -49,10 +49,63 @@
     <main class="settings-main">
       <header class="page-header">
         <div><p class="eyebrow">Configuration</p><h1>Paramètres</h1><p>Personnalisez le fonctionnement de votre application d'inventaire.</p></div>
-        <div class="page-tools"><span class="version-badge">V2.3</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
+        <div class="page-tools"><span class="version-badge">V2.4</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
       <div id="readOnly" class="read-only-notice" hidden><span>Lecture seule : seul l'administrateur peut changer les paramètres.</span><button type="button" id="unlock" class="outline-btn">Se connecter en administrateur</button></div>
+        <section class="settings-card" id="general" aria-labelledby="generalTitle">
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">◈</span><div><h2 id="generalTitle">Général</h2><p>Options de saisie et de sauvegarde.</p></div></div>
+          <div class="option-list">
+            <label class="switch-row"><span><strong>Sauvegarde locale automatique</strong><small>Conserver les listes non envoyées sur cet appareil.</small></span><input type="checkbox" form="settingsForm" name="autoSave" checked></label>
+            <label class="switch-row"><span><strong>Recherche rapide</strong><small>Afficher le champ de recherche dans la liste.</small></span><input type="checkbox" form="settingsForm" name="quickSearch" checked></label>
+            <label class="switch-row"><span><strong>Modification avant envoi</strong><small>Autoriser les corrections de la liste locale.</small></span><input type="checkbox" form="settingsForm" name="allowEdit" checked></label>
+            <label class="switch-row"><span><strong>Confirmation avant suppression</strong><small>Demander confirmation avant de retirer un article.</small></span><input type="checkbox" form="settingsForm" name="confirmDelete" checked></label>
+            <label class="switch-row"><span><strong>Confirmation avant réinitialisation</strong><small>Éviter l'effacement accidentel de la liste.</small></span><input type="checkbox" form="settingsForm" name="confirmReset" checked></label>
+          </div>
+        </section>
+        <section class="settings-card" id="appearance" aria-labelledby="appearanceTitle">
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">◐</span><div><h2 id="appearanceTitle">Apparence</h2><p>Personnalisation visuelle de l'application.</p></div></div>
+          <div class="fields-grid">
+            <label class="field">Thème par défaut<select form="settingsForm" name="theme"><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
+            <label class="field">Couleur principale<input type="color" form="settingsForm" name="primaryColor" value="#2563eb"></label>
+            <label class="field">Couleur Stock<input type="color" form="settingsForm" name="stockColor" value="#ecfdf3"></label>
+            <label class="field">Couleur Défectueux<input type="color" form="settingsForm" name="defectColor" value="#fff1f2"></label>
+            <label class="field">Ligne sélectionnée<input type="color" form="settingsForm" name="selectedColor" value="#dbeafe"></label>
+          </div>
+          <p class="help-text">Chacun peut passer du mode clair au mode sombre avec le bouton ☾, sur son appareil. Les couleurs s'appliquent à la prochaine ouverture de l'inventaire, en mode clair.</p>
+        </section>
+        <section class="settings-card" id="languages" aria-labelledby="languagesTitle">
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">文</span><div><h2 id="languagesTitle">Langues</h2><p>Choisissez la langue de l'interface.</p></div></div>
+          <label class="field short-field">Langue par défaut<select form="settingsForm" name="defaultLanguage"><option value="fr">Français</option><option value="en">English</option><option value="es" disabled>Español (futur)</option><option value="de" disabled>Deutsch (futur)</option><option value="he" disabled>עברית (futur)</option></select></label>
+          <p class="help-text">Le français et l'anglais sont disponibles. D'autres langues viendront plus tard.</p>
+        </section>
+      <section class="settings-card" id="users" aria-labelledby="usersTitle">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">☺</span><div><h2 id="usersTitle">Utilisateurs</h2><p>Espace administrateur et noms de connexion.</p></div></div>
+        <form id="adminCreate" hidden>
+          <div class="fields-grid">
+            <label class="field">Nouveau mot de passe<input type="password" id="newPassword" autocomplete="new-password"></label>
+            <label class="field">Confirmer le mot de passe<input type="password" id="newPassword2" autocomplete="new-password"></label>
+          </div>
+          <div class="section-actions"><button type="submit" class="save-btn">Enregistrer le mot de passe</button></div>
+        </form>
+        <div id="usersPanel">
+          <form id="userForm">
+            <div class="fields-grid">
+              <label class="field">Prénom<input type="text" id="userFirst" maxlength="60" autocomplete="off" autocapitalize="words"></label>
+              <label class="field">Nom<input type="text" id="userLast" maxlength="60" autocomplete="off" autocapitalize="words"></label>
+              <label class="field">Rôle<select id="userRole"><option value="user">Utilisateur</option><option value="leader">Chef d'équipe</option></select></label>
+            </div>
+            <p class="help-text"><span>Nom de connexion :</span> <strong id="userLogin">—</strong></p>
+            <div class="section-actions"><button type="submit" class="save-btn">Ajouter l'utilisateur</button></div>
+          </form>
+          <label class="field short-field">Qui peut se connecter et compter<select form="settingsForm" name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
+          <p class="help-text">« Seulement les chefs d'équipe » : un simple utilisateur ne peut plus se connecter pour compter. Si aucun utilisateur n'est créé, tout le monde peut compter.</p>
+          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent dans ce navigateur, et dans le dossier partagé s'il est activé.</p>
+          <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
+        </div>
+        <p id="usersMessage" class="users-message" role="status" aria-live="polite"></p>
+      </section>
       <section class="settings-card" id="inventories" aria-labelledby="inventoriesTitle">
         <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><div><h2 id="inventoriesTitle">Inventaires</h2><p>Créer un inventaire et choisir celui en cours.</p></div></div>
         <form id="newInventory">
@@ -98,44 +151,6 @@
           <div class="users-scroll"><table class="users-table"><thead><tr><th>Article</th><th>Désignation</th><th>Code-barres</th><th>Actions</th></tr></thead><tbody id="catalogBody"></tbody></table></div>
         </div>
       </section>
-        <section class="settings-card" id="general" aria-labelledby="generalTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">◈</span><div><h2 id="generalTitle">Général</h2><p>Options de saisie et de sauvegarde.</p></div></div>
-          <div class="option-list">
-            <label class="switch-row"><span><strong>Sauvegarde locale automatique</strong><small>Conserver les listes non envoyées sur cet appareil.</small></span><input type="checkbox" form="settingsForm" name="autoSave" checked></label>
-            <label class="switch-row"><span><strong>Recherche rapide</strong><small>Afficher le champ de recherche dans la liste.</small></span><input type="checkbox" form="settingsForm" name="quickSearch" checked></label>
-            <label class="switch-row"><span><strong>Modification avant envoi</strong><small>Autoriser les corrections de la liste locale.</small></span><input type="checkbox" form="settingsForm" name="allowEdit" checked></label>
-            <label class="switch-row"><span><strong>Confirmation avant suppression</strong><small>Demander confirmation avant de retirer un article.</small></span><input type="checkbox" form="settingsForm" name="confirmDelete" checked></label>
-            <label class="switch-row"><span><strong>Confirmation avant réinitialisation</strong><small>Éviter l'effacement accidentel de la liste.</small></span><input type="checkbox" form="settingsForm" name="confirmReset" checked></label>
-          </div>
-        </section>
-      <section class="settings-card" id="users" aria-labelledby="usersTitle">
-        <div class="section-heading"><span class="section-icon" aria-hidden="true">☺</span><div><h2 id="usersTitle">Utilisateurs</h2><p>Espace administrateur et noms de connexion.</p></div></div>
-        <form id="adminCreate" hidden>
-          <div class="fields-grid">
-            <label class="field">Nouveau mot de passe<input type="password" id="newPassword" autocomplete="new-password"></label>
-            <label class="field">Confirmer le mot de passe<input type="password" id="newPassword2" autocomplete="new-password"></label>
-          </div>
-          <div class="section-actions"><button type="submit" class="save-btn">Enregistrer le mot de passe</button></div>
-        </form>
-        <div id="usersPanel">
-          <form id="userForm">
-            <div class="fields-grid">
-              <label class="field">Prénom<input type="text" id="userFirst" maxlength="60" autocomplete="off" autocapitalize="words"></label>
-              <label class="field">Nom<input type="text" id="userLast" maxlength="60" autocomplete="off" autocapitalize="words"></label>
-              <label class="field">Rôle<select id="userRole"><option value="user">Utilisateur</option><option value="leader">Chef d'équipe</option></select></label>
-            </div>
-            <p class="help-text"><span>Nom de connexion :</span> <strong id="userLogin">—</strong></p>
-            <div class="section-actions"><button type="submit" class="save-btn">Ajouter l'utilisateur</button></div>
-          </form>
-          <label class="field short-field">Qui peut se connecter et compter<select form="settingsForm" name="entryAccess"><option value="all">Tous les utilisateurs</option><option value="leaders">Seulement les chefs d'équipe</option></select></label>
-          <p class="help-text">« Seulement les chefs d'équipe » : un simple utilisateur ne peut plus se connecter pour compter. Si aucun utilisateur n'est créé, tout le monde peut compter.</p>
-          <div class="users-scroll"><table class="users-table" id="usersTable" hidden><thead><tr><th>Utilisateur</th><th>Nom de connexion</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
-          <p class="help-text">Dès qu'un utilisateur est actif, la connexion est demandée pour saisir. Sans serveur, ces comptes existent dans ce navigateur, et dans le dossier partagé s'il est activé.</p>
-          <div class="section-actions"><button type="button" id="changePassword" class="outline-btn">Changer le mot de passe</button><button type="button" id="adminSignOut" class="outline-btn">Quitter l'espace administrateur</button></div>
-        </div>
-        <p id="usersMessage" class="users-message" role="status" aria-live="polite"></p>
-      </section>
-
         <section class="settings-card" id="scanner" aria-labelledby="scannerTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">▥</span><div><h2 id="scannerTitle">Scan code-barres</h2><p>Avec un lecteur USB ou Bluetooth, ou avec la caméra du téléphone.</p></div></div>
           <div class="option-list">
@@ -145,13 +160,16 @@
           </div>
           <label class="field short-field">Quantité par défaut<input form="settingsForm" name="defaultQuantity" type="number" min="1" max="999999" step="1" value="1"></label>
         </section>
-
-        <section class="settings-card" id="languages" aria-labelledby="languagesTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">文</span><div><h2 id="languagesTitle">Langues</h2><p>Choisissez la langue de l'interface.</p></div></div>
-          <label class="field short-field">Langue par défaut<select form="settingsForm" name="defaultLanguage"><option value="fr">Français</option><option value="en">English</option><option value="es" disabled>Español (futur)</option><option value="de" disabled>Deutsch (futur)</option><option value="he" disabled>עברית (futur)</option></select></label>
-          <p class="help-text">Le français et l'anglais sont disponibles. D'autres langues viendront plus tard.</p>
+        <section class="settings-card" id="exports" aria-labelledby="exportsTitle">
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">⇩</span><div><h2 id="exportsTitle">Exports et rapports</h2><p>Choisissez les boutons d'export affichés.</p></div></div>
+          <div class="option-list">
+            <label class="switch-row"><span><strong>Excel (.xlsx)</strong><small>Un onglet par inventaire.</small></span><input type="checkbox" form="settingsForm" name="exportExcel" checked></label>
+            <label class="switch-row"><span><strong>PDF (.pdf) <em class="soon">Bientôt</em></strong><small>Rapports imprimables.</small></span><input type="checkbox" form="settingsForm" name="exportPdf" disabled checked></label>
+            <label class="switch-row"><span><strong>CSV (.csv)</strong><small>Export des lignes.</small></span><input type="checkbox" form="settingsForm" name="exportCsv" checked></label>
+          </div>
+          <label class="field">Nom du fichier Excel<input type="text" form="settingsForm" name="excelName" value="inventaire_{annee}" maxlength="80"></label>
+          <p class="help-text">Un fichier Excel par année, avec un onglet par inventaire de cette année. {annee} est remplacé par l'année. L'année vient de l'identifiant de l'inventaire (INV-2026-12-08 : 2026), sinon de la date de saisie.</p>
         </section>
-
         <section class="settings-card" id="server" aria-labelledby="serverTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">⇄</span><div><h2 id="serverTitle">Serveur</h2><p>Partager les inventaires entre plusieurs PC.</p></div></div>
           <p id="serverActive" class="help-text" hidden>Vous utilisez le serveur : les inventaires, les utilisateurs et les paramètres sont partagés entre tous les PC.</p>
@@ -163,7 +181,6 @@
             <p class="help-text">Le service informatique installe le serveur et donne son adresse. L'application s'ouvrira alors directement sur le serveur. Les inventaires de ce navigateur ne sont pas envoyés : exportez-les d'abord en JSON.</p>
           </div>
         </section>
-
         <section class="settings-card" id="sharepoint" aria-labelledby="sharepointTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">☁</span><div><h2 id="sharepointTitle">SharePoint et Power Automate</h2><p>Paramètres de connexion, sans secrets ni mots de passe.</p></div></div>
           <label class="switch-row"><span><strong>Utiliser SharePoint</strong><small>Inutile si vous utilisez un dossier partagé. Activé : affiche les options à configurer. L'envoi vers SharePoint n'est pas encore disponible.</small></span><input type="checkbox" form="settingsForm" name="useSharepoint" aria-controls="sharepointOptions"></label>
@@ -177,30 +194,6 @@
             <p class="help-text">Aucune connexion réelle n'est effectuée dans cette version. Ne renseignez jamais de mot de passe, de jeton d'accès ou d'URL de flux contenant une clé secrète dans cette page.</p>
           </div>
         </section>
-
-        <section class="settings-card" id="exports" aria-labelledby="exportsTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">⇩</span><div><h2 id="exportsTitle">Exports et rapports</h2><p>Choisissez les boutons d'export affichés.</p></div></div>
-          <div class="option-list">
-            <label class="switch-row"><span><strong>Excel (.xlsx)</strong><small>Un onglet par inventaire.</small></span><input type="checkbox" form="settingsForm" name="exportExcel" checked></label>
-            <label class="switch-row"><span><strong>PDF (.pdf) <em class="soon">Bientôt</em></strong><small>Rapports imprimables.</small></span><input type="checkbox" form="settingsForm" name="exportPdf" disabled checked></label>
-            <label class="switch-row"><span><strong>CSV (.csv)</strong><small>Export des lignes.</small></span><input type="checkbox" form="settingsForm" name="exportCsv" checked></label>
-          </div>
-          <label class="field">Nom du fichier Excel<input type="text" form="settingsForm" name="excelName" value="inventaire_{annee}" maxlength="80"></label>
-          <p class="help-text">Un fichier Excel par année, avec un onglet par inventaire de cette année. {annee} est remplacé par l'année. L'année vient de l'identifiant de l'inventaire (INV-2026-12-08 : 2026), sinon de la date de saisie.</p>
-        </section>
-
-        <section class="settings-card" id="appearance" aria-labelledby="appearanceTitle">
-          <div class="section-heading"><span class="section-icon" aria-hidden="true">◐</span><div><h2 id="appearanceTitle">Apparence</h2><p>Personnalisation visuelle de l'application.</p></div></div>
-          <div class="fields-grid">
-            <label class="field">Thème par défaut<select form="settingsForm" name="theme"><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
-            <label class="field">Couleur principale<input type="color" form="settingsForm" name="primaryColor" value="#2563eb"></label>
-            <label class="field">Couleur Stock<input type="color" form="settingsForm" name="stockColor" value="#ecfdf3"></label>
-            <label class="field">Couleur Défectueux<input type="color" form="settingsForm" name="defectColor" value="#fff1f2"></label>
-            <label class="field">Ligne sélectionnée<input type="color" form="settingsForm" name="selectedColor" value="#dbeafe"></label>
-          </div>
-          <p class="help-text">Chacun peut passer du mode clair au mode sombre avec le bouton ☾, sur son appareil. Les couleurs s'appliquent à la prochaine ouverture de l'inventaire, en mode clair.</p>
-        </section>
-
       <section class="settings-card" id="transfer" aria-labelledby="transferTitle">
         <div class="section-heading"><span class="section-icon" aria-hidden="true">⇅</span><div><h2 id="transferTitle">Copier la configuration</h2><p>Configurer un seul PC, puis reprendre ses réglages sur les autres.</p></div></div>
         <p class="help-text">Pour préparer les autres PC : exportez ici, puis importez ce fichier sur chaque PC. Il contient les réglages, les utilisateurs, le catalogue et l'inventaire en cours.</p>
