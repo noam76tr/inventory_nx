@@ -11,7 +11,7 @@
 <body>
   <header class="top-header">
     <div class="logo-section">
-      <div class="brand-line"><span class="brand-mark" aria-hidden="true">▦</span><span class="eyebrow">GESTION D'INVENTAIRE</span></div>
+      <div class="brand-line"><span class="brand-name"><span class="brand-mark" aria-hidden="true">▦</span><span class="eyebrow">GESTION D'INVENTAIRE</span></span><strong id="userName" class="user-name" hidden></strong></div>
       <div class="title-status-row">
         <h1 data-lang="app_title">Inventaire des articles</h1>
         <div class="card header-status-card"><span>Statut</span><strong id="inventoryStatus" class="status-pill">Ouvert</strong></div>
@@ -20,7 +20,7 @@
       <select id="inventorySelect" class="inventory-select" aria-label="Changer d'inventaire" hidden></select>
     </div>
     <div class="header-tools">
-      <div id="userBox" class="user-box" hidden><span id="userName"></span><button type="button" id="signOut">Déconnexion</button></div>
+      <div id="userBox" class="user-box" hidden><button type="button" id="signOut">Déconnexion</button></div>
       <label class="sr-only" for="languageSelect">Langue</label>
       <select id="languageSelect" data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select>
       <button type="button" id="themeToggle" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>

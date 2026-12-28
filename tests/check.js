@@ -329,6 +329,21 @@ function same(name, actual, expected) {
   await signIn(' Marie.M '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName'), await u.isVisible('#settingsBtn')], [false, 'marie.m', false]);
   await add(u, 'A1'); await u.reload();
   same('session gardee et auteur', [await u.isVisible('#signIn'), JSON.parse(await u.evaluate(() => localStorage['inventory_data:INV-2026-12-08']))[0].createdBy], [false, 'marie.m']);
+  // En-tete : nom au-dessus du statut, toujours visible, rien de cache derriere
+  same('nom au-dessus du statut', await u.evaluate(() => { const n = userName.getBoundingClientRect(), c = document.querySelector('.header-status-card').getBoundingClientRect(); return [Math.abs(n.left - c.left) < 2, n.bottom <= c.top]; }), [true, true]);
+  for (const height of [720, 420]) {
+    await u.setViewportSize({ width: 1280, height });
+    same('en-tete fixe', await u.evaluate(async () => {
+      const filler = document.createElement('div'); filler.style.cssText = 'flex:none;height:3000px'; document.body.append(filler);
+      const head = document.querySelector('.top-header'), wait = () => new Promise(r => setTimeout(r, 100)), out = [];
+      await wait(); scrollTo({ top: 1500, behavior: 'instant' }); await wait();
+      const r = head.getBoundingClientRect(); out.push(r.top === 0, head.contains(document.elementFromPoint(r.left + r.width / 2, r.height / 2)));
+      document.documentElement.style.scrollBehavior = 'auto'; articleInput.blur(); articleInput.scrollIntoView(); await wait();
+      out.push(articleInput.getBoundingClientRect().top >= head.getBoundingClientRect().bottom);
+      filler.remove(); scrollTo({ top: 0, behavior: 'instant' }); document.documentElement.style.scrollBehavior = ''; return out;
+    }), [true, true, true]);
+  }
+  await u.setViewportSize({ width: 1280, height: 720 });
   await u.click('#signOut'); await u.waitForTimeout(50); same('deconnexion', await u.isVisible('#signIn'), true);
   await u.click('#signIn a'); await u.waitForSelector('#adminDialog[open]');
   const admin = async value => { await u.fill('#adminPassword', value); await u.click('#adminDialog button[type=submit]'); await u.waitForTimeout(400); };
