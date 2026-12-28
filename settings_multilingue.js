@@ -17,6 +17,9 @@
   }
   const defaults = Object.fromEntries(fields.map(field => [field.name, defaultOf(field)]));
 
+  // SharePoint desactive : ses options sont cachees.
+  function showOptions() { document.getElementById('sharepointOptions').hidden = !form.elements.useSharepoint.checked; }
+
   function apply(values) {
     for (const field of fields) {
       const value = Object.prototype.hasOwnProperty.call(values, field.name) ? values[field.name] : defaults[field.name];
@@ -25,6 +28,7 @@
       // Valeur enregistree vide ou inconnue : ne pas laisser la liste sans selection.
       if (field.tagName === 'SELECT' && field.selectedIndex < 0) field.value = defaults[field.name];
     }
+    showOptions();
   }
 
   function collect() {
@@ -112,6 +116,8 @@
   });
 
   for (const type of ['input', 'change']) document.addEventListener(type, event => { if (event.target.form === form) { changed(true); announce('Modifications non enregistrées'); } });
+
+  form.elements.useSharepoint.addEventListener('change', showOptions);
 
   // La langue par defaut s'applique des qu'elle est choisie : retenir celle d'avant, pour « Ne pas enregistrer ».
   const languageField = form.elements.defaultLanguage;

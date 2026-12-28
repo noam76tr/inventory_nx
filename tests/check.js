@@ -59,6 +59,13 @@ function same(name, actual, expected) {
   same('modifications abandonnees', [await selects(), await text(s, 'h1'), await s.isVisible('#cancelSettings'), await s.evaluate(() => JSON.parse(localStorage.inventory_settings_v1).theme)], [['all', 'fr', 'dark'], 'Paramètres', false, 'dark']);
   await Promise.all([s.waitForEvent('dialog').then(d => d.accept()), s.click('#defaults #resetSettings')]); same('valeurs par defaut a confirmer', [await selects(), await s.isVisible('#cancelSettings')], [['all', 'fr', 'light'], true]);
   await s.click('#cancelSettings'); same('valeurs par defaut abandonnees', await selects(), ['all', 'fr', 'dark']);
+  // SharePoint : options cachees tant qu'il n'est pas active
+  const sharepoint = () => s.isVisible('#sharepointOptions'), choice = '[name=useSharepoint]';
+  const states = [await sharepoint()];
+  await s.check(choice, { force: true }); states.push(await sharepoint()); await s.click('#cancelSettings'); states.push(await sharepoint());
+  await s.check(choice, { force: true }); await s.click('#saveSettings'); await s.reload(); states.push(await sharepoint());
+  await s.uncheck(choice, { force: true }); await s.click('#saveSettings'); await s.reload(); states.push(await sharepoint());
+  same('options SharePoint', states, [false, true, false, true, false]);
   // Menu qui suit le defilement, dans l'ordre et sans sauter de rubrique
   const active = () => s.locator('.nav-link.active').evaluateAll(l => l.map(x => x.hash).join());
   const seen = await s.evaluate(async () => {

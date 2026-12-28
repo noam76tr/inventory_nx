@@ -49,7 +49,7 @@
     <main class="settings-main">
       <header class="page-header">
         <div><p class="eyebrow">Configuration</p><h1>Paramètres</h1><p>Personnalisez le fonctionnement de votre application d'inventaire.</p></div>
-        <div class="page-tools"><span class="version-badge">V2.2</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
+        <div class="page-tools"><span class="version-badge">V2.3</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
       <div id="readOnly" class="read-only-notice" hidden><span>Lecture seule : seul l'administrateur peut changer les paramètres.</span><button type="button" id="unlock" class="outline-btn">Se connecter en administrateur</button></div>
@@ -166,13 +166,16 @@
 
         <section class="settings-card" id="sharepoint" aria-labelledby="sharepointTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">☁</span><div><h2 id="sharepointTitle">SharePoint et Power Automate</h2><p>Paramètres de connexion, sans secrets ni mots de passe.</p></div></div>
-          <div class="fields-grid">
-            <label class="field field-wide"><span>URL du site SharePoint <em class="soon">Bientôt</em></span><input type="url" form="settingsForm" name="sharepointSite" disabled placeholder="https://entreprise.sharepoint.com/sites/inventaire"></label>
-            <label class="field"><span>Liste des inventaires <em class="soon">Bientôt</em></span><input type="text" form="settingsForm" name="inventoryList" disabled value="InventaireArticles"></label>
-            <label class="field"><span>Liste catalogue <em class="soon">Bientôt</em></span><input type="text" form="settingsForm" name="sharepointCatalogList" disabled value="CatalogueArticles"></label>
+          <label class="switch-row"><span><strong>Utiliser SharePoint</strong><small>Inutile si vous utilisez un dossier partagé. Activé : affiche les options à configurer. L'envoi vers SharePoint n'est pas encore disponible.</small></span><input type="checkbox" form="settingsForm" name="useSharepoint" aria-controls="sharepointOptions"></label>
+          <div id="sharepointOptions" hidden>
+            <div class="fields-grid">
+              <label class="field field-wide"><span>URL du site SharePoint <em class="soon">Bientôt</em></span><input type="url" form="settingsForm" name="sharepointSite" disabled placeholder="https://entreprise.sharepoint.com/sites/inventaire"></label>
+              <label class="field"><span>Liste des inventaires <em class="soon">Bientôt</em></span><input type="text" form="settingsForm" name="inventoryList" disabled value="InventaireArticles"></label>
+              <label class="field"><span>Liste catalogue <em class="soon">Bientôt</em></span><input type="text" form="settingsForm" name="sharepointCatalogList" disabled value="CatalogueArticles"></label>
+            </div>
+            <div class="section-actions"><button type="button" class="outline-btn" disabled>Tester la connexion <em class="soon">Bientôt</em></button></div>
+            <p class="help-text">Aucune connexion réelle n'est effectuée dans cette version. Ne renseignez jamais de mot de passe, de jeton d'accès ou d'URL de flux contenant une clé secrète dans cette page.</p>
           </div>
-          <div class="section-actions"><button type="button" class="outline-btn" disabled>Tester la connexion <em class="soon">Bientôt</em></button></div>
-          <p class="help-text">Aucune connexion réelle n'est effectuée dans cette version. Ne renseignez jamais de mot de passe, de jeton d'accès ou d'URL de flux contenant une clé secrète dans cette page.</p>
         </section>
 
         <section class="settings-card" id="exports" aria-labelledby="exportsTitle">

@@ -90,6 +90,8 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "Utiliser SharePoint": "Use SharePoint",
+      "Inutile si vous utilisez un dossier partagé. Activé : affiche les options à configurer. L'envoi vers SharePoint n'est pas encore disponible.": "Not needed if you use a shared folder. On: shows the options to configure. Sending to SharePoint is not available yet.",
       "« Seulement les chefs d'équipe » : un simple utilisateur ne peut plus se connecter pour compter. Si aucun utilisateur n'est créé, tout le monde peut compter.": "“Team leaders only”: a regular user can no longer sign in to count. If no user has been created, everyone can count.",
       "Qui peut se connecter et compter": "Who can sign in and count",
       "Partagé avec d'autres PC": "Shared with other PCs",

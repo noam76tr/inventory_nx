@@ -36,7 +36,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
 
   const browser = await chromium.launch(), errors = [];
   const open = async url => {
-    const p = await (await browser.newContext({ locale: 'fr-FR' })).newPage();
+    const p = await (await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce' })).newPage();
     p.setDefaultTimeout(6000);
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (/Content Security/.test(m.text())) errors.push(m.text()); });
     p.on('dialog', d => d.accept());

@@ -1,6 +1,7 @@
 :root{color-scheme:light;--bg:#f3f6fb;--panel:#fff;--ink:#17263d;--muted:#64748b;--border:#dbe4f0;--accent:#2563eb;--soft:#eaf1ff;--shadow:0 8px 28px rgba(24,47,85,.07)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,sans-serif}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
