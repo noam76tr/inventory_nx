@@ -5,6 +5,8 @@
 A web app for quick inventory entry, in French and English.
 It runs directly in the browser, with nothing to install.
 
+Version 2.6: [see what is new](NOUVEAUTES.md) (in French).
+
 ## Features
 
 - Add, edit, delete and search for items

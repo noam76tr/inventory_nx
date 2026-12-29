@@ -5,6 +5,8 @@
 Application web de saisie rapide d'inventaire, en français et en anglais.
 Elle fonctionne directement dans le navigateur, sans rien installer.
 
+Version 2.6 : [voir les nouveautés](NOUVEAUTES.md).
+
 ## Fonctions
 
 - Ajouter, modifier, supprimer et rechercher des articles

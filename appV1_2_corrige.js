@@ -1,4 +1,4 @@
-/* Inventaire - app.js V1.1
+/* Inventaire - saisie V2.6
    Compatible avec index.html / style.css existants.
    Donnees locales uniquement : aucune connexion SharePoint dans cette version.
 */

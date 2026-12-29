@@ -15,13 +15,20 @@
     expired: 'Votre session a duré 12 heures. Reconnectez-vous.',
     lost: 'Votre session est terminée. Reconnectez-vous.'
   };
+  // Fermee ailleurs ou par inactivite : le nom est deja rempli, jamais le mot de passe. Apres un depart voulu, server.ended est vide.
+  function prepare() {
+    const login = document.getElementById('loginInput'), password = document.getElementById('loginPassword');
+    if (!login || !server.ended?.login) return;
+    login.value = server.ended.login; password.value = ''; password.focus();
+  }
   function explain() {
+    prepare();
     let left = null, seen = null;
     try { left = sessionStorage.getItem(InventoryStore.LEFT); seen = sessionStorage.getItem(SEEN); sessionStorage.removeItem(InventoryStore.LEFT); } catch {}
     const reason = server.ended && String(server.ended.at) !== seen ? server.ended.reason : left && !server.ended && !server.me && !server.admin ? 'lost' : '';
     if (!reason) return;
     try { if (server.ended) sessionStorage.setItem(SEEN, String(server.ended.at)); } catch {}
-    InventoryPopup.tell(tr(REASONS[reason] || REASONS.lost), tr('Se reconnecter'));
+    InventoryPopup.tell(tr(REASONS[reason] || REASONS.lost), tr('Se reconnecter')).then(() => { if (server.ended?.login) document.getElementById('loginPassword')?.focus(); });
   }
 
   // Ouvrir la page est un geste ; un rechargement automatique n'en est pas un.

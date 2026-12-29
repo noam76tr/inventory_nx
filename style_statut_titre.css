@@ -1,4 +1,4 @@
-/* Inventaire V1.2 - interface responsive et validation */
+/* Inventaire V2.6 - interface responsive et validation */
 :root{--primary:#2563eb;--primary-hover:#1d4ed8;--success:#15803d;--danger:#dc2626;--stock-bg:#ecfdf3;--stock-border:#22a06b;--defect-bg:#fff1f2;--defect-border:#ef4444;--selected-bg:#dbeafe;--bg:#f3f6fb;--card-bg:#fff;--surface:#f8fafc;--border:#dbe3ee;--text:#17263d;--text-light:#64748b;--shadow:0 8px 30px rgba(24,47,85,.07);--radius:16px;--focus:rgba(37,99,235,.16)}
 body.dark{--bg:#0e1726;--card-bg:#192638;--surface:#111d2c;--border:#34445a;--text:#f2f6fc;--text-light:#b2c2d6;--stock-bg:#15392e;--defect-bg:#42252c;--selected-bg:#24496e;--shadow:0 8px 30px rgba(0,0,0,.22);--focus:rgba(96,165,250,.26)}
 *{box-sizing:border-box}

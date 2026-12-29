@@ -98,7 +98,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`). User sign-in ends the admin session.
 - Every setting has `form="settingsForm"` and can sit in any section; the save bar shows only after a change.
 - After each merge, send the user a zip of the site files (`PAGES` in `server/server.js` + README.md).
-- Raise the version badge in `settings_multilingue.html` when a visible change is merged.
+- New version: badge in `settings_multilingue.html`, first line of `i18n.js`, `style_statut_titre.css`, `appV1_2_corrige.js`, and `NOUVEAUTES.md`.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Server sessions: in memory, one per account (`only`), `seen` (2 min) / `active` (`idleMinutes`), end reasons in `ended`. Unsent rows wait in `inventory_unsent`.
 - Admin password chosen on first opening. In PC mode this is **not real security**: never present it as such.

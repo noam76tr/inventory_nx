@@ -77,6 +77,7 @@ async function sessions(browser, errors) {
   const open = async context => { const p = await (context || await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); await p.goto(url); return p; };
   const enter = async (p, login, password) => { await p.fill('#loginInput', login); await p.fill('#loginPassword', password); await p.click('#signIn button[type=submit]'); };
   const inside = p => p.waitForSelector('#signIn', { state: 'hidden' }), message = async p => { await p.waitForSelector('#modalText'); return p.textContent('#modalText'); };
+  const form = p => p.evaluate(() => [loginInput.value, loginPassword.value, document.activeElement.id]);
   const keepAdmin = setInterval(() => admin('POST', 'alive', { idle: 0 }), M / 2);
   const one = await open(), two = await open();
   await enter(one, 'lea.r', 'faux'); await one.waitForFunction(() => loginError.textContent);
@@ -96,9 +97,13 @@ async function sessions(browser, errors) {
   await enter(two, 'lea.r', 'secret-lea'); await two.click('#modalConfirm'); await inside(two);
   same('session fermee : message', await message(one), 'Votre session a été fermée : ce compte vient d’être ouvert ailleurs.');
   same('page fermee', [await one.isVisible('#signIn'), await one.evaluate(() => [CONFIG.SERVER.me, CONFIG.SERVER.inventories])], [true, [null, {}]]);
-  await one.unroute('**/api/rows'); await one.click('#modalConfirm'); await enter(one, 'marc.p', marcCode); await one.fill('#loginNew', 'secret-marc'); await one.fill('#loginNew2', 'secret-marc'); await one.click('#signIn button[type=submit]'); await inside(one); await pause(400);
+  await one.unroute('**/api/rows'); await one.click('#modalConfirm');
+  same('ferme ailleurs : nom rempli, curseur au mot de passe', await form(one), ['lea.r', '', 'loginPassword']);
+  await one.keyboard.press('Enter'); await pause(200); same('jamais de reconnexion sans mot de passe', [await one.isVisible('#signIn'), await one.evaluate(() => CONFIG.SERVER.me)], [true, null]);
+  await enter(one, 'marc.p', marcCode); await one.waitForSelector('#loginNew'); await one.fill('#loginNew', 'secret-marc'); await one.fill('#loginNew2', 'secret-marc'); await one.click('#signIn button[type=submit]'); await inside(one); await pause(400);
   same('saisie d une autre personne pas envoyee', Object.keys(disk(dir).inventories), []);
   await one.click('#signOut'); await one.waitForSelector('#signIn[open]'); same('depart normal : pas de message', await one.isVisible('#modalText'), false);
+  same('depart voulu : page vide', await form(one), ['', '', 'loginInput']); await one.reload(); same('toujours vide apres actualisation', await form(one), ['', '', 'loginInput']);
   await enter(one, 'lea.r', 'secret-lea'); await one.click('#modalConfirm'); await inside(one); await one.waitForFunction(() => tableBody.textContent.includes('GARDE1'));
   same('saisie gardee puis envoyee une fois', [disk(dir).inventories['INV-2026-12-08'].map(r => [r.article, r.quantity, r.createdBy]), await one.evaluate(() => localStorage.inventory_unsent)], [[['GARDE1', 4, 'lea.r']], '[]']);
   // Sans signe de vie depuis 2 minutes : plus consideree comme active
@@ -125,6 +130,7 @@ async function sessions(browser, errors) {
   same('un geste dans un autre onglet suffit', await two.waitForSelector('#modalText', { state: 'detached', timeout: M }).then(() => true, () => false), true); await second.close();
   await two.waitForFunction(() => document.querySelector('#modalText')?.textContent.startsWith('Vous avez été déconnecté automatiquement'));
   same('deconnexion automatique', [await two.isVisible('#signIn'), await two.evaluate(() => CONFIG.SERVER.me)], [true, null]);
+  await two.click('#modalConfirm'); same('inactivite : nom rempli, curseur au mot de passe', await form(two), ['lea.r', '', 'loginPassword']);
   await panel.waitForFunction(() => document.querySelector('#modalText')?.textContent.startsWith('Vous avez été déconnecté automatiquement'));
   same('administrateur aussi', await panel.isVisible('#adminDialog'), true);
   // Verifie par le serveur : des signes de vie sans geste ne suffisent pas

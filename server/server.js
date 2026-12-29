@@ -163,7 +163,7 @@ const idleLimit = () => (Number(db.settings.idleMinutes) || 30) * MINUTE;
 const alive = session => Date.now() - session.seen < SILENT;
 function end(session, reason) {
   sessions.delete(session.token);
-  ended.set(session.token, { reason, at: Date.now(), until: Date.now() + SESSION_MS });
+  ended.set(session.token, { reason, login: session.login || '', at: Date.now(), until: Date.now() + SESSION_MS });
 }
 function sweep() {
   const now = Date.now();
@@ -325,7 +325,7 @@ function boot(request) { // Remplace config.js : etat de depart de la page.
   const session = sessionOf(request), closed = !session && ended.get(tokenOf(request)), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   if (session) session.seen = Date.now();
   const manages = session?.admin || (user && rightsOf(user).includes('users'));
-  const server = { minute: MINUTE, ended: closed ? { reason: closed.reason, at: closed.at } : null, passwords: manages ? passwordStates() : {}, backup: session?.admin ? backup : null, me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
+  const server = { minute: MINUTE, ended: closed ? { reason: closed.reason, at: closed.at, login: ['replaced', 'idle'].includes(closed.reason) ? closed.login : '' } : null, passwords: manages ? passwordStates() : {}, backup: session?.admin ? backup : null, me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
     users: session?.admin || user?.role === 'leader' ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
     catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision, usersRevision: revision('users'), listRevision: revision('list') };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;

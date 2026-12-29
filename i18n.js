@@ -1,4 +1,4 @@
-/* Inventaire i18n V1.2 - FR/EN, no network or dependencies. */
+/* Inventaire i18n V2.6 - FR/EN, no network or dependencies. */
 (() => {
   'use strict';
   const translations = {
