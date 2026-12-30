@@ -1,6 +1,6 @@
 # Nouveautés
 
-## Version 2.6 (29 décembre 2026)
+## Version 2.6 (30 décembre 2026)
 
 **Avec le serveur**
 - Un mot de passe par utilisateur, enregistré haché. L'administrateur donne un code provisoire, à changer à la première connexion. Il peut le réinitialiser, jamais le voir.
