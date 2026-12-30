@@ -13,18 +13,18 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 
 ## Saving tokens
 **Reading**
-- Use the file map below, then `grep -n` the function, then read only those lines. No whole-file reads.
-- `i18n.js` and `style_statut_titre.css` are the largest: search them, never print them.
-- Limit output: `head`, `cut -c1-200`, `git diff --stat`, `git push -q`.
+- File map below, then `grep -n`, then only those lines.
+- Never print `i18n.js` or `style_statut_titre.css`: search them.
+- Limit output: `head`, `cut -c1-200`, `--stat`, `-q`.
 
 **Writing**
-- Targeted edits, never regenerate a file. Reuse existing functions. No unrelated refactoring.
+- Targeted edits. Reuse existing functions. No unrelated refactoring.
 - Group independent commands and edits before running the checks once.
 - CSS: one rule per line. Avoid lines over 300 characters.
 
 **Checking**
 - `node tests/check.js` (PC mode), `server.js`, `sessions.js` (passwords, transfer), `sources.js` (catalogue sources) and
-  `i18n.js` (missing translations, guides) print only failures: run the five in parallel. Extend them instead of writing throwaway scripts.
+  `i18n.js` (missing translations, guides) print only failures: run the five in parallel. Extend them.
 - Screenshot only for a visual change: one.
 
 **Answering**
@@ -111,6 +111,6 @@ Never rename a key or change the row shape without a migration: users would lose
 - `useServer` + `serverUrl` (PC mode): the entry page redirects to the server, or locks if it does not answer.
 
 ## Not built yet
-Company SQL database through the server: waiting for the IT answers listed in `server/README.md`.
+Company SQL database: waiting for the IT answers listed in `server/README.md`.
 Shown disabled with a `<em class="soon">` badge. When building one, remove both and
 adjust `tests/check.js`: SharePoint, PDF export, Spanish/German/Hebrew, send button (`#sendBtn`).
