@@ -38,7 +38,7 @@
       const actions = document.createElement('td');
       actions.append(
         button('Modifier', () => { $('itemArticle').value = item.article; $('itemName').value = item.name; $('itemBarcode').value = item.barcode; $('itemName').focus(); }),
-        button('Supprimer', () => { if (confirm(`${tr('Supprimer')} ${item.article} ?`)) store({ items: catalog.data().items.filter(other => other.article !== item.article) }, 'Article retiré de la liste.'); }));
+        button('Supprimer', async () => { if (await InventoryPopup.ask(`${tr('Supprimer')} ${item.article} ?`)) store({ items: catalog.data().items.filter(other => other.article !== item.article) }, 'Article retiré de la liste.'); }));
       row.append(actions);
       return row;
     }));

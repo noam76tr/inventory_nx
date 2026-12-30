@@ -51,13 +51,13 @@
       const actions = cell(row);
       if (item.id === current) { const badge = document.createElement('em'); badge.className = 'badge-current'; badge.textContent = tr('En cours'); actions.append(badge); }
       else actions.append(button('Mettre en cours', () => change({ current: item.id, items }, 'Inventaire en cours changé.')));
-      actions.append(button('Renommer', () => {
-        const name = prompt(tr('Nom de l\'inventaire'), item.name);
+      actions.append(button('Renommer', async () => {
+        const name = await InventoryPopup.input(tr('Nom de l\'inventaire'), item.name);
         if (name !== null) update(item.id, { name: name.trim().slice(0, 120) }, 'Nom changé.');
       }));
       // Jamais de suppression d'un inventaire qui contient des articles. Sans connexion au serveur, le nombre est inconnu : le serveur verifie.
-      if (InventoryUsers.isAdmin() && item.id !== current && !countOf(item.id)) actions.append(button('Supprimer', () => {
-        if (confirm(`${tr('Supprimer')} ${item.id} ?`)) change({ current, items: items.filter(other => other.id !== item.id) }, 'Inventaire supprimé.');
+      if (InventoryUsers.isAdmin() && item.id !== current && !countOf(item.id)) actions.append(button('Supprimer', async () => {
+        if (await InventoryPopup.ask(`${tr('Supprimer')} ${item.id} ?`)) change({ current, items: items.filter(other => other.id !== item.id) }, 'Inventaire supprimé.');
       }));
       return row;
     }));
@@ -80,7 +80,7 @@
       if (await files.choose()) {
         say('Dossier choisi.'); InventoryBackup.allow();
         const config = await InventoryConfigFile.offer(); // D'abord la configuration, puis les listes.
-        if (await InventoryBackup.offer(message => confirm(message)) || config) { location.reload(); return; }
+        if (await InventoryBackup.offer(message => InventoryPopup.ask(message)) || config) { location.reload(); return; }
         InventoryBackup.schedule();
         if (InventoryBackup.shared()) {
           InventorySharedUsers.forget(); // Autre dossier possible : reunir de nouveau les utilisateurs.

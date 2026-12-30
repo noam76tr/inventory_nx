@@ -5,6 +5,8 @@
 A web app for quick inventory entry, in French and English.
 It runs directly in the browser, with nothing to install.
 
+Version 2.6: [see what is new](NOUVEAUTES.md) (in French).
+
 ## Features
 
 - Add, edit, delete and search for items
@@ -23,6 +25,8 @@ It runs directly in the browser, with nothing to install.
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
 - Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
 - After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
+- With the server: password per user, one session per account, automatic sign-out, list of signed-in people and daily backup
+- Make a full backup of a PC, check it, restore it and import it to the server (⚙ → Backup and transfer)
 - Keep an automatic backup copy of the lists in the Excel folder (without a server), and restore it
 - Combine the lists of several PCs in one Excel file through a shared folder, without a server (⚙ → Inventories → Shared with other PCs)
 - Scan with the phone's camera (⚙ → Barcode scan), at an HTTPS address

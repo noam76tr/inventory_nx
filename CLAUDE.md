@@ -14,25 +14,21 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 ## Saving tokens
 **Reading**
 - Use the file map below, then `grep -n` the function, then read only those lines. No whole-file reads.
-- Don't re-read a file just edited, or what is already in the conversation.
-- `i18n.js` (15 KB) and `style_statut_titre.css` (12 KB) are the largest: search them, never print them.
+- `i18n.js` and `style_statut_titre.css` are the largest: search them, never print them.
 - Limit output: `head`, `cut -c1-200`, `git diff --stat`, `git push -q`.
 
 **Writing**
 - Targeted edits, never regenerate a file. Reuse existing functions. No unrelated refactoring.
 - Group independent commands in one call, and all edits of a change before running the check once.
 - Keep CSS one rule per line and avoid lines over 300 characters: one match must not print a whole file.
-- Don't add `fr` translations identical to their key.
 
 **Checking**
-- `node tests/check.js` (PC mode) and `node tests/server.js` (server mode) print only failures: run both in
-  parallel. Extend them instead of writing throwaway scripts.
+- `node tests/check.js` (PC mode), `tests/server.js` (server) and `tests/sessions.js` (sessions, passwords, transfer)
+  print only failures: run the three in parallel. Extend them instead of writing throwaway scripts.
 - Screenshot only for a visual change: one, `deviceScaleFactor: 1`.
-- No subagents for this small project.
 
 **Answering**
 - Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
-- One topic per conversation: suggest a new one when the subject changes. This file holds the context.
 - Keep this file under 9.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
@@ -56,13 +52,15 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
 | `config.js` | `CONFIG`: default inventory id, `SERVER` (`null` = PC mode; the server sends its own version) |
 | `store.js` / `sync.js` | `InventoryStore`: localStorage or server sync / `diff` and `apply` of rows, shared with the server |
-| `server/server.js` | API, sessions, static files; `server/README.md` is the IT note (FR + EN) |
-| `tests/check.js`, `tests/server.js` | Browser checks (Playwright) |
+| `popup.js` | `InventoryPopup` (`ask`, `input`, `tell`, `open`): the only popup, style in `users.css`. Never `alert`/`confirm`/`prompt` |
+| `session.js` / `settings_sessions.js` | Server mode: life signs, idle warning, closed-session message / signed-in list |
+| `transfer.js` / `settings_backup.js` | Full PC backup and its import (`plan`), shared with the server / its settings section |
+| `server/server.js`, `passwords.js` | API, sessions, static files; `server/README.md` is the IT note (FR + EN) |
 | `README.md` / `README.en.md` | User docs, FR and EN: same content, change both |
 
 `appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
 list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `exportExcel` `openFolder` `importJSON` ·
-start `applySettings` `applyLock` `loadInventory` `cleanRows` `bind` `bindSignIn` `init`.
+start `applySettings` `loadInventory` `cleanRows` `bindSignIn` `init`.
 
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
@@ -82,7 +80,6 @@ Never rename a key or change the row shape without a migration: users would lose
 - **Setting**: field with a `name` in the settings page (saved automatically) + same default in `defaults` of the
   app + `settings.<name>` + translation.
 - **Rows**: write with `persist()` or `writeJSON()`, announce success only if it returns `true`. Validate in `cleanRows`.
-- **Visible change**: update both READMEs.
 
 ## Rules
 - Show user input with `textContent`, never `innerHTML`.
@@ -93,17 +90,17 @@ Never rename a key or change the row shape without a migration: users would lose
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
 - Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
-- `autoAddScan` (off by default): `bindScanner` recognises a scanner by its typing speed. Not tested with a real one yet.
-- Users: login `first.l`, more letters if taken (`marie.m`, `marie.mo`), then a number. **No user password** (user's decision).
-  Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
+- Users: login `first.l`, more letters if taken (`marie.m`, `marie.mo`), then a number. Server mode: password per user (`db.passwords`, hashed, temporary code first).
+  PC mode: no user password. Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - An inventory that contains items can never be deleted.
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`). User sign-in ends the admin session.
 - Every setting has `form="settingsForm"` and can sit in any section; the save bar shows only after a change.
 - After each merge, send the user a zip of the site files (`PAGES` in `server/server.js` + README.md).
-- Raise the version badge in `settings_multilingue.html` when a visible change is merged.
+- New version: badge in `settings_multilingue.html`, first line of `i18n.js`, `style_statut_titre.css`, `appV1_2_corrige.js`, and `NOUVEAUTES.md`.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
+- Server sessions: in memory, one per account (`only`), `seen` (2 min) / `active` (`idleMinutes`), end reasons in `ended`. Unsent rows wait in `inventory_unsent`.
 - Admin password chosen on first opening. In PC mode this is **not real security**: never present it as such.
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
 - Server mode: every rule must also be checked in `server/server.js` (never trust the browser). Quantities travel as

@@ -78,13 +78,21 @@
     InventoryBackup.schedule();
     render();
   }
-  function rename(user) {
-    const answer = prompt(tr('Nouveau nom de connexion :'), user.login);
+  async function rename(user) {
+    const answer = await InventoryPopup.input(tr('Nouveau nom de connexion :'), user.login);
     if (answer === null) return;
     const login = users.cleanLogin(answer.trim());
     if (!/^[^.]+\.[^.]+$/.test(login)) { say('Le nom de connexion doit avoir la forme prenom.nom.'); return; }
     if (login !== user.login && users.list().some(item => item.login === login)) { say('Ce nom de connexion existe déjà.'); return; }
     change(user.login, item => ({ ...item, login }), 'Utilisateur modifié.');
+  }
+  // Mode serveur : code provisoire, a changer a la premiere connexion. Le mot de passe choisi n'est jamais visible.
+  const PASSWORDS = { none: 'Pas encore de mot de passe', temporary: 'Code provisoire donné', chosen: 'Mot de passe choisi' };
+  async function giveCode(login) {
+    const code = await users.giveCode(login);
+    render();
+    if (!code) { say('Le code provisoire n’a pas pu être créé. Réessayez avec le bouton de la liste.'); return; }
+    await InventoryPopup.tell(tr('Code provisoire de {login} :\n{code}\nNotez-le maintenant : il ne sera plus affiché. Cette personne choisira son mot de passe à la première connexion.').replace('{login}', () => login).replace('{code}', () => code), tr('C’est noté'));
   }
   function render() {
     const body = $('usersBody');
@@ -96,15 +104,20 @@
         cell.textContent = text;
         row.append(cell);
       }
+      const state = users.passwordOf(user.login);
+      if (state) { const note = document.createElement('small'); note.className = 'password-state'; note.textContent = tr(PASSWORDS[state]); row.lastChild.append(note); }
       const actions = document.createElement('td');
       row.append(rightsCell(user), actions);
       if (!users.isAdmin() && user.role === 'leader') return row; // Un chef d'equipe ne change pas un autre chef.
       actions.append(
         button('Modifier', 'outline-btn', () => rename(user)),
         ...(users.isAdmin() ? [button('Changer le rôle', 'outline-btn', () => change(user.login, item => ({ ...item, role: item.role === 'leader' ? 'user' : 'leader', rights: undefined }), 'Utilisateur modifié.'))] : []),
+        ...(state ? [button(state === 'none' ? 'Donner un code provisoire' : 'Réinitialiser le mot de passe', 'outline-btn', async () => {
+          if (state === 'none' || await InventoryPopup.ask(tr('Réinitialiser le mot de passe de {login} ? L’ancien ne marchera plus et sa session sera fermée.').replace('{login}', () => user.login), { yes: tr('Réinitialiser') })) giveCode(user.login);
+        })] : []),
         button(user.active ? 'Désactiver' : 'Réactiver', 'outline-btn', () => change(user.login, item => ({ ...item, active: !item.active }), 'Utilisateur modifié.')),
-        button('Supprimer', 'outline-btn', () => {
-          if (confirm(`${tr('Supprimer')} ${user.login} ?`)) change(user.login, () => null, 'Utilisateur supprimé.');
+        button('Supprimer', 'outline-btn', async () => {
+          if (await InventoryPopup.ask(`${tr('Supprimer')} ${user.login} ?`)) change(user.login, () => null, 'Utilisateur supprimé.');
         }));
       return row;
     }));
@@ -116,8 +129,9 @@
   $('adminDialog').querySelector('form').addEventListener('submit', async event => {
     event.preventDefault();
     const [first, second] = [$('adminPassword').value, $('adminPassword2').value];
-    const refused = users.hasAdmin() ? await users.signInAdmin(first)
+    let refused = users.hasAdmin() ? await users.signInAdmin(first)
       : weak(first, second) || (await users.setAdminPassword(first) ? '' : 'Échec de sauvegarde : stockage local indisponible.');
+    if (refused === users.ELSEWHERE) { if (!await users.askElsewhere()) return; refused = await users.signInAdmin(first, true); }
     $('adminPassword').value = $('adminPassword2').value = '';
     $('adminError').textContent = tr(refused);
     if (refused) return;
@@ -140,10 +154,10 @@
   for (const id of ['adminSignOut', 'backToSignIn']) $(id).addEventListener('click', async event => {
     event.preventDefault();
     if (document.querySelector('.form-footer.is-dirty')) {
-      if (!confirm(tr('Des modifications ne sont pas enregistrées. Quitter sans les enregistrer ?'))) return;
+      if (!await InventoryPopup.ask(tr('Des modifications ne sont pas enregistrées. Quitter sans les enregistrer ?'))) return;
       $('cancelSettings').click();
     }
-    try { await (id === 'adminSignOut' ? users.signOutAdmin() : users.signOut()); } catch { say('Le serveur ne répond pas.'); return; }
+    try { await InventoryStore.depart(id === 'adminSignOut' ? users.signOutAdmin : users.signOut); } catch { say('Le serveur ne répond pas.'); return; }
     location.href = 'index.html';
   });
   $('userForm').addEventListener('submit', async event => {
@@ -155,7 +169,9 @@
     const refused = await InventorySharedUsers.save([...users.list(), { first, last, login, role, active: true }]);
     if (refused) { say(refused); render(); return; }
     InventoryBackup.schedule();
-    event.target.reset(); say(role === 'leader' ? 'Chef d’équipe ajouté. Cochez ses droits dans la liste.' : 'Utilisateur ajouté.'); render(); $('userFirst').focus();
+    event.target.reset(); say(role === 'leader' ? 'Chef d’équipe ajouté. Cochez ses droits dans la liste.' : 'Utilisateur ajouté.'); render();
+    if (InventoryStore.server) await giveCode(login);
+    $('userFirst').focus();
   });
   for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', event => {
     const input = event.target, text = users.capital(input.value);

@@ -11,7 +11,9 @@ function same(name, actual, expected) {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
   if (a !== e) { failed++; console.log(`ECHEC ${name}\n  obtenu  ${a}\n  attendu ${e}`); }
 }
+const confirmAll = require('./popup.js');
 (async () => {
+  same('aucun popup du navigateur', fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.js') && /(?<![.\w])(alert|confirm|prompt)\(/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')) && f !== 'zxing.min.js' && f !== 'popup.js'), []);
   const browser = await chromium.launch();
   const limit = setTimeout(() => { console.log('ECHEC delai depasse'); process.exit(1); }, 60000); limit.unref();
   const errors = [];
@@ -59,7 +61,7 @@ function same(name, actual, expected) {
   same('rien a enregistrer : pas de barre', await s.isVisible('.form-footer'), false);
   await s.selectOption('[name=theme]', 'light'); await s.selectOption('[name=defaultLanguage]', 'en'); await s.click('#cancelSettings');
   same('modifications abandonnees', [await selects(), await text(s, 'h1'), await s.isVisible('#cancelSettings'), await s.evaluate(() => JSON.parse(localStorage.inventory_settings_v1).theme)], [['all', 'fr', 'dark'], 'Paramètres', false, 'dark']);
-  await Promise.all([s.waitForEvent('dialog').then(d => d.accept()), s.click('#defaults #resetSettings')]); same('valeurs par defaut a confirmer', [await selects(), await s.isVisible('#cancelSettings')], [['all', 'fr', 'light'], true]);
+  await s.click('#defaults #resetSettings'); await s.click('#modalConfirm'); same('valeurs par defaut a confirmer', [await selects(), await s.isVisible('#cancelSettings')], [['all', 'fr', 'light'], true]);
   await s.click('#cancelSettings'); same('valeurs par defaut abandonnees', await selects(), ['all', 'fr', 'dark']);
   // SharePoint : options cachees tant qu'il n'est pas active
   const sharepoint = () => s.isVisible('#sharepointOptions'), choice = '[name=useSharepoint]';
@@ -187,7 +189,7 @@ function same(name, actual, expected) {
   await k.goto(SETTINGS); await k.click('#fromInventories'); await k.waitForTimeout(30);
   const catalog = () => k.evaluate(() => InventoryCatalog.data().items.map(i => [i.article, i.name, i.barcode].join('|')));
   same('repris des inventaires', await catalog(), ['A1||', 'A1O01||']);
-  k.on('dialog', d => d.accept());
+  await confirmAll(k);
   await k.locator('#catalogBody tr').nth(1).locator('button', { hasText: 'Supprimer' }).click(); await k.waitForTimeout(30);
   const csv = async content => { fs.writeFileSync(path.join(tmp, 'c.csv'), content); await k.setInputFiles('#catalogFile', path.join(tmp, 'c.csv')); await k.waitForTimeout(80); };
   await csv('Article;Désignation;Code-barres\r\nA1;"Vis; ""6"" mm";376001\r\n="00123";Écrou;376002\r\nB2;Doublon;376001\r\n');
@@ -252,7 +254,7 @@ function same(name, actual, expected) {
   const asAdmin = () => j.evaluate(() => { localStorage.setItem('inventory_admin', '{}'); sessionStorage.setItem('inventory_admin_session', '1'); });
   const user = async (first, last) => { await j.fill('#userFirst', first); await j.fill('#userLast', last); await j.click('#userForm button'); await j.waitForTimeout(120); };
   const pick = async () => { await j.click('#chooseFolder'); await j.waitForFunction(() => inventoriesMessage.textContent.startsWith('Dossier choisi. ')); };
-  j.on('dialog', d => d.accept());
+  await confirmAll(j);
   await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); });
   await pc('chef'); await asAdmin(); await j.evaluate(() => localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true, excelName: 'Usine_{annee}', evil: 1 }))); await j.goto(conf);
   await user('Marie', 'Martin'); await create(j, 'INV-2026-X', 'Dépôt'); await j.fill('#itemArticle', 'K1'); await j.click('#itemForm button[type=submit]'); await pick();
@@ -335,7 +337,7 @@ function same(name, actual, expected) {
     await u.setViewportSize({ width: 1280, height });
     same('en-tete fixe', await u.evaluate(async () => {
       const filler = document.createElement('div'); filler.style.cssText = 'flex:none;height:3000px'; document.body.append(filler);
-      const head = document.querySelector('.top-header'), wait = () => new Promise(r => setTimeout(r, 100)), out = [];
+      const head = document.querySelector('.top-header'), wait = () => new Promise(r => setTimeout(r, 250)), out = [];
       await wait(); const start = head.getBoundingClientRect().top; scrollTo({ top: 1500, behavior: 'instant' }); await wait();
       const r = head.getBoundingClientRect(); out.push(start >= 8 && r.top === start && document.elementFromPoint(r.left + r.width / 2, 3) === document.body, head.contains(document.elementFromPoint(r.left + r.width / 2, r.height / 2)));
       document.documentElement.style.scrollBehavior = 'auto'; articleInput.blur(); articleInput.scrollIntoView(); await wait();

@@ -3,21 +3,39 @@
 (() => {
   'use strict';
   const PREFIX = 'inventory_data:', SETTINGS = 'inventory_settings_v1', POLL = 4000;
+  const LEFT = 'inventory_left', UNSENT = 'inventory_unsent';
   const server = window.CONFIG && CONFIG.SERVER;
 
   async function api(method, path, body) {
     const response = await fetch(`api/${path}`, {
-      method, cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined
+      method, cache: 'no-store', headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(server ? { 'X-User': encodeURIComponent(server.me?.login || '') } : {}) }, body: body ? JSON.stringify(body) : undefined
     });
     const data = await response.json().catch(() => ({}));
+    if (response.status === 401 && server && (server.me || server.admin) && (['ended', 'other', 'sign-in'].includes(data.error) || (server.admin && data.error === 'admin'))) leave();
     if (!response.ok) throw Object.assign(new Error(data.error || 'server'), { status: response.status });
     return data;
+  }
+
+  // Session fermee ou reprise par quelqu'un d'autre : garder ce qui n'est pas parti, puis revenir a la connexion.
+  let leaving = false, keep = () => {};
+  function leave() {
+    if (leaving) return;
+    leaving = true;
+    try { keep(); sessionStorage.setItem(LEFT, '1'); } catch (error) { console.warn(error); }
+    location.reload();
+  }
+
+  // Depart voulu par la personne : meme precaution, sans message. La page doit etre rechargee ou quittee ensuite.
+  async function depart(action) {
+    leaving = true;
+    try { await action(); } catch (error) { leaving = false; throw error; }
+    if (server) try { keep(); } catch (error) { console.warn(error); }
   }
 
   const CHANGED = 'Non enregistré : la liste a été changée sur un autre PC. Rechargez la page, puis recommencez.';
   if (!server) {
     window.InventoryStore = {
-      CHANGED,
+      CHANGED, LEFT, depart: action => action(), leaving: () => false,
       server: null, api,
       getItem: key => localStorage.getItem(key),
       setItem: (key, value) => localStorage.setItem(key, value),
@@ -35,13 +53,29 @@
   let base = copy(lists.get(id) || []), wanted = copy(base); // base : dernier etat du serveur ; wanted : etat affiche.
   let pending = null, busy = false, offline = false, onRows = () => {}, onError = () => {};
 
+  // Saisies pas encore recues par le serveur : gardees dans ce navigateur, envoyees a la prochaine connexion de la meme personne.
+  const newBatch = () => crypto.getRandomValues(new Uint32Array(4)).join('-');
+  const unsent = () => { try { const list = JSON.parse(localStorage.getItem(UNSENT)); return Array.isArray(list) ? list : []; } catch { return []; } };
+  keep = () => {
+    const batches = pending ? [{ batch: pending.batch, ops: pending.ops }] : [], later = diff(pending ? pending.sent : base, wanted);
+    if (later.length) batches.push({ batch: newBatch(), ops: later });
+    if (batches.length && server.me) localStorage.setItem(UNSENT, JSON.stringify([...unsent(), ...batches.map(item => ({ ...item, id, login: server.me.login }))]));
+  };
+  async function resend() {
+    for (const item of unsent().filter(other => other.login === server.me.login)) {
+      try { await api('POST', 'rows', { id: item.id, batch: item.batch, ops: item.ops }); }
+      catch (error) { if (error.status !== 401) onError(error); return; } // Refuse ou reseau coupe : garder pour la prochaine fois.
+      localStorage.setItem(UNSENT, JSON.stringify(unsent().filter(other => other.batch !== item.batch)));
+    }
+  }
+
   function show(rows) { wanted = copy(rows); lists.set(id, wanted); onRows(copy(rows)); }
   async function pump() {
     if (busy) return;
     if (!pending) {
       const ops = diff(base, wanted);
       if (!ops.length) return;
-      pending = { batch: crypto.getRandomValues(new Uint32Array(4)).join('-'), ops, sent: copy(wanted) };
+      pending = { batch: newBatch(), ops, sent: copy(wanted) };
     }
     busy = true;
     try {
@@ -58,6 +92,7 @@
       pump();
     } catch (error) {
       busy = false;
+      if (leaving) return;
       if (error.status) { pending = null; wanted = copy(base); show(base); onError(error); }
       else { offline = true; onError(error); } // Reseau coupe : le meme envoi sera refait, sans doublon.
     }
@@ -71,12 +106,10 @@
       const changed = JSON.stringify(state.rows) !== JSON.stringify(base);
       base = state.rows;
       if (changed || offline) { offline = false; show(base); }
-    } catch (error) {
-      if (error.status === 401) location.reload();
-    }
+    } catch {} // Session fermee : voir leave().
   }
   window.InventoryStore = {
-    server, api, CHANGED,
+    server, api, CHANGED, LEFT, depart, leaving: () => leaving,
     getItem: key => key === SETTINGS ? JSON.stringify(server.settings) : key.startsWith(PREFIX) && lists.has(key.slice(PREFIX.length)) ? JSON.stringify(lists.get(key.slice(PREFIX.length))) : null,
     setItem(key, value) { if (key === PREFIX + id) { wanted = JSON.parse(value); lists.set(id, wanted); pump(); } },
     keys: () => [...lists.keys()].map(name => PREFIX + name),
@@ -89,8 +122,9 @@
     connect(rowsChanged, failed) {
       onRows = rowsChanged; onError = failed;
       if (!server.me) return;
+      resend().then(poll);
       setInterval(poll, POLL);
-      addEventListener('beforeunload', event => { if (busy || pending) event.preventDefault(); });
+      addEventListener('beforeunload', event => { if (!leaving && (busy || pending)) event.preventDefault(); });
     }
   };
 })();

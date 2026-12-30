@@ -14,8 +14,7 @@
     set: (key, value) => { try { value === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, value); } catch {} }
   };
 
-  // Majuscule au debut de chaque partie du nom (« jean-pierre » -> « Jean-Pierre ») ; le reste n'est pas change.
-  const capital = text => String(text || '').replace(/(^|[\s'’-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
+  const { capital, clean, samePerson } = window.InventorySync;
   function list() {
     const users = server ? server.users : read(USERS);
     return Array.isArray(users) ? users.filter(user => user && user.login).map(user => ({ ...user, first: capital(user.first), last: capital(user.last) })) : [];
@@ -23,7 +22,7 @@
   async function save(users) {
     problem = 'Échec de sauvegarde : stockage local indisponible.';
     if (!server) return write(USERS, users);
-    try { server.usersRevision = (await api('PUT', 'users', { users, revision: server.usersRevision })).revision; server.users = users; return true; }
+    try { const reply = await api('PUT', 'users', { users, revision: server.usersRevision }); server.usersRevision = reply.revision; server.passwords = reply.passwords; server.users = users; return true; }
     catch (error) { problem = error.message === 'changed' ? InventoryStore.CHANGED : 'Échec de sauvegarde : le serveur a refusé ou ne répond pas.'; return false; }
   }
   // Droits donnes par l'administrateur a un chef d'equipe ; rien pour les autres.
@@ -33,22 +32,8 @@
   // Reglage « Qui peut saisir » : tous les utilisateurs, ou seulement les chefs d'equipe.
   const mayEnter = user => read('inventory_settings_v1')?.entryAccess !== 'leaders' || user.role === 'leader';
 
-  // « Marie Martin » -> marie.m ; accents, espaces et apostrophes retires.
-  const clean = text => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}-]/gu, '');
   const cleanLogin = text => String(text || '').split('.').map(clean).join('.');
-  // Si le login est pris, ajouter une lettre du nom (marie.mo), puis un numero.
-  function makeLogin(first, last, users = list()) {
-    const [start, end] = [clean(first), [...clean(last)]];
-    if (!start || !end.length) return '';
-    const used = new Set(users.map(user => user.login));
-    for (let length = 1; length <= end.length; length++) {
-      const login = `${start}.${end.slice(0, length).join('')}`;
-      if (!used.has(login)) return login;
-    }
-    let number = 2;
-    while (used.has(`${start}.${end.join('')}${number}`)) number++;
-    return `${start}.${end.join('')}${number}`;
-  }
+  const makeLogin = (first, last, users = list()) => InventorySync.makeLogin(first, last, users);
 
   // Liste venue d'un fichier : ne garder que les utilisateurs valides, sans doublon.
   function cleanList(items) {
@@ -63,7 +48,7 @@
   }
   // Ajoute a base les personnes absentes. Meme login pour une autre personne : elle recoit un autre login, signale dans renamed.
   function merge(base, added) {
-    const users = [...base], renamed = [], same = (a, b) => clean(a.first) === clean(b.first) && clean(a.last) === clean(b.last);
+    const users = [...base], renamed = [], same = samePerson;
     for (const user of added) {
       const taken = users.find(item => item.login === user.login);
       if (!taken) users.push(user);
@@ -80,12 +65,15 @@
     return list().find(user => user.active && user.login === login && mayEnter(user)) || null;
   }
   // Reponse : '' si connecte, sinon le message a afficher.
-  const REFUSED = { unknown: 'Nom de connexion inconnu.', leaders: 'La saisie est réservée aux chefs d’équipe.', wait: 'Trop d’essais. Attendez 5 minutes.' };
-  async function signIn(text) {
+  const REFUSED = { unknown: 'Nom de connexion inconnu.', leaders: 'La saisie est réservée aux chefs d’équipe.', wait: 'Trop d’essais. Attendez 5 minutes.',
+    weak: 'Le mot de passe doit avoir au moins 8 caractères.', 'same-password': 'Choisissez un mot de passe différent du code provisoire.' };
+  // En mode serveur, deux reponses demandent une suite : NEW (choisir son mot de passe) et ELSEWHERE (deja connecte ailleurs).
+  const NEW = 'new-password', ELSEWHERE = 'elsewhere';
+  async function signIn(text, password = '', more = {}) {
     const login = cleanLogin(text.trim());
     if (server) {
-      try { await api('POST', 'sign-in', { login }); return ''; }
-      catch (error) { return REFUSED[error.message] || 'Le serveur ne répond pas.'; }
+      try { await api('POST', 'sign-in', { login, password, ...more }); return ''; }
+      catch (error) { return [NEW, ELSEWHERE].includes(error.message) ? error.message : error.message === 'unknown' ? 'Nom de connexion ou mot de passe incorrect. Première connexion : demandez un code provisoire à l’administrateur.' : REFUSED[error.message] || 'Le serveur ne répond pas.'; }
     }
     const user = list().find(item => item.active && item.login === login);
     if (!user) return REFUSED.unknown;
@@ -107,10 +95,10 @@
     session.set(ADMIN_SESSION, '1');
     return true;
   }
-  async function signInAdmin(password) {
+  async function signInAdmin(password, force = false) {
     if (server) {
-      try { await api('POST', 'admin/sign-in', { password }); return ''; }
-      catch (error) { return error.message === 'password' ? 'Mot de passe incorrect.' : REFUSED[error.message] || 'Le serveur ne répond pas.'; }
+      try { await api('POST', 'admin/sign-in', { password, force }); return ''; }
+      catch (error) { return error.message === ELSEWHERE ? ELSEWHERE : error.message === 'password' ? 'Mot de passe incorrect.' : REFUSED[error.message] || 'Le serveur ne répond pas.'; }
     }
     const admin = read(ADMIN);
     if (!admin || await hash(password, admin.salt) !== admin.hash) return 'Mot de passe incorrect.';
@@ -118,7 +106,14 @@
     return '';
   }
 
+  // Code provisoire cree par le serveur, montre une seule fois. null si le serveur a refuse.
+  async function giveCode(login) {
+    try { const reply = await api('POST', 'users/password', { login }); server.passwords = reply.passwords; return reply.code; } catch { return null; }
+  }
+  const askElsewhere = () => InventoryPopup.ask(InventoryI18n.t('Vous êtes déjà connecté ailleurs. Si vous continuez ici, l’autre session sera fermée.'), { yes: InventoryI18n.t('Continuer ici'), focus: 'no' });
+
   window.InventoryUsers = {
+    NEW, ELSEWHERE, askElsewhere, giveCode, passwordOf: login => server ? server.passwords[login] || 'none' : null,
     RIGHTS, rightsOf, problem: () => problem,
     can: right => window.InventoryUsers.isAdmin() || rightsOf(current()).includes(right),
     list, save, clean: cleanList, merge, capital, makeLogin, cleanLogin, current, signIn, setAdminPassword, signInAdmin,
