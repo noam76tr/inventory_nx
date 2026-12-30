@@ -10,8 +10,8 @@
     save: $('saveBtn'), reset: $('resetBtn'), export: $('exportBtn'),
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
-    message: $('statusMessage'), backup: $('backupState'), language: $('languageSelect'), settingsLink: $('settingsBtn'),
-    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), camera: $('cameraBtn'), year: $('exportYear'), folder: $('folderBtn'),
+    message: $('statusMessage'), backup: $('backupState'), settingsLink: $('settingsBtn'),
+    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), filesMenu: $('filesMenu'), filesBtn: $('filesBtn'), camera: $('cameraBtn'), year: $('exportYear'), folder: $('folderBtn'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -23,8 +23,7 @@
 
   const KEYS = {
     settings: 'inventory_settings_v1',
-    inventory: 'inventory_data',
-    language: 'inventory_language'
+    inventory: 'inventory_data'
   };
   const defaults = {
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
@@ -70,11 +69,11 @@
   function showBackup() {
     if (!el.backup || !backup || InventoryStore.server) return;
     const saved = readJSON(EXPORTED, null), parts = [];
-    if (rows.length) parts.push(tr(saved?.id === activeInventoryId && saved.mark === mark() ? 'Tout est dans Excel.' : 'Pas encore dans Excel.'));
+    if (rows.length && mayExport()) parts.push(tr(saved?.id === activeInventoryId && saved.mark === mark() ? 'Tout est dans Excel.' : 'Pas encore dans Excel.'));
     if (backup.kind === 'done') parts.push(tr('Copie de secours : {time}').replace('{time}', backup.time.toLocaleTimeString(InventoryI18n.getLanguage(), { hour: '2-digit', minute: '2-digit' })));
     else if (backup.kind === 'refused') parts.push(tr('Pas de copie de secours : accès au dossier refusé. Rechargez la page pour l’autoriser.'));
     else if (backup.kind === 'failed') parts.push(tr('La copie de secours a échoué : vérifiez que le dossier existe encore.'));
-    else if (backup.kind === 'none' && rows.length) parts.push(tr(InventoryFiles.supported() ? 'Pas de copie de secours : cliquez sur Dossier Excel pour choisir un dossier.' : 'Pas de copie de secours avec ce navigateur : utilisez Chrome ou Edge.'));
+    else if (backup.kind === 'none' && rows.length) parts.push(tr(!mayExport() ? 'Pas de copie de secours sur ce PC : prévenez votre chef d’équipe.' : InventoryFiles.supported() ? 'Pas de copie de secours : cliquez sur Dossier Excel pour choisir un dossier.' : 'Pas de copie de secours avec ce navigateur : utilisez Chrome ou Edge.'));
     el.backup.textContent = parts.join(' · ');
     el.backup.hidden = !parts.length;
     el.backup.classList.toggle('is-warning', ['none', 'refused', 'failed'].includes(backup.kind));
@@ -97,11 +96,52 @@
     if (settings.autoSave === false && !InventoryStore.server) return true;
     return writeJSON(currentStorageKey(), rows);
   }
+  /* Who sees what. Without any user (PC mode), everything. Otherwise: administrator = everything, team leader = Excel and CSV, user = nothing. */
+  function role() {
+    const users = window.InventoryUsers;
+    if (!users || users.isAdmin() || (!InventoryStore.server && !users.list().some(user => user.active))) return 'admin';
+    return users.current()?.role === 'leader' ? 'leader' : 'user';
+  }
+  const mayExport = () => role() !== 'user';
+  function showTools() {
+    const leads = mayExport(), admin = role() === 'admin', excel = leads && settings.exportExcel !== false;
+    if (el.exportExcel) el.exportExcel.hidden = !excel;
+    if (el.folder) el.folder.hidden = !excel || !InventoryFiles.supported();
+    if (el.exportCsv) el.exportCsv.hidden = !leads || settings.exportCsv === false;
+    if (el.export) el.export.hidden = !admin;
+    if (el.import) el.import.hidden = !admin;
+    showYears();
+    if (!el.filesBtn) return;
+    el.filesBtn.textContent = `${tr(admin ? 'Exporter et importer' : 'Exporter')} ▾`;
+    el.filesBtn.hidden = [el.exportExcel, el.folder, el.exportCsv, el.export, el.import].every(button => button.hidden);
+    if (el.filesBtn.hidden) openFiles(false);
+  }
+  function openFiles(open) {
+    if (open) showYears();
+    el.filesMenu.hidden = !open;
+    el.filesBtn.setAttribute('aria-expanded', String(open));
+  }
+  function bindFiles() {
+    if (!el.filesBtn) return;
+    const box = el.filesBtn.parentElement, choices = () => [...el.filesMenu.querySelectorAll('button, select')].filter(item => !item.hidden && !item.disabled);
+    el.filesBtn.addEventListener('click', () => openFiles(el.filesMenu.hidden));
+    el.filesMenu.addEventListener('click', event => { if (event.target.closest('button')) openFiles(false); });
+    document.addEventListener('pointerdown', event => { if (!box.contains(event.target)) openFiles(false); });
+    box.addEventListener('focusout', event => { if (event.relatedTarget && !box.contains(event.relatedTarget)) openFiles(false); });
+    box.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !el.filesMenu.hidden) { openFiles(false); el.filesBtn.focus(); return; }
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key) || event.target.tagName === 'SELECT') return;
+      event.preventDefault();
+      if (el.filesMenu.hidden) openFiles(true);
+      const list = choices(), at = list.indexOf(document.activeElement);
+      list[at < 0 ? (event.key === 'ArrowDown' ? 0 : list.length - 1) : (at + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
+    });
+  }
   async function manualSave() {
     if (!writeJSON(currentStorageKey(), rows)) return;
     const saved = InventoryStore.server ? 'Liste enregistrée sur le serveur.' : 'Liste enregistrée dans ce navigateur.';
     showStatus(saved);
-    const file = await InventoryFiles.current() && await InventoryFiles.save('', live());
+    const file = mayExport() && await InventoryFiles.current() && await InventoryFiles.save('', live());
     if (!file) return;
     showStatus(`${tr(saved)} ${file.text}`);
     if (file.ok) { markExported(); await offerNewList(file.name); }
@@ -139,7 +179,9 @@
     }
     return { article, quantity, type };
   }
+  let closePicker = () => {};
   function clearForm() {
+    closePicker();
     el.article.value = '';
     el.quantity.value = String(settings.defaultQuantity || '1');
     el.type.value = 'Stock';
@@ -349,9 +391,9 @@ async function reset() {
       const text = String(value);
       return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
-    const language = InventoryFiles.languageOf(InventoryFiles.yearShown(live())), word = text => InventoryI18n.t(text, language);
+    const language = InventoryList.languageOf(activeInventoryId), word = text => InventoryI18n.t(text, language);
     const lines = [['Article', 'Quantité', 'Type'].map(word),
-      ...rows.map(row => [csvArticle(row.article), row.quantity, word(row.type)])]; // Same language as the Excel file of this inventory.
+      ...rows.map(row => [csvArticle(row.article), row.quantity, word(row.type)])]; // Language of this inventory, as in its Excel tab.
     // The leading BOM lets Excel read accents correctly.
     InventoryFiles.download('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
     showStatus('Export CSV terminé.');
@@ -363,7 +405,7 @@ async function reset() {
     const years = InventoryFiles.years(live());
     const wanted = years.includes(chosenYear) ? chosenYear : InventoryFiles.yearShown(live());
     el.year.replaceChildren(...years.map(year => new Option(year, year, false, year === wanted)));
-    el.year.hidden = years.length < 2 || settings.exportExcel === false;
+    el.year.hidden = years.length < 2 || settings.exportExcel === false || !mayExport();
   }
   async function exportExcel() {
     showYears();
@@ -507,9 +549,7 @@ async function reset() {
       const panel = el.search.closest('.panel-tools');
       if (panel) panel.hidden = settings.quickSearch === false;
     }
-    if (el.exportExcel) el.exportExcel.hidden = settings.exportExcel === false;
-    if (el.folder) el.folder.hidden = settings.exportExcel === false || !InventoryFiles.supported();
-    if (el.exportCsv) el.exportCsv.hidden = settings.exportCsv === false;
+    showTools();
     const colors = {
       '--primary': settings.primaryColor,
       '--stock-bg': settings.stockColor,
@@ -520,7 +560,6 @@ async function reset() {
       if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color))
         document.documentElement.style.setProperty(name, color);
     }
-    if (el.language) el.language.value = localStorage.getItem(KEYS.language) || settings.defaultLanguage || 'fr';
     el.quantity.value = String(Number.isSafeInteger(Number(settings.defaultQuantity)) && Number(settings.defaultQuantity) > 0 ? settings.defaultQuantity : 1);
   }
   function loadInventory() {
@@ -550,9 +589,11 @@ async function reset() {
       el.camera.hidden = settings.phoneCamera !== true || !InventoryCamera.isPhone();
       el.camera.addEventListener('click', scanWithCamera);
     }
-    bindHeader();
+    bindHeader(); bindFiles();
+    const picker = el.articleList && InventoryPicker.bind(el.article, el.articleList, () => { setError(el.article, ''); });
     bindScanner(); // Before the Enter listener below.
     el.add.addEventListener('click', addOrUpdate);
+    closePicker = () => picker?.close();
     for (const input of [el.article, el.quantity, el.type]) {
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); addOrUpdate(); }
@@ -562,7 +603,6 @@ async function reset() {
       input.addEventListener('input', clear); input.addEventListener('change', clear);
     }
     el.search?.addEventListener('input', render);
-    el.article.addEventListener('input', () => el.articleList?.replaceChildren(...InventoryCatalog.suggest(el.article.value).map(item => new Option(item.name, item.article))));
     el.save?.addEventListener('click', manualSave);
     el.reset?.addEventListener('click', reset);
     el.export?.addEventListener('click', exportJSON);
@@ -578,7 +618,7 @@ async function reset() {
       el.importFile.value = ''; // Lets the same file be chosen again.
     });
     document.addEventListener('inventory:language', () => {
-      showInventories(); showBackup();
+      showInventories(); showBackup(); showTools();
       el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
       showHint();
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
@@ -606,7 +646,8 @@ async function reset() {
       el.userBox.hidden = !user;
       if (user) el.userName.textContent = user.login;
       // A plain user has no settings, even if the administrator has just opened them in this tab.
-      if (user && user.role !== 'leader' && InventoryUsers.isAdmin()) InventoryUsers.signOutAdmin().catch(() => {});
+      if (user && user.role !== 'leader' && InventoryUsers.isAdmin()) InventoryUsers.signOutAdmin().catch(() => {}).then(() => { showTools(); showBackup(); });
+      showTools(); showBackup();
       if (el.settingsLink) el.settingsLink.hidden = Boolean(user) && user.role !== 'leader';
       if (InventoryUsers.signInNeeded() && !el.signIn.open) { el.login.value = ''; el.loginError.textContent = ''; el.signIn.showModal(); }
     };

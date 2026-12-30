@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { diff, apply } = require('../sync.js'), confirmAll = require('./popup.js');
+const { diff, apply } = require('../sync.js'), confirmAll = require('./popup.js'), { tool } = confirmAll;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-srv-')), SERVER = path.join(__dirname, '../server/server.js');
 let total = 0, failed = 0, child;
 function same(name, actual, expected) {
@@ -132,9 +132,9 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   const answer = await again(); same('fichier modifie garde', [answer.includes('il est gardé sous le nom'), await files(admin)], [true, ['inventaire_2027.xlsx', 'inventaire_2027_copie']]);
 
   // List back to zero: offered only to the administrator, because the list is shared
-  const press = async p => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#exportExcelBtn')]); await d.delete(); await p.waitForTimeout(150); return p.isVisible('#modalConfirm'); };
+  const press = async p => { const [d] = await Promise.all([p.waitForEvent('download'), tool(p, '#exportExcelBtn')]); await d.delete(); await p.waitForTimeout(150); return p.isVisible('#modalConfirm'); };
   await one.waitForFunction(() => InventoryList.data().current === 'INV-2027-B'); await one.selectOption('#inventorySelect', 'INV-2027'); await wait(one, ['N1⚠ Inconnu=1']);
-  same('pas pour un utilisateur', await press(one), false);
+  same('pas pour un chef sans mot de passe administrateur', await press(one), false);
   const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await signIn(chief, 'marie.m'); await chief.click('#modalConfirm'); await chief.waitForSelector('#signIn', { state: 'hidden' });
   await chief.goto(`${URL_}/settings_multilingue.html`); await confirmAll(chief, seen);
   same('chef d equipe : lecture seule', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button'), await chief.locator('#usersBody tr').count() > 1, await chief.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status))], [true, true, true, 401]);
@@ -152,7 +152,9 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
     await put('users', v => { v.users.find(u => u.role === "leader").active = false; }), await put('inventories', v => { v.items = v.items.filter(i => i.id === v.current); }), await put('inventories', v => { v.items.push({ id: "T", name: "", status: "open", tab: "INV-2027" }); })],
     ['403 rights', '403 rights', '403 rights', '403 rights', '409 not-empty', '403 rights']);
   same('chef : ni mot de passe ni reglages', await chief.evaluate(() => Promise.all([['admin/password', { password: 'motdepasse9' }], ['settings', {}]].map(([r, b]) => InventoryStore.api('PUT', r, b).then(() => 200, e => e.status)))), [401, 401]);
-  await chief.fill('#userFirst', 'Zoé'); await chief.fill('#userLast', 'Petit'); await chief.click('#userForm button'); await chief.waitForFunction(() => usersBody.textContent.includes('zoe.p'));
+  await chief.fill('#userFirst', 'Zoé'); await chief.fill('#userLast', 'Petit'); await chief.click('#userForm button');
+  for (let n = 0; n < 60 && !codes['zoe.p']; n++) await chief.waitForTimeout(50); // Its temporary code is shown in a popup: write in the page only once it is closed.
+  await chief.waitForFunction(() => usersBody.textContent.includes('zoe.p') && !document.querySelector('dialog[open]'));
   await chief.fill('#itemArticle', 'ZZ1'); await chief.click('#itemForm button'); await chief.waitForFunction(() => catalogBody.textContent.includes('ZZ1'));
   const onDisk = () => JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));
   same('chef : ajouts gardes', [onDisk().users.find(x => x.login === 'zoe.p').role, onDisk().catalog.items.some(x => x.article === 'ZZ1')], ['user', true]);
@@ -161,7 +163,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await boss.context().close();
   await chief.click('#unlock'); await chief.fill('#adminPassword', 'motdepasse1'); await Promise.all([chief.waitForEvent('load'), chief.click('#adminDialog button[type=submit]')]); same('chef puis administrateur', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button')], [false, false]);
   await chief.goto(URL_); await chief.selectOption('#inventorySelect', 'INV-2027'); await wait(chief, ['N1⚠ Inconnu=1']); await add(chief, 'E1');
-  await chief.click('#exportExcelBtn'); await chief.waitForSelector('#modalConfirm'); await Promise.all([chief.waitForEvent('load'), chief.click('#modalConfirm')]);
+  await tool(chief, '#exportExcelBtn'); await chief.waitForSelector('#modalConfirm'); await Promise.all([chief.waitForEvent('load'), chief.click('#modalConfirm')]);
   const kept = JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8'));
   same('archive, rien de perdu', [kept.inventories['INV-2027'].map(r => r.article), kept.list.items.find(i => i.id === 'INV-2027').status, kept.list.current, await chief.locator('#tableBody .edit-btn').count()], [['N1', 'E1'], 'archived', 'INV-2027-B', 0]);
   await chief.close();

@@ -220,3 +220,24 @@ body.dark :is(.top-header,.entry-panel,.inventory-panel,.status-bar)::after{box-
 body.dark .inventory-panel::after{box-shadow:inset 0 2px 2px rgba(190,215,250,.42),inset -1px -1px 1px #000,inset -7px -7px 8px -3px rgba(0,0,0,.55)}
 body{gap:24px}
 @media(max-width:640px){body{gap:18px}}
+
+/* Export and import menu: opens above the button, at the bottom of the page */
+.files-box{position:relative}
+.files-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:40;display:flex;flex-direction:column;gap:4px;min-width:230px;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--card-bg);box-shadow:0 12px 34px rgba(15,23,42,.24)}
+.files-menu[hidden]{display:none}
+.footer-actions .files-menu button{width:100%;text-align:left;background:transparent;color:var(--text);border:0;box-shadow:none;border-radius:9px}
+.footer-actions .files-menu button:is(:hover,:focus-visible){background:var(--selected-bg)}
+@media(max-width:640px){.files-box{grid-column:1/-1}.files-box>button{width:100%}.files-menu{right:0}}
+
+/* List of the catalogue under the Item field. Line height: HEIGHT in article_picker.js */
+.article-column{position:relative}
+.entry-panel:has(.picker:not([hidden])){z-index:30}
+.picker{position:absolute;top:88px;left:0;right:0;z-index:30;height:auto;max-height:min(348px,45vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:12px;background:var(--card-bg);box-shadow:0 12px 34px rgba(15,23,42,.24)}
+.picker[hidden]{display:none}
+.picker-space{position:relative}
+.picker-line{position:absolute;left:0;right:0;height:58px;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;border-bottom:1px solid var(--border)}
+.picker-line :is(strong,span){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.35}
+.picker-line strong{font-size:15px}
+.picker-line span{font-size:13px;color:var(--text-light)}
+.picker-line:hover{background:var(--surface)}
+.picker-line.is-active{background:var(--selected-bg)}

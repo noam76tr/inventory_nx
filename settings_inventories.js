@@ -20,7 +20,7 @@
   async function change(next, message) {
     try { await list.save(next); say(message); InventoryBackup.schedule(); return true; }
     catch (error) {
-      say(error.message === 'changed' ? InventoryStore.CHANGED : error.message === 'not-empty' ? 'Refusé : cet inventaire contient des articles.' : 'Échec de sauvegarde : la liste n’a pas été modifiée.');
+      say(error.message === 'changed' ? InventoryStore.CHANGED : error.message === 'language' ? 'La langue est bloquée : cet inventaire contient déjà des articles.' : error.message === 'not-empty' ? 'Refusé : cet inventaire contient des articles.' : 'Échec de sauvegarde : la liste n’a pas été modifiée.');
       return false;
     } finally { render(); }
   }
@@ -28,14 +28,13 @@
     const { current, items } = list.data();
     return change({ current, items: items.map(item => item.id === id ? { ...item, ...values } : item) }, message);
   };
-  // One language per yearly file. If other inventories of that year hold items, the person confirms the change of the whole file.
-  async function mayChange(id, year, language) {
-    if (files.languageOf(year) === language || !list.data().items.some(item => item.id !== id && files.yearOfItem(item.id) === year && countOf(item.id))) return true;
-    return InventoryPopup.ask(tr(language === 'fr' ? 'Le fichier Excel de {year} contient d’autres inventaires. Tous ses onglets passeront en français. Continuer ?' : 'Le fichier Excel de {year} contient d’autres inventaires. Tous ses onglets passeront en anglais. Continuer ?').replace('{year}', year));
+  // The language of a tab can change only while the inventory and its continuations are empty.
+  const isEmpty = id => list.data().items.every(item => list.tabOf(item.id) !== list.tabOf(id) || !countOf(item.id));
+  function setLanguage(id, language) {
+    if (!isEmpty(id)) { say('La langue est bloquée : cet inventaire contient déjà des articles.'); render(); return; }
+    const { current, items } = list.data(), tab = list.tabOf(id);
+    change({ current, items: items.map(({ lang, ...item }) => list.tabOf(item.id) === tab ? { ...item, ...(language === 'fr' ? { lang: 'fr' } : {}) } : { ...item, ...(lang ? { lang } : {}) }) }, 'Langue changée.');
   }
-  const newYear = () => files.yearOf({ id: $('newId').value.trim(), rows: [] });
-  let picked = false; // Language chosen by hand for the new inventory; otherwise that of the file of the year.
-  function showLanguage() { if (!picked) $('newLanguage').value = files.languageOf(newYear()); }
   function button(label, action) {
     const node = document.createElement('button');
     node.type = 'button'; node.className = 'outline-btn'; node.textContent = tr(label);
@@ -56,16 +55,12 @@
       for (const [value, label] of Object.entries(list.STATES)) status.add(new Option(tr(label), value, false, value === item.status));
       status.addEventListener('change', () => update(item.id, { status: status.value }, 'Statut changé.'));
       cell(row, status);
-      const year = files.yearOfItem(item.id), language = document.createElement('select');
-      language.setAttribute('aria-label', `${tr('Langue du fichier Excel')} ${item.id}`);
-      for (const [value, label] of [['en', 'English'], ['fr', 'Français']]) language.add(new Option(label, value, false, value === files.languageOf(year)));
-      language.addEventListener('change', async () => {
-        if (!await mayChange(item.id, year, language.value)) { render(); return; }
-        const now = list.data();
-        if (!await change({ current: now.current, items: files.withLanguage(now.items, year, language.value) }, 'Langue du fichier changée.')) return;
-        const saved = await files.current() && await files.save(year);
-        if (saved) say(`${tr('Langue du fichier changée.')} ${saved.text}`);
-      });
+      const language = document.createElement('select');
+      language.setAttribute('aria-label', `${tr('Langue de l\'Excel')} ${item.id}`);
+      for (const [value, label] of [['en', 'English'], ['fr', 'Français']]) language.add(new Option(label, value, false, value === list.languageOf(item.id)));
+      language.disabled = !isEmpty(item.id);
+      if (language.disabled) language.title = tr('La langue est bloquée : cet inventaire contient déjà des articles.');
+      language.addEventListener('change', () => setLanguage(item.id, language.value));
       cell(row, language);
       const actions = cell(row);
       if (item.id === current) { const badge = document.createElement('em'); badge.className = 'badge-current'; badge.textContent = tr('En cours'); actions.append(badge); }
@@ -80,7 +75,6 @@
       }));
       return row;
     }));
-    showLanguage();
   }
 
   $('newInventory').addEventListener('submit', async event => {
@@ -88,17 +82,13 @@
     const { items } = list.data(), id = $('newId').value.trim();
     if (!id) { say('L’identifiant de l’inventaire est obligatoire.'); return; }
     if (items.some(item => item.id.toLowerCase() === id.toLowerCase())) { say('Cet identifiant existe déjà.'); return; }
-    const language = $('newLanguage').value, year = newYear();
-    if (!await mayChange(id, year, language)) return;
-    const others = files.withLanguage(list.data().items, year, language), added = { id, name: $('newName').value.trim(), status: 'open', ...(language === 'fr' ? { lang: 'fr' } : {}) };
-    if (await change({ current: id, items: [...others, added] }, 'Inventaire créé. Il est maintenant en cours.')) {
+    const language = $('newLanguage').value, added = { id, name: $('newName').value.trim(), status: 'open', ...(language === 'fr' ? { lang: 'fr' } : {}) };
+    if (await change({ current: id, items: [...items, added] }, 'Inventaire créé. Il est maintenant en cours.')) {
       list.choose(id);
-      $('newName').value = ''; $('newId').value = list.nextId(); picked = false; showLanguage();
+      $('newName').value = ''; $('newId').value = list.nextId(); $('newLanguage').value = 'en';
       if (await files.current()) say(`${tr('Inventaire créé. Il est maintenant en cours.')} ${(await files.save(files.yearOf({ id, rows: [] }), undefined, true)).text}`);
     }
   });
-  $('newLanguage').addEventListener('change', () => { picked = true; });
-  $('newId').addEventListener('input', showLanguage);
   const FAILED = 'Impossible d’ouvrir ce dossier. Choisissez-en un autre.';
   $('chooseFolder').addEventListener('click', async () => { 
     try {

@@ -13,7 +13,7 @@ const source = require('./catalog_source.js')({ folder: env.CATALOG_DIR || path.
 const BACKUPS = env.BACKUP_DIR || path.join(DATA, 'sauvegardes'), KEPT = 30;
 // Only these files are public.
 const PAGES = Object.fromEntries(['index.html', 'settings_multilingue.html', 'style_statut_titre.css', 'settings.css', 'users.css', 'i18n.js', 'popup.js', 'session.js', 'settings_sessions.js', 'transfer.js', 'settings_backup.js',
-  'sync.js', 'store.js', 'excel.js', 'excel_files.js', 'backup.js', 'shared_users.js', 'settings_transfer.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'catalog_csv.js', 'catalog.js', 'settings_source.js', 'camera.js', 'zxing.min.js', 'settings_catalog.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
+  'sync.js', 'store.js', 'excel.js', 'excel_files.js', 'backup.js', 'shared_users.js', 'settings_transfer.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'catalog_csv.js', 'catalog.js', 'article_picker.js', 'settings_source.js', 'camera.js', 'zxing.min.js', 'settings_catalog.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
 PAGES['/'] = 'index.html';
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
@@ -137,6 +137,14 @@ function checkList(value) {
     return { id: text(id, 80), name, status, ...(tab === undefined ? {} : { tab: text(tab, 80) }), ...(lang === 'fr' ? { lang } : {}) };
   });
   const ids = new Set(items.map(item => item.id));
+  // A tab has one language, locked once it holds items. A continuation always takes that of its tab.
+  const tabs = new Map(items.filter(item => !item.tab).map(item => [item.id, item])), tongue = item => (tabs.get(item.tab) || item).lang;
+  for (const item of items) if (tongue(item)) item.lang = tongue(item); else delete item.lang;
+  for (const old of list().items) {
+    if (!db.inventories[old.id]?.length) continue;
+    const now = items.find(item => item.id === old.id), root = list().items.find(item => item.id === old.tab) || old;
+    if (now && now.lang !== root.lang) throw new Refused(409, 'language');
+  }
   if (ids.size !== items.length || ids.has('__proto__') || !ids.has(value.current)) throw new Refused(400, 'invalid');
   // An inventory that holds items cannot disappear.
   if (Object.entries(db.inventories).some(([id, rows]) => rows.length && !ids.has(id))) throw new Refused(409, 'not-empty');
@@ -335,10 +343,10 @@ const routes = {
     admin();
     if (body.stamp !== stamp()) throw new Refused(409, 'changed');
     const { next: value, report, file } = transferPlan(body);
-    checkList(value.list); // No filled inventory may disappear.
+    const checked = checkList(value.list); // No filled inventory may disappear.
     const now = new Date();
     try { copyTo(`avant_import_${day(now)}_${String(now.getTime())}.json`); } catch (error) { console.error(error); throw new Refused(500, 'backup'); }
-    save({ ...db, list: value.list, inventories: value.inventories, imported: value.imported, users: checkUsers(value.users), settings: checkSettings(value.settings),
+    save({ ...db, list: checked, inventories: value.inventories, imported: value.imported, users: checkUsers(value.users), settings: checkSettings(value.settings),
       catalog: { mode: value.catalog.mode, items: value.catalog.items, revision: catalog().revision + 1 }, revisions: { ...db.revisions, users: revision('users') + 1, list: revision('list') + 1 },
       transfers: [...(db.transfers || []), { device: file.device, saved: file.saved, at: now.toISOString(), counts: report.file }].slice(-200) });
     // Check: read the server file again, not the memory.

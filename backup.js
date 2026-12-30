@@ -27,6 +27,17 @@
     try { return JSON.parse(await (await handle.getFile()).text()); }
     catch (error) { if (tries < 2) throw error; await new Promise(done => setTimeout(done, 300)); return read(handle, tries - 1); }
   }
+  // For each tab of a copy: its language, and its first entry date (see excel_files.js).
+  function languagesOf({ list, inventories }, tabOf) {
+    const found = {};
+    for (const item of list.items) {
+      if (!item?.id) continue;
+      const tab = tabOf(item.id), rows = Array.isArray(inventories[item.id]) ? inventories[item.id] : [], root = list.items.find(other => other?.id === tab) || item;
+      const dates = [found[tab]?.first, ...rows.map(row => String(row?.created || ''))].filter(date => date && date !== '~').sort();
+      found[tab] = { lang: root.lang === 'fr' ? 'fr' : 'en', first: dates[0] || '~' };
+    }
+    return found;
+  }
   // Error if a copy cannot be read: an incomplete Excel file must not look complete.
   async function team() {
     const folder = shared() && await InventoryFiles.current(), found = [];
@@ -38,7 +49,7 @@
       if (data?.type !== 'inventory-backup' || !data.inventories || !Array.isArray(data.list?.items)) throw new Error(name);
       if (data.shared !== true) continue; // Copy of a PC that does not share.
       const tabOf = id => String(data.list.items.find(item => item?.id === id)?.tab || id);
-      found.push({ pc: (Array.isArray(data.users) ? data.users.map(String).join(' + ').slice(0, 200) : '') || InventoryI18n.t('sans nom'), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, french: data.list.items.filter(item => item?.lang === 'fr').map(item => ({ tab: tabOf(item.id), rows: Array.isArray(data.inventories[item.id]) ? data.inventories[item.id].filter(Boolean) : [] })), tab: tabOf(data.list.current) });
+      found.push({ pc: (Array.isArray(data.users) ? data.users.map(String).join(' + ').slice(0, 200) : '') || InventoryI18n.t('sans nom'), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, languages: languagesOf(data, tabOf), tab: tabOf(data.list.current) });
     }
     return found.sort((a, b) => a.pc.localeCompare(b.pc, undefined, { numeric: true }));
   }

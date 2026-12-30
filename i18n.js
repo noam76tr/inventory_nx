@@ -90,6 +90,14 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "La langue de l'Excel et du CSV se choisit pour chaque inventaire, dans la section Inventaires. Elle ne dépend pas de la langue de l'interface.": "The language of the Excel tab and the CSV is chosen for each inventory, in the Inventories section. It does not depend on the language of the interface.",
+      "Chaque inventaire a sa langue, pour son onglet Excel et son CSV. Elle peut changer tant que l'inventaire est vide, puis elle est bloquée. Avec un dossier partagé, faites le même choix sur chaque PC.": "Each inventory has its language, for its Excel tab and its CSV. It can change while the inventory is empty, then it is locked. With a shared folder, make the same choice on each PC.",
+      "Langue de l'Excel": "Excel language",
+      "Langue changée.": "Language changed.",
+      "La langue est bloquée : cet inventaire contient déjà des articles.": "The language is locked: this inventory already contains items.",
+      "Exporter et importer": "Export and import",
+      "Exporter et importer ▾": "Export and import ▾",
+      "Pas de copie de secours sur ce PC : prévenez votre chef d'équipe.": "No backup copy on this PC: tell your team leader.",
       "Le catalogue est géré dans ce navigateur. Un fichier sur le serveur ou Priority demandent le mode serveur.": "The catalog is managed in this browser. A file on the server or Priority need the server mode.",
       "Source du catalogue": "Catalog source",
       "D'où viennent les articles": "Where the items come from",
@@ -199,12 +207,6 @@
       "Rubriques": "Sections",
       "http://serveur:3000": "http://server:3000",
       "https://entreprise.sharepoint.com/sites/inventaire": "https://company.sharepoint.com/sites/inventory",
-      "Langue du fichier Excel": "Language of the Excel file",
-      "La langue du fichier se choisit dans la section Inventaires. Elle est la même pour tous, quelle que soit la langue de l'interface.": "The language of the file is chosen in the Inventories section. It is the same for everyone, whatever the language of the interface.",
-      "Un fichier Excel a une seule langue, avec tous ses onglets : changer un inventaire change tous ceux de la même année. Avec un dossier partagé, faites le même choix sur chaque PC.": "An Excel file has one language, with all its tabs: changing an inventory changes all those of the same year. With a shared folder, make the same choice on each PC.",
-      "Le fichier Excel de {year} contient d'autres inventaires. Tous ses onglets passeront en français. Continuer ?": "The Excel file of {year} contains other inventories. All its tabs will change to French. Continue?",
-      "Le fichier Excel de {year} contient d'autres inventaires. Tous ses onglets passeront en anglais. Continuer ?": "The Excel file of {year} contains other inventories. All its tabs will change to English. Continue?",
-      "Langue du fichier changée.": "Language of the file changed.",
       "Avec le serveur, le choix de chaque personne la suit sur tous les PC. Sans serveur, il est gardé dans ce navigateur.": "With the server, each person's choice follows them on every PC. Without a server, it is kept in this browser.",
       "Rester connecté": "Stay signed in",
       "Se reconnecter": "Sign in again",
@@ -578,13 +580,13 @@
     }
     for (const child of node.childNodes) translateNode(child);
   }
+  // The list always shows the language of the page.
+  function showLanguage() { document.querySelectorAll('[data-language]').forEach(select => { if (select.value !== language) select.value = language; }); }
   function setLanguage(next, save = true) {
     language = next === 'en' ? 'en' : 'fr';
     document.documentElement.lang = language;
     translateNode(document.body);
-    document.querySelectorAll('[data-language]').forEach(select => {
-      if (select.value !== language) select.value = language;
-    });
+    showLanguage();
     if (pageTitle) document.title = lookup(pageTitle);
     if (save) {
       try { localStorage.setItem('inventory_language', language); } catch {}
@@ -604,6 +606,8 @@
       select.addEventListener('change', () => setLanguage(select.value));
     });
   }
+  // After a reload or the Back button, a browser may put an old value back in the list.
+  for (const type of ['load', 'pageshow']) window.addEventListener?.(type, () => { showLanguage(); setTimeout(showLanguage); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

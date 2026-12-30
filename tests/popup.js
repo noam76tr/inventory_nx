@@ -1,3 +1,5 @@
+// Opens the export and import menu if needed, then clicks one of its buttons.
+const tool = async (p, id) => { if (!await p.isVisible(id)) await p.click('#filesBtn'); await p.click(id); };
 // In the settings: confirms the popups of the application by itself and gives their text to seen(). No browser popup is expected.
 module.exports = async (page, seen = () => {}) => {
   await page.exposeFunction('popupSeen', seen);
@@ -9,3 +11,4 @@ module.exports = async (page, seen = () => {}) => {
   };
   await page.addInitScript(watch); await page.evaluate(watch);
 };
+module.exports.tool = tool;

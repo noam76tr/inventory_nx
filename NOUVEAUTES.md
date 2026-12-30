@@ -6,8 +6,16 @@
 
 **Français et anglais**
 - Avec le serveur, la langue choisie suit la personne sur tous les PC. Sans serveur, elle reste dans le navigateur.
-- La langue du fichier Excel se choisit à la création d'un inventaire (anglais par défaut), quelle que soit la langue de l'interface. Tous les onglets d'un fichier ont la même langue ; le CSV aussi.
+- La langue de l'Excel et du CSV se choisit pour chaque inventaire, à sa création (anglais par défaut), quelle que soit la langue de l'interface. Un même fichier peut donc avoir des onglets en français et en anglais.
+- Cette langue peut changer tant que l'inventaire est vide, puis elle est bloquée. Une liste remise à zéro garde la langue de son onglet. Les inventaires existants restent comme avant.
 - La fenêtre du serveur, les guides et les nouveautés sont dans les deux langues.
+
+**Page de saisie**
+- Champ Article : un clic ou une flèche ouvre la liste du catalogue. Elle se filtre pendant la saisie, par numéro, désignation ou code-barres. Choix à la souris, au doigt ou au clavier (flèches, Entrée, Échap).
+- Un seul menu pour exporter et importer. Administrateur : tout. Chef d'équipe : Excel, dossier Excel et CSV. Utilisateur : rien. Sans utilisateur créé : tout.
+- Pour un utilisateur, « Sauvegarder » enregistre la liste, sans mettre à jour l'Excel.
+- Le bouton « Envoyer (bientôt) » est caché tant qu'il ne sert pas.
+- Excel : police taille 12 partout, colonnes plus larges.
 
 **Source du catalogue, avec le serveur** (⚙ → Catalogue articles)
 - Trois choix : fichier local, fichier CSV sur le serveur, ou Priority.

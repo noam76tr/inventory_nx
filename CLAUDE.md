@@ -15,12 +15,11 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 **Reading**
 - File map below, then `grep -n`, then only those lines.
 - Never print `i18n.js` or `style_statut_titre.css`: search them.
-- Limit output: `head`, `cut -c1-200`, `--stat`, `-q`.
+- Limit output: `head`, `cut`.
 
 **Writing**
 - Targeted edits. Reuse existing functions. No unrelated refactoring.
-- Group independent commands and edits before running the checks once.
-- CSS: one rule per line. Avoid lines over 300 characters.
+- CSS: one rule per line.
 
 **Checking**
 - `node tests/check.js` (PC mode), `server.js`, `sessions.js` (passwords, transfer), `sources.js` (catalogue sources) and
@@ -29,7 +28,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 
 **Answering**
 - Result first, short. No code, no recap, no option list when one choice is clearly better.
-- Keep this file under 9.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
+- Keep this file under 9.5 KB: replace outdated lines, don't pile up.
 
 ## File map
 | File | Role |
@@ -48,6 +47,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `settings_transfer.js` | Export / import of the configuration (no counted items, no password), and its automatic copy in the chosen folder |
 | `camera.js` | Phone camera as barcode reader; loads `zxing.min.js` (vendored, never read it) when the browser has no `BarcodeDetector` |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes / its management in the settings. `catalog_csv.js`: CSV reading, shared with the server |
+| `article_picker.js` | `InventoryPicker`: catalogue list under the Item field, only visible lines drawn |
 | `settings_source.js`, `server/catalog_source.js`, `server/sources/` | Catalogue from a server file or Priority: one file per platform. `tests/fake_priority.js`: fake Priority |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
@@ -58,9 +58,6 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `transfer.js` / `settings_backup.js` | Full PC backup and its import (`plan`), shared with the server / its settings section |
 | `server/server.js`, `passwords.js` | API, sessions, static files; `server/README.md` is the IT note |
 | `README`, `INSTALLATION`, `NOUVEAUTES`, `server/README` | `.md` = FR, `.en.md` = EN: same content, change both |
-
-`appV1_2_corrige.js`: `readJSON` `writeJSON` `persist` · `validateForm` `addOrUpdate` `startEdit` · `render` `deleteRow` `reset` ·
-`exportCSV` `exportExcel` `importJSON` · `applySettings` `loadInventory` `cleanRows` `bindSignIn` `init`.
 
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
@@ -77,7 +74,7 @@ Never rename a key or change the row shape without a migration: users would lose
 ## What else to change
 - **Text**: the key is the exact French text, punctuation included. Add it to `translations.en`; use `tr('…')` in JS.
   Text built in JS must be rebuilt in the `inventory:language` listener.
-- **Setting**: field with a `name` in the settings page (saved automatically) + same default in `defaults` of the
+- **Setting**: field with a `name` and `form="settingsForm"` in the settings page (saved automatically) + same default in `defaults` of the
   app + `settings.<name>` + translation.
 - **Rows**: write with `persist()` or `writeJSON()`, announce success only if it returns `true`. Validate in `cleanRows`.
 
@@ -86,18 +83,17 @@ Never rename a key or change the row shape without a migration: users would lose
 - `type` is stored as `Stock` or `Défectueux`; only the display is translated.
 - JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = current list only.
   Excel = one file per year (`excelName`, `{annee}`), one tab per inventory, rebuilt in full each time. Neither is re-importable.
-  Excel and CSV: one language per yearly file (`lang: 'fr'` on its inventories, else English), never that of the interface. A folder file changed by someone else is copied before being replaced.
+  Excel and CSV language: per tab (`lang: 'fr'`, else English; `InventoryList.languageOf`), never that of the interface; locked once the tab holds items (server too). A folder file changed by someone else is copied before being replaced.
+- Export/import menu (`#filesMenu`): `role()` in `appV1_2_corrige.js` (admin or no user: all; leader: Excel, folder, CSV; user: none).
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
-
 - Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
 - Users: login `first.l`, more letters if taken (`marie.m`, `marie.mo`), then a number. Server mode: password per user (`db.passwords`, hashed, temporary code first).
   PC mode: no user password. Sign-in is asked once an active user exists. Rows get `createdBy` / `modifiedBy`.
 - An inventory that contains items can never be deleted.
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
-- Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`). User sign-in ends the admin session.
-- Every setting has `form="settingsForm"` and can sit in any section; the save bar shows only after a change.
-- After each merge, send the user a zip of the site files (`PAGES` in `server/server.js` + README.md).
+- Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`).
+- After each merge, send the user a zip of the site files.
 - New version: badge in `settings_multilingue.html`, first line of `i18n.js`, `style_statut_titre.css`, `appV1_2_corrige.js`, and `NOUVEAUTES.md`.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Server sessions: in memory, one per account (`only`), `seen` (2 min) / `active` (`idleMinutes`), end reasons in `ended`. Unsent rows wait in `inventory_unsent`.
@@ -112,5 +108,5 @@ Never rename a key or change the row shape without a migration: users would lose
 
 ## Not built yet
 Company SQL database: waiting for the IT answers listed in `server/README.md`.
-Shown disabled with a `<em class="soon">` badge. When building one, remove both and
-adjust `tests/check.js`: SharePoint, PDF export, Spanish/German/Hebrew, send button (`#sendBtn`).
+Shown disabled with a `<em class="soon">` badge (`#sendBtn`: hidden). When building one, remove both and
+adjust `tests/check.js`: SharePoint, PDF export, Spanish/German/Hebrew, send button.

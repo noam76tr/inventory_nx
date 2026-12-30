@@ -6,8 +6,16 @@
 
 **French and English**
 - With the server, the chosen language follows the person on every PC. Without a server, it stays in the browser.
-- The language of the Excel file is chosen when an inventory is created (English by default), whatever the language of the interface. All the tabs of a file have the same language; so does the CSV.
+- The language of the Excel tab and the CSV is chosen for each inventory, when it is created (English by default), whatever the language of the interface. One file can therefore have tabs in French and in English.
+- This language can change while the inventory is empty, then it is locked. A list reset to zero keeps the language of its tab. Existing inventories stay as they were.
 - The server window, the guides and this list are in both languages.
+
+**Entry page**
+- Item field: a click or an arrow opens the catalog list. It is filtered while typing, by number, description or barcode. Choose with the mouse, a finger or the keyboard (arrows, Enter, Escape).
+- A single menu to export and import. Administrator: everything. Team leader: Excel, Excel folder and CSV. User: nothing. No user created: everything.
+- For a user, "Save" stores the list, without updating the Excel file.
+- The "Send (soon)" button is hidden as long as it does nothing.
+- Excel: font size 12 everywhere, wider columns.
 
 **Catalog source, with the server** (⚙ → Item catalog)
 - Three choices: local file, CSV file on the server, or Priority.

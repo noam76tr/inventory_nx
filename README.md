@@ -13,17 +13,18 @@ Version 2.6 : [voir les nouveautés](NOUVEAUTES.md) · [installer, transférer, 
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, en anglais ou en français (choix par fichier)
+- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, en anglais ou en français (choix par inventaire, bloqué dès qu'il contient un article)
 - Choisir le dossier des fichiers Excel (Chrome ou Edge) : ils y sont enregistrés à chaque nouvel inventaire et avec **Sauvegarder**
 - Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
 - Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe
 - Donner à un chef d'équipe des droits d'administration : simples utilisateurs, inventaires, catalogue
 - Créer des utilisateurs (`prenom.n`), qui se connectent sans mot de passe (⚙ → Utilisateurs)
 - Réserver les paramètres à l'administrateur : il choisit son mot de passe à la première ouverture de ⚙
-- Exporter la liste affichée en JSON (sauvegarde) ou en CSV
+- Exporter la liste affichée en JSON (sauvegarde) ou en CSV, par le menu **Exporter et importer**
+- Limiter ce menu selon le rôle : tout pour l'administrateur ; Excel, dossier Excel et CSV pour un chef d'équipe ; rien pour un utilisateur
 - Importer une sauvegarde JSON
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
-- Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
+- Tenir la liste des articles connus (⚙ → Catalogue articles) : liste à choisir dans le champ Article, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
 - Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
 - Avec le serveur : remplir le catalogue depuis un fichier du serveur ou depuis Priority, en lecture seule (⚙ → Catalogue articles)
 - Avec le serveur : mot de passe par utilisateur, une session par compte, déconnexion automatique, liste des personnes connectées et sauvegarde quotidienne
@@ -70,6 +71,7 @@ Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés d
 | `backup.js` | Copie de secours automatique dans ce dossier |
 | `users.js`, `settings_users.js`, `users.css` | Utilisateurs, administrateur et connexion |
 | `i18n.js` | Traductions français / anglais |
+| `article_picker.js` | Liste du catalogue sous le champ Article |
 | `catalog_csv.js`, `settings_source.js` | Lecture d'un catalogue CSV, source du catalogue |
 | `README.md`, `INSTALLATION.md`, `NOUVEAUTES.md` | Présentation, installation et nouveautés (en anglais : `.en.md`) |
 | `config.js`, `store.js`, `sync.js` | Enregistrement sur ce PC ou sur le serveur |

@@ -1,6 +1,6 @@
 /* List of inventories: window.InventoryList. { current, items: [{ id, name, status, tab, lang }] }
    tab (optional): this inventory continues another one and goes in the same Excel tab.
-   lang (optional): 'fr' = French Excel file, otherwise English. Always the same for a whole year (excel_files.js).
+   lang (optional): 'fr' = Excel tab and CSV in French, otherwise English. Locked once the tab holds items.
    current = inventory in progress, chosen by the administrator. Each person can show another one in their tab. */
 (() => {
   'use strict';
@@ -42,13 +42,15 @@
     return id;
   }
   const tabOf = id => data().items.find(item => item.id === id)?.tab || id;
+  // A tab has one language: that of its first inventory.
+  const languageOf = id => { const { items } = data(), tab = tabOf(id); return (items.find(item => item.id === tab) || items.find(item => item.tab === tab))?.lang === 'fr' ? 'fr' : 'en'; };
   // Reset to zero: the inventory is archived with its items, and its empty continuation goes in the same tab.
   function continued(id) {
     const { current, items } = data(), item = items.find(other => other.id === id), tab = tabOf(id), used = new Set(items.map(other => other.id));
     let n = 2;
     while (used.has(`${tab.slice(0, 70)} (${n})`)) n++;
     const next = `${tab.slice(0, 70)} (${n})`;
-    return { id: next, list: { current: current === id ? next : current, items: [...items.map(other => other === item ? { ...item, status: 'archived' } : other), { id: next, name: item.name, status: 'open', tab, ...(item.lang ? { lang: item.lang } : {}) }] } };
+    return { id: next, list: { current: current === id ? next : current, items: [...items.map(other => other === item ? { ...item, status: 'archived' } : other), { id: next, name: item.name, status: 'open', tab, ...(languageOf(id) === 'fr' ? { lang: 'fr' } : {}) }] } };
   }
-  window.InventoryList = { STATES: { open: 'Ouvert', closed: 'Fermé', archived: 'Archivé' }, data, save, chosen, choose, nextId, tabOf, continued };
+  window.InventoryList = { STATES: { open: 'Ouvert', closed: 'Fermé', archived: 'Archivé' }, data, save, chosen, choose, nextId, tabOf, languageOf, continued };
 })();

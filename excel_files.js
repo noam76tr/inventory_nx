@@ -1,4 +1,4 @@
-/* Excel files by year: window.InventoryFiles. One language per file, with all its tabs: 'fr' if one inventory of that year has lang 'fr', otherwise English.
+/* Excel files by year: window.InventoryFiles. Each tab has the language of its inventory.
    With Chrome or Edge, a folder chosen once receives the files; otherwise they go to Downloads. */
 (() => {
   'use strict';
@@ -32,24 +32,21 @@
   const { yearOf } = window.InventorySync;
   const yearShown = (live, team) => yearOf(inventories(live, team).find(item => item.id === InventoryList.tabOf(live.id)) || live);
   const years = live => [...new Set(inventories(live).filter(item => item.rows.length).map(yearOf))].sort().reverse();
-  function yearOfItem(id) {
-    const tab = InventoryList.tabOf(id);
-    return yearOf(inventories().find(item => item.id === tab) || { id: tab, rows: [] });
+  // Language of each tab. In a shared folder, if two PCs chose differently for the same tab, the one with the first entry wins: same result everywhere.
+  function languageIn(tab, live, team = []) {
+    const first = rows => rows.map(row => String(row?.created || '')).filter(Boolean).sort()[0] || '~';
+    const rowsOf = id => { const rows = live && live.id === id ? live.rows : parse(InventoryStore.getItem(PREFIX + id)); return Array.isArray(rows) ? rows : []; };
+    const mine = InventoryList.data().items.filter(item => InventoryList.tabOf(item.id) === tab), choices = team.filter(pc => pc.languages[tab]).map(pc => pc.languages[tab]);
+    if (mine.length) choices.push({ lang: InventoryList.languageOf(tab), first: first(mine.flatMap(item => rowsOf(item.id))) });
+    return choices.sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : a.lang < b.lang ? -1 : 1)[0]?.lang || 'en';
   }
-  const languageOf = (year, team = []) => InventoryList.data().items.some(item => item.lang === 'fr' && yearOfItem(item.id) === year)
-    || team.some(pc => pc.french.some(({ tab, rows }) => yearOf({ id: tab, rows }) === year)) ? 'fr' : 'en';
-  // The whole file changes: every inventory of that year.
-  const withLanguage = (items, year, lang) => items.map(({ lang: old, ...item }) => {
-    const next = yearOfItem(item.id) === year ? lang : old;
-    return next === 'fr' ? { ...item, lang: 'fr' } : item;
-  });
   function workbook(year, live, team) {
     const settings = parse(InventoryStore.getItem('inventory_settings_v1')) || {};
-    const language = languageOf(year, team);
-    const word = text => InventoryI18n.t(text, language);
     const list = inventories(live, team).filter(item => yearOf(item) === year);
-    const header = ['Article', 'Quantité', 'Type'].map(word);
-    const sheets = list.map(({ id, rows }) => ({ name: id, rows: [header, ...rows.map(row => [row.article, Number(row.quantity), word(row.type)])] }));
+    const sheets = list.map(({ id, rows }) => {
+      const language = languageIn(id, live, team), word = text => InventoryI18n.t(text, language);
+      return { name: id, rows: [['Article', 'Quantité', 'Type'].map(word), ...rows.map(row => [row.article, Number(row.quantity), word(row.type)])] };
+    });
     const shown = InventoryList.tabOf(live ? live.id : InventoryList.data().current);
     const pattern = String(settings.excelName || 'inventaire_{annee}').replace(/\.xlsx$/i, '');
     const name = (pattern.includes('{annee}') ? pattern : `${pattern}_{annee}`).replaceAll('{annee}', year).replace(/[\\/:*?"<>|\x00-\x1F]/g, '_');
@@ -145,5 +142,5 @@
     if (ok && InventoryBackup.shared()) await InventoryBackup.now(); // The other PCs will know that this file comes from the application.
     return { text: [text(reply), ok ? InventoryBackup.describe(team) : ''].filter(Boolean).join(' '), ok, name: book.name, year: wanted };
   }
-  window.InventoryFiles = { yearOfItem, languageOf, withLanguage, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
+  window.InventoryFiles = { years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
 })();

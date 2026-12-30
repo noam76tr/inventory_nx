@@ -11,7 +11,7 @@ function same(name, actual, expected) {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
   if (a !== e) { failed++; console.log(`ECHEC ${name}\n  obtenu  ${a}\n  attendu ${e}`); }
 }
-const confirmAll = require('./popup.js');
+const confirmAll = require('./popup.js'), { tool } = confirmAll;
 (async () => {
   same('aucun popup du navigateur', fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.js') && /(?<![.\w])(alert|confirm|prompt)\(/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')) && f !== 'zxing.min.js' && f !== 'popup.js'), []);
   const browser = await chromium.launch();
@@ -37,7 +37,7 @@ const confirmAll = require('./popup.js');
     await p.fill('#articleInput', article); await p.fill('#quantityInput', String(quantity)); await p.click('#addBtn');
   };
   const download = async (p, id, file) => {
-    const [d] = await Promise.all([p.waitForEvent('download'), p.click(id)]);
+    const [d] = await Promise.all([p.waitForEvent('download'), tool(p, id)]);
     await d.saveAs(path.join(tmp, file));
     return fs.readFileSync(path.join(tmp, file), 'utf8');
   };
@@ -142,27 +142,27 @@ const confirmAll = require('./popup.js');
   same('rien en francais dans les parametres anglais', await french(x), []);
   await x.evaluate(() => settingsForm.requestSubmit()); await x.waitForTimeout(50); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
 
-  // Language of the Excel file: one per year, chosen with the inventory, whatever the interface
-  const heads = book => [(book.match(/>Item</g) || []).length, (book.match(/>Article</g) || []).length], langs = () => x.locator('#inventoriesBody td:nth-child(3) select').evaluateAll(all => all.map(item => item.value));
-  same('anglais par defaut', [await x.inputValue('#newLanguage'), new Set(await langs()).size, (await langs())[0]], ['en', 1, 'en']);
-  const all = (await langs()).length;
-  await x.fill('#newId', 'INV-2031-A'); await x.selectOption('#newLanguage', 'fr'); await x.click('#newInventory button'); await x.waitForFunction(() => InventoryList.data().current === 'INV-2031-A');
-  same('autre annee : autre fichier, sans question', (await langs()).sort(), [...Array(all).fill('en'), 'fr']);
-  await x.goto(APP); await add(x, 'F1'); await x.selectOption('#typeInput', 'Défectueux'); await add(x, 'F2'); await x.selectOption('#exportYear', '2031');
-  const french31 = await download(x, '#exportExcelBtn', 'fr.xlsx'); await x.waitForTimeout(50); if (await x.isVisible('#modalCancel')) await x.click('#modalCancel');
-  same('fichier francais, interface anglaise', [heads(french31), french31.includes('Défectueux'), french31.includes('Defective'), await text(x, 'h1')], [[0, 1], true, false, 'Item inventory']);
-  same('CSV dans la langue du fichier', (await download(x, '#exportCsvBtn', 'fr.csv')).split('\r\n')[0], '\uFEFFArticle;Quantité;Type');
-  await x.goto(SETTINGS); await x.fill('#newId', 'INV-2031-B'); same('nouvel onglet : langue du fichier proposee', await x.inputValue('#newLanguage'), 'fr');
-  await x.selectOption('#newLanguage', 'en'); await x.click('#newInventory button'); await x.click('#modalCancel'); same('refus : rien ne change', await x.evaluate(() => InventoryList.data().items.some(item => item.id === 'INV-2031-B')), false);
-  await x.click('#newInventory button'); await x.click('#modalConfirm'); await x.waitForFunction(() => InventoryList.data().current === 'INV-2031-B');
-  same('tous les onglets changent ensemble', [new Set(await langs()).size, await x.evaluate(() => InventoryList.data().items.some(item => item.lang))], [1, false]);
-  await line(x, 'INV-2031-B').locator('select >> nth=1').selectOption('fr'); await x.click('#modalConfirm'); await x.waitForFunction(() => InventoryFiles.languageOf('2031') === 'fr');
-  same('jamais deux langues dans un fichier', await x.evaluate(() => { const text = new TextDecoder().decode(InventoryFiles.workbook('2031').build()); return [text.split('>Article<').length, text.includes('>Item<')]; }), [3, false]);
+  // Language of the Excel tab and CSV: one per inventory, chosen when it is created, locked once it holds items
+  const tongue = id => line(x, id).locator('select >> nth=1'), sheet = (book, n) => book.split('<sheetData>')[n + 1].split('</sheetData>')[0];
+  same('anglais par defaut', [await x.inputValue('#newLanguage'), await tongue('INV-10').inputValue(), await tongue('INV-10').isDisabled()], ['en', 'en', true]);
+  await create(x, 'INV-2031-A'); await x.goto(APP); await add(x, 'E1'); await x.goto(SETTINGS);
+  await x.selectOption('#newLanguage', 'fr'); await create(x, 'INV-2031-B');
+  same('creer ne change pas les autres', [await tongue('INV-2031-A').inputValue(), await tongue('INV-2031-B').inputValue(), await tongue('INV-2031-B').isDisabled(), await x.inputValue('#newLanguage')], ['en', 'fr', false, 'en']);
+  await tongue('INV-2031-B').selectOption('en'); await x.waitForFunction(() => InventoryList.languageOf('INV-2031-B') === 'en'); await tongue('INV-2031-B').selectOption('fr'); await x.waitForFunction(() => InventoryList.languageOf('INV-2031-B') === 'fr');
+  await x.goto(APP); await add(x, 'F1'); await x.selectOption('#typeInput', 'Défectueux'); await add(x, 'F2'); await x.click('#filesBtn'); await x.selectOption('#exportYear', '2031');
+  const mixed = await download(x, '#exportExcelBtn', 'fr.xlsx'); await x.waitForSelector('#modalCancel'); await x.click('#modalCancel');
+  same('une langue par onglet', [/Item<.*Quantity</.test(sheet(mixed, 0)), /Article<.*Quantité</.test(sheet(mixed, 1)), sheet(mixed, 1).includes('Défectueux'), sheet(mixed, 1).includes('Defective'), await text(x, 'h1')], [true, true, true, false, 'Item inventory']);
+  same('police 12 et colonnes larges', [[...mixed.matchAll(/<sz val="(\d+)"/g)].map(m => m[1]), [...mixed.matchAll(/ width="(\d+)"/g)].every(m => +m[1] >= 16)], [['12', '12'], true]);
+  same('CSV dans la langue de l inventaire', (await download(x, '#exportCsvBtn', 'fr.csv')).split('\r\n')[0], '\uFEFFArticle;Quantité;Type');
+  await x.goto(SETTINGS); same('langue bloquee avec des articles', await tongue('INV-2031-B').isDisabled(), true);
+  await x.goto(APP); await x.click('#filesBtn'); await x.selectOption('#exportYear', '2031'); await tool(x, '#exportExcelBtn'); await x.waitForSelector('#modalConfirm'); await Promise.all([x.waitForEvent('load'), x.click('#modalConfirm')]);
+  same('la suite garde la langue de l onglet', await x.evaluate(() => InventoryList.data().items.filter(item => item.lang).map(item => item.id)), ['INV-2031-B', 'INV-2031-B (2)']);
+  await x.goto(SETTINGS); same('suite vide : langue bloquee aussi', await tongue('INV-2031-B \\(2\\)').isDisabled(), true);
 
   // One file per year
   const y = await open(APP);
   const yearFile = async () => {
-    const [d] = await Promise.all([y.waitForEvent('download'), y.click('#exportExcelBtn')]);
+    const [d] = await Promise.all([y.waitForEvent('download'), tool(y, '#exportExcelBtn')]);
     await d.saveAs(path.join(tmp, 'y.xlsx'));
     await y.waitForTimeout(50); if (await y.isVisible('#modalCancel')) await y.click('#modalCancel');
     return [d.suggestedFilename(), [...fs.readFileSync(path.join(tmp, 'y.xlsx'), 'utf8').matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1])];
@@ -173,7 +173,7 @@ const confirmAll = require('./popup.js');
     if (id === 'INV-2026-03-01') same('annee de l inventaire affiche', (await yearFile())[0], 'Usine 2026.xlsx');
   }
   same('fichier 2026', await yearFile(), ['Usine 2026.xlsx', ['INV-2026-03-01', 'INV-2026-12-08']]);
-  await y.selectOption('#exportYear', '2025');
+  await y.click('#filesBtn'); await y.selectOption('#exportYear', '2025');
   same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['INV-2025-06-01']]);
 
   // List back to zero after the export: nothing leaves the Excel file
@@ -223,7 +223,7 @@ const confirmAll = require('./popup.js');
   await k.fill('#itemArticle', 'd4'); await k.fill('#itemBarcode', '376002'); await k.click('#itemForm button[type=submit]'); same('code-barres unique', (await catalog()).length, 4);
   await k.goto(APP);
   same('inconnu signale', await k.locator('#tableBody tr').evaluateAll(r => r.map(x => x.children[1].textContent)), ['A1Vis; "6" mm', 'A1O01⚠ Inconnu']);
-  await k.fill('#articleInput', 'ecr'); await k.fill('#articleInput', 'écr'); same('proposition par designation', await k.locator('#articleList option').evaluateAll(o => o.map(x => x.value)), ['00123']);
+await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); same('proposition par designation, sans accent', await k.locator('.picker-line strong').allInnerTexts(), ['00123']); await k.fill('#articleInput', '');
   await add(k, '376001', 2); same('code-barres vers article', await k.locator('#tableBody tr').first().locator('td').nth(2).innerText(), '3');
   await add(k, 'X9'); same('avertissement sans bloquer', [await count(k), await text(k, '#statusMessage')], [3, 'Enregistré, mais X9 n’est pas dans le catalogue : vérifiez le numéro.']);
   await k.goto(SETTINGS); await k.selectOption('#catalogMode', 'block'); await k.goto(APP);
@@ -244,34 +244,34 @@ const confirmAll = require('./popup.js');
   const j = await open(site); await j.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle('Excel', { create: true })); }); await j.reload();
   const said = t => j.waitForFunction(e => backupState.textContent.includes(e), t), sheet = () => j.evaluate(async () => (await (await (await InventoryFiles.current()).getFileHandle('inventaire_2026.xlsx')).getFile()).text());
   const list = () => j.locator('#tableBody tr').evaluateAll(r => r.map(x => x.children[1].textContent + '=' + x.children[2].textContent).sort());
-  await add(j, 'A1', 10); await said('Pas de copie de secours'); await j.click('#folderBtn'); await said('Copie de secours :');
-  await add(j, 'B1', 3); await said('Pas encore dans Excel'); await j.click('#exportExcelBtn'); await j.click('#modalCancel'); await said('Tout est dans Excel');
-  await j.reload(); await add(j, 'A1', 5); await add(j, 'C1', 1); await said('Pas encore dans Excel'); await j.click('#exportExcelBtn'); await j.click('#modalCancel');
+  await add(j, 'A1', 10); await said('Pas de copie de secours'); await tool(j, '#folderBtn'); await said('Copie de secours :');
+  await add(j, 'B1', 3); await said('Pas encore dans Excel'); await tool(j, '#exportExcelBtn'); await j.click('#modalCancel'); await said('Tout est dans Excel');
+  await j.reload(); await add(j, 'A1', 5); await add(j, 'C1', 1); await said('Pas encore dans Excel'); await tool(j, '#exportExcelBtn'); await j.click('#modalCancel');
   const day2 = await sheet(); same('deux jours, meme onglet, quantites reunies', [await list(), [...day2.matchAll(/<sheet name=/g)].length, day2.split('>A1<').length, day2.includes('<v>15</v>')], [['A1=15', 'B1=3', 'C1=1'], 1, 2, true]);
-  await j.click('#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
+  await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
   await add(j, 'D1', 2); await j.waitForTimeout(700);
   await j.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('inventory_files'); }); await j.reload();
   same('navigateur vide', await count(j), 0);
-  await j.click('#folderBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
+  await tool(j, '#folderBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
   same('copie reprise', [await list(), await j.evaluate(() => InventoryFiles.workbook('2026')).then(w => w.count), await j.evaluate(() => InventoryList.data().items.map(i => i.id + i.status + (i.tab || '')).sort())], [['D1=2'], 1, ['INV-2026-12-08 (2)openINV-2026-12-08', 'INV-2026-12-08archived']]);
   same('sans utilisateurs ni mot de passe', await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const [n, h] of d.entries()) if (n.endsWith('.json')) return Object.keys(JSON.parse(await (await h.getFile()).text())); }), ['type', 'shared', 'users', 'written', 'saved', 'list', 'inventories', 'catalog']);
 
   // Shared folder: two PCs simulated by two lists and two device numbers on the same folder
   const pc = async name => { await j.evaluate(n => { const all = JSON.parse(sessionStorage.pcs || '{}'), old = sessionStorage.pc; if (old) all[old] = { ...localStorage }; localStorage.clear(); for (const [k, v] of Object.entries(all[n] || {})) localStorage.setItem(k, v); sessionStorage.pcs = JSON.stringify(all); sessionStorage.pc = n; sessionStorage.removeItem('inventory_choice'); }, name); await j.reload(); };
   const enter = async login => { await j.fill('#loginInput', login); await j.click('#signIn button[type=submit]'); await j.waitForSelector('#signIn', { state: 'hidden' }); };
-  const share = async login => { await j.evaluate(l => { sessionStorage.removeItem('inventory_session'); localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true })); localStorage.setItem('inventory_users', JSON.stringify([{ login: l, first: 'A', last: 'B', role: 'user', active: true }])); }, login); await j.reload(); await enter(login); };
-  const send = async () => { await j.click('#exportExcelBtn'); await j.waitForSelector('#modalCancel'); await j.click('#modalCancel'); return [...(await sheet()).matchAll(/<v>(\d+)<\/v>/g)].map(m => +m[1]); };
+  const share = async login => { await j.evaluate(l => { sessionStorage.removeItem('inventory_session'); localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true })); localStorage.setItem('inventory_users', JSON.stringify([{ login: l, first: 'A', last: 'B', role: 'leader', active: true }])); }, login); await j.reload(); await enter(login); };
+  const send = async () => { await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalCancel'); await j.click('#modalCancel'); return [...(await sheet()).matchAll(/<v>(\d+)<\/v>/g)].map(m => +m[1]); };
   const names = () => j.evaluate(async () => { const out = []; for await (const n of (await InventoryFiles.current()).keys()) if (n.includes('copie_')) out.push(n); return out.length; });
   await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); });
   await pc('un'); await share('marie.m'); await add(j, 'A1', 10); await add(j, 'B1', 3); await j.waitForTimeout(700);
   await pc('deux'); await share('dan.l'); await add(j, 'A1', 5); await add(j, 'C1', 1);
   same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Listes réunies avec celles de : marie.m (')], [[15, 1, 3], ['A1=5', 'C1=1'], true]);
   await pc('un'); await enter('marie.m'); await add(j, 'A1', 1); same('export depuis l autre PC', [await send(), await names()], [[16, 3, 1], 0]);
-  await j.click('#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]); await add(j, 'A1', 2); await j.waitForTimeout(700);
+  await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]); await add(j, 'A1', 2); await j.waitForTimeout(700);
   await pc('deux'); await enter('dan.l'); same('un PC remis a zero reste compte', [await send(), await names()], [[18, 1, 3], 0]);
   same('copie partagee jamais reprise', await j.evaluate(() => { localStorage.clear(); return InventoryBackup.offer(async () => true); }), false);
   await pc('un'); await enter('marie.m'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
-  const before = await sheet(); await j.click('#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
+  const before = await sheet(); await tool(j, '#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
 
   // Users in the shared folder, and configuration copied to a new PC
   const conf = site.replace('index.html', 'settings_multilingue.html'), logins = () => j.evaluate(() => InventoryUsers.list().map(x => x.login + (x.active ? '' : '-')).join());
@@ -459,6 +459,47 @@ const confirmAll = require('./popup.js');
   await choose(p, mix, '#modalConfirm'); same('import valide', await count(p), 2);
   await p.locator('.delete-btn').first().click(); await p.click('#modalConfirm');
   same('suppression', [await count(p), await text(p, '#statusMessage')], [1, 'Ligne supprimée.']);
+
+  // Shared folder: each tab has its language; if two PCs disagree, the first entry decides
+  const w0 = await open(APP); same('langues avec un dossier partage', await w0.evaluate(() => {
+    const pc = (languages, inventories) => ({ languages, inventories, tabOf: id => id }), row = created => [{ article: 'Q', quantity: 1, type: 'Stock', created }];
+    const team = [pc({ 'INV-2044-A': { lang: 'en', first: '2044-02-01' }, 'INV-2044-B': { lang: 'fr', first: '2044-01-01' } }, { 'INV-2044-A': row('2044-02-01'), 'INV-2044-B': row('2044-01-01') }), pc({ 'INV-2044-A': { lang: 'fr', first: '2044-01-01' } }, { 'INV-2044-A': row('2044-01-01') })];
+    return ['ab', 'ba'].map(order => new TextDecoder().decode(InventoryFiles.workbook('2044', undefined, order === 'ab' ? team : [...team].reverse()).build()).split('>Quantité<').length - 1);
+  }), [2, 2]);
+
+  // Item field: list of the catalogue, with 50,000 items
+  const g = await open(APP);
+  await g.evaluate(() => localStorage.setItem('inventory_catalog', JSON.stringify({ mode: 'warn', items: [...Array.from({ length: 50000 }, (_, i) => ({ article: `N${String(i).padStart(5, '0')}`, name: `Pièce ${i}`, barcode: String(3760000000000 + i) })), { article: 'VIEUX', name: 'Retiré', barcode: '', inactive: true }] })));
+  await g.reload(); const lines = () => g.locator('.picker-line strong').allInnerTexts(), shown = () => g.isVisible('#articleList'), value = () => g.inputValue('#articleInput');
+  same('liste fermee au depart', await shown(), false);
+  await g.click('#articleInput'); same('un clic ouvre toute la liste, sans rien ecrire', [await value(), (await lines())[0], await g.locator('.picker-line').first().getAttribute('aria-setsize'), (await lines()).length < 40, await g.locator('.picker-line').first().innerText()], ['', 'N00000', '50000', true, 'N00000\nPièce 0']);
+  await g.evaluate(() => { articleList.scrollTop = articleList.scrollHeight; }); await g.waitForFunction(() => document.querySelector('.picker-line:last-child').innerText.includes('N49999'));
+  await g.keyboard.press('Escape'); same('Echap ferme', [await shown(), await value()], [false, '']);
+  const find = async words => { await g.fill('#articleInput', words); await g.waitForTimeout(220); return await shown() ? lines() : []; };
+  same('filtre : numero, designation, code-barres, inactif', [await find('n4999'), (await find('piece 123'))[0], await find('3760000000042'), await find('vieux')].map(r => Array.isArray(r) ? r.slice(0, 2) : r), [['N49990', 'N49991'], 'N00123', ['N00042'], []]);
+  const speed = await g.evaluate(() => { let worst = 0; for (const words of ['', '7', 'piece', 'n4', '49999', 'zzz']) { const from = performance.now(); InventoryPicker.search(words); worst = Math.max(worst, performance.now() - from); } return worst; });
+  same('recherche rapide dans 50 000 articles', speed < 150 || speed, true);
+  await g.fill('#articleInput', ''); await g.keyboard.press('Escape'); await g.keyboard.press('ArrowDown'); await g.keyboard.press('ArrowDown'); await g.keyboard.press('ArrowDown'); await g.keyboard.press('Enter');
+  same('fleches et Entree : choisi, pas encore ajoute', [await value(), await shown(), await count(g)], ['N00002', false, 0]);
+  await g.keyboard.press('Enter'); same('Entree ajoute', [await count(g), await value(), await shown()], [1, '', false]);
+  await g.click('#articleInput'); await g.locator('.picker-line').nth(4).click(); same('choix a la souris', [await value(), await g.evaluate(() => document.activeElement.id)], ['N00004', 'articleInput']);
+  await g.fill('#articleInput', 'N0000'); await g.keyboard.press('Enter'); same('Entree sans choix : le texte saisi', [await count(g), (await text(g, '#tableBody tr:first-child td:nth-child(2)')).includes('N0000')], [2, true]);
+  await g.waitForTimeout(200); same('la liste ne se rouvre pas apres l ajout', await shown(), false);
+  await g.keyboard.type('3760000000042', { delay: 3 }); await g.keyboard.press('Enter'); await g.waitForTimeout(200);
+  same('lecteur de codes-barres', [await count(g), await shown(), (await g.locator('#tableBody').innerText()).includes('N00042')], [3, false, true]);
+  const touch = await (await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })).newPage(); touch.on('pageerror', e => errors.push(e.message)); touch.setDefaultTimeout(4000);
+  await touch.goto(APP); await touch.evaluate(() => localStorage.setItem('inventory_catalog', JSON.stringify({ mode: 'warn', items: [{ article: 'T1', name: 'Un', barcode: '' }, { article: 'T2', name: 'Deux', barcode: '' }] }))); await touch.reload();
+  await touch.tap('#articleInput'); await touch.locator('.picker-line').nth(1).tap(); same('choix au doigt', await touch.inputValue('#articleInput'), 'T2');
+
+  // Buttons by role (PC mode)
+  const w = await open(APP), IDS = ['#exportExcelBtn', '#folderBtn', '#exportCsvBtn', '#exportBtn', '#importBtn'];
+  const tools = async () => { if (!await w.isVisible('#filesBtn')) return []; await w.click('#filesBtn'); const list = []; for (const id of IDS) if (await w.isVisible(id)) list.push(id); await w.keyboard.press('Escape'); return list; };
+  same('sans utilisateur : tout', [await tools(), await w.isVisible('#sendBtn'), await w.isVisible('#filesMenu')], [IDS, false, false]);
+  const enter = async login => { await w.fill('#loginInput', login); await w.click('#signIn button[type=submit]'); await w.waitForSelector('#signIn', { state: 'hidden' }); };
+  await w.evaluate(() => { sessionStorage.removeItem('inventory_admin_session'); localStorage.setItem('inventory_users', JSON.stringify([{ first: 'Zoe', last: 'Petit', login: 'zoe.p', role: 'user', active: true }, { first: 'Eli', last: 'Dahan', login: 'eli.d', role: 'leader', active: true }])); }); await w.reload();
+  await enter('zoe.p'); same('utilisateur : aucun', await tools(), []); await w.click('#signOut');
+  await enter('eli.d'); same('chef : Excel, dossier et CSV', await tools(), IDS.slice(0, 3));
+  await w.evaluate(() => sessionStorage.setItem('inventory_admin_session', '1')); await w.reload(); same('administrateur : tout', await tools(), IDS);
 
   // Storage failure: never a success message
   await breakStorage(p);

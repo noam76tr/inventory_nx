@@ -22,7 +22,7 @@
     <div class="header-tools">
       <div id="userBox" class="user-box" hidden><span id="userName"></span><button type="button" id="signOut">Déconnexion</button></div>
       <label class="sr-only" for="languageSelect">Langue</label>
-      <select id="languageSelect" data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select>
+      <select id="languageSelect" data-language autocomplete="off" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select>
       <button type="button" id="themeToggle" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button>
       <a id="settingsBtn" class="settings-link" href="settings_multilingue.html" title="Paramètres" aria-label="Ouvrir les paramètres">⚙</a>
     </div>
@@ -32,7 +32,7 @@
     <p id="lockNotice" class="lock-notice" hidden>La saisie est bloquée : cet inventaire est fermé ou archivé. Pour la rouvrir, mettez le statut sur Ouvert dans les paramètres ⚙.</p>
     <p id="serverNotice" class="lock-notice" hidden>Le serveur ne répond pas : la saisie est bloquée. Rechargez la page dans un moment, ou vérifiez son adresse dans les paramètres ⚙.</p>
     <div class="form-row">
-      <div class="field article-column"><label for="articleInput">Article <span class="required">*</span></label><input id="articleInput" list="articleList" type="text" placeholder="Ex. A1001" autocomplete="off" spellcheck="false" required aria-describedby="articleError"><datalist id="articleList"></datalist><small id="articleError" class="field-error" aria-live="polite"></small></div>
+      <div class="field article-column"><label for="articleInput">Article <span class="required">*</span></label><input id="articleInput" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="articleList" placeholder="Ex. A1001" autocomplete="off" spellcheck="false" required aria-describedby="articleError"><div id="articleList" class="picker" role="listbox" aria-label="Articles du catalogue" tabindex="-1" hidden></div><small id="articleError" class="field-error" aria-live="polite"></small></div>
       <div class="field quantity-column"><label for="quantityInput">Quantité <span class="required">*</span></label><input id="quantityInput" type="number" min="1" step="1" value="1" inputmode="numeric" required aria-describedby="quantityError"><small id="quantityError" class="field-error" aria-live="polite"></small></div>
       <div class="field type-column"><label for="typeInput">Type <span class="required">*</span></label><select id="typeInput" required aria-describedby="typeError"><option value="Stock">Stock</option><option value="Défectueux">Défectueux</option></select><small id="typeError" class="field-error" aria-live="polite"></small></div>
       <div class="field button-column"><button type="button" id="cameraBtn" class="secondary-btn camera-btn" hidden>📷 Scanner avec la caméra</button><button type="button" id="addBtn">＋ Ajouter</button></div>
@@ -44,7 +44,15 @@
     <div class="table-footnote" id="editNote">Les articles restent modifiables avant l'envoi.</div>
   </section>
   <section class="status-bar" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="statusMessage">Application prête</span><span id="backupState" class="backup-state" hidden></span></section>
-  <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><button type="button" id="importBtn" class="secondary-btn">Importer (JSON)</button><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="exportBtn" class="secondary-btn">Exporter (JSON)</button><select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select><button type="button" id="exportExcelBtn" class="secondary-btn">Exporter (Excel)</button><button type="button" id="folderBtn" class="secondary-btn">Dossier Excel</button><button type="button" id="exportCsvBtn" class="secondary-btn">Exporter (CSV)</button><button type="button" id="sendBtn" class="primary-btn" disabled>Envoyer (bientôt)</button></section>
+  <section class="footer-actions" aria-label="Actions sur l'inventaire"><button type="button" id="resetBtn" class="secondary-btn">Réinitialiser</button><button type="button" id="saveBtn" class="secondary-btn">Sauvegarder</button><div class="files-box"><button type="button" id="filesBtn" class="secondary-btn" aria-expanded="false" aria-controls="filesMenu">Exporter et importer ▾</button>
+    <div id="filesMenu" class="files-menu" hidden>
+      <select id="exportYear" class="export-year" aria-label="Année du fichier Excel" hidden></select>
+      <button type="button" id="exportExcelBtn">Exporter (Excel)</button>
+      <button type="button" id="folderBtn">Dossier Excel</button>
+      <button type="button" id="exportCsvBtn">Exporter (CSV)</button>
+      <button type="button" id="exportBtn">Exporter (JSON)</button>
+      <button type="button" id="importBtn">Importer (JSON)</button>
+    </div></div><input type="file" id="importFile" accept=".json,application/json" hidden><button type="button" id="sendBtn" class="primary-btn" disabled hidden>Envoyer (bientôt)</button></section>
   <div id="loader" class="loader hidden" aria-label="Chargement"><div class="spinner"></div></div>
   <dialog id="cameraDialog" class="camera">
     <div class="camera-view"><video id="cameraVideo" playsinline muted></video><span class="camera-frame" aria-hidden="true"></span></div>
@@ -53,7 +61,7 @@
   </dialog>
   <dialog id="signIn" class="sign-in">
     <form>
-      <div class="sign-in-tools"><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
+      <div class="sign-in-tools"><select data-language autocomplete="off" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       <h2>Connexion</h2><p>Votre prénom, un point, puis le début de votre nom.</p>
       <label for="loginInput">Nom de connexion</label>
       <input autofocus id="loginInput" type="text" placeholder="prenom.n" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -81,6 +89,7 @@
   <script src="users.js"></script>
   <script src="shared_users.js"></script>
   <script src="camera.js"></script>
+  <script src="article_picker.js"></script>
   <script src="appV1_2_corrige.js"></script>
   <script src="session.js"></script>
 </body>

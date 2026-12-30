@@ -22,16 +22,6 @@
   }
   // An item number wins over an identical barcode.
   const find = text => articles.get(code(text)) || barcodes.get(code(text)) || null;
-  function suggest(text, max = 20) {
-    const wanted = code(text), found = [];
-    if (!wanted) return found;
-    for (const item of data.items) {
-      if (item.inactive) continue;
-      if (item.article.includes(wanted) || item.name.toUpperCase().includes(wanted)) found.push(item);
-      if (found.length === max) break;
-    }
-    return found;
-  }
   // Adds or updates; a barcode already used by another item is ignored.
   function merge(items, added) {
     const next = new Map(items.map(item => [item.article, { ...item }]));
@@ -51,7 +41,7 @@
   }
   const { entry, parseCSV } = window.InventoryCatalogCsv;
   window.InventoryCatalog = {
-    MODES, save, find, suggest, merge, entry, parseCSV,
+    MODES, save, find, merge, entry, parseCSV,
     data: () => data,
     inactive: article => articles.get(article)?.inactive === true,
     managed: () => Boolean(server && server.catalogManaged), // Filled by the server from another source.

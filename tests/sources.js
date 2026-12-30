@@ -113,9 +113,12 @@ async function reading() {
   same('import d un PC : catalogue de la source garde', [(await admin('POST', 'transfer/import', { file: pc, stamp: seen.stamp })).correct, disk(dir).inventories['INV-PC'].length, JSON.stringify(disk(dir).catalog.items) === held], [true, 1, true]);
   const list = disk(dir).list, tongue = { ...list, items: [...list.items, { id: 'INV-2040', name: '', status: 'open', lang: 'fr' }] };
   await admin('PUT', 'inventories', { ...tongue, revision: (await admin.boot()).listRevision }); same('langue du fichier gardee par le serveur', disk(dir).list.items.map(item => item.lang || 'en'), ['en', 'en', 'fr']);
-  const other = transfer.pack({ list: { current: 'INV-2026-X', items: ['INV-2026-X', 'INV-2050'].map(id => ({ id, name: '', status: 'open', lang: 'fr' })) }, inventories: { 'INV-2026-X': [row('q1', 'Z1', 1)], 'INV-2050': [row('q2', 'Z1', 1)] }, catalog: {}, users: [], settings: {} }, 'abcdef13');
+  // Language of a tab: locked by the server once it holds items; a continuation follows its tab; an import keeps each language
+  const now = disk(dir).list, change = async items => admin.short('PUT', 'inventories', { current: now.current, items, revision: (await admin.boot()).listRevision });
+  same('langue verrouillee par le serveur', [await change(now.items.map(item => item.id === 'INV-PC' ? { ...item, lang: 'fr' } : item)), await change([...now.items, { id: 'INV-2040 (2)', name: '', status: 'open', tab: 'INV-2040' }]), disk(dir).list.items.slice(-1)[0].lang, await change(now.items.map(({ lang, ...item }) => item))], ['409 language', 200, 'fr', 200]);
+  const other = transfer.pack({ list: { current: 'INV-2026-X', items: [{ id: 'INV-2026-X', name: '', status: 'open', lang: 'fr' }, { id: 'INV-2050', name: '', status: 'open' }] }, inventories: { 'INV-2026-X': [row('q1', 'Z1', 1)], 'INV-2050': [row('q2', 'Z1', 1)] }, catalog: {}, users: [], settings: {} }, 'abcdef13');
   const plan = await admin('POST', 'transfer/preview', { file: other }); await admin('POST', 'transfer/import', { file: other, stamp: plan.stamp });
-  same('import : la langue du fichier du serveur reste', disk(dir).list.items.slice(-2).map(item => [item.id, item.lang || 'en']), [['INV-2026-X', 'en'], ['INV-2050', 'fr']]);
+  same('import : chaque inventaire garde sa langue', disk(dir).list.items.map(item => [item.id, item.lang || 'en']).slice(-2), [['INV-2026-X', 'fr'], ['INV-2050', 'en']]);
   same('lecture seule : que des GET', [...new Set(fake.calls.map(call => call.method))], ['GET']);
   // Back to the local list: everything stays
   const before = disk(dir).catalog.items; await admin('PUT', 'catalog/source', { kind: 'local' });
@@ -182,6 +185,7 @@ async function pages(browser, errors) {
   await q.goto(`${url}/settings_multilingue.html`); same('langue avant la connexion', await q.textContent('h1'), 'Paramètres');
   await q.fill('#adminPassword', 'motdepasse1'); await q.click('#adminDialog button[type=submit]'); await q.waitForSelector('#modalConfirm'); await q.click('#modalConfirm');
   same('langue de la personne sur un autre PC', await until(async () => (await q.textContent('h1').catch(() => '')) === 'Settings'), true);
+  same('la liste de langue suit l interface', await q.evaluate(() => [...document.querySelectorAll('[data-language]')].map(item => item.value)), ['en', 'en']);
   // Entry page: an inactive item is not suggested, but can be counted, with a warning
   const tool = client(url); await tool('POST', 'admin/sign-in', { password: 'motdepasse1', force: true });
   fake.set('ok'); fake.set('change'); await tool('POST', 'catalog/sync', {});
@@ -189,9 +193,18 @@ async function pages(browser, errors) {
   const e = await (await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce' })).newPage(); e.setDefaultTimeout(6000); e.on('pageerror', error => errors.push(error.message));
   await e.goto(url); await e.fill('#loginInput', 'eli.d'); await e.fill('#loginPassword', code); await e.click('#signIn button[type=submit]');
   await e.fill('#loginNew', 'chef chef'); await e.fill('#loginNew2', 'chef chef'); await e.click('#signIn button[type=submit]'); await e.waitForSelector('#signIn', { state: 'hidden' });
-  await e.fill('#articleInput', 'P-8'); const offered = await e.locator('#articleList option').count();
+  await e.fill('#articleInput', 'P-8'); await e.waitForTimeout(250); const offered = await e.locator('.picker-line').count();
   await e.fill('#articleInput', 'P-800'); await e.click('#addBtn'); await e.waitForSelector('#tableBody .unknown-item');
   same('article inactif a la saisie', [offered, await e.textContent('#statusMessage'), await e.textContent('#tableBody .unknown-item')], [0, 'Enregistré, mais P-800 est inactif dans le catalogue.', '⚠ Inactif']);
+  // Another browser (Edge after Chrome): the page and its language list agree, even after a reload that restores old fields
+  const lea = client(url); await lea('POST', 'sign-in', { login: 'eli.d', password: 'chef chef', force: true }); await lea('PUT', 'language', { language: 'en' });
+  const m = await (await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce' })).newPage(); m.setDefaultTimeout(6000); m.on('pageerror', error => errors.push(error.message));
+  const tongue = () => m.evaluate(() => [document.documentElement.lang, ...[...document.querySelectorAll('[data-language]')].map(item => item.value)]);
+  await m.goto(url); const before = await tongue(); await m.fill('#loginInput', 'eli.d'); await m.fill('#loginPassword', 'chef chef'); await m.click('#signIn button[type=submit]'); await m.waitForSelector('#modalConfirm'); await m.click('#modalConfirm');
+  await m.waitForFunction(() => document.documentElement.lang === 'en' && !document.querySelector('#signIn').open); const signed = await tongue();
+  await m.evaluate(() => { languageSelect.value = 'fr'; }); await m.reload(); const again = await tongue();
+  await m.goto(`${url}/settings_multilingue.html`); await m.goBack(); await m.evaluate(() => { languageSelect.value = 'fr'; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await m.waitForTimeout(50);
+  same('interface et liste de langue identiques', [before, signed, again, await tongue()], [['fr', 'fr', 'fr'], ['en', 'en', 'en'], ['en', 'en', 'en'], ['en', 'en', 'en']]);
   fake.server.closeAllConnections(); fake.server.close();
 }
 

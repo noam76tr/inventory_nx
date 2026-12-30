@@ -2,7 +2,7 @@
    data = { list, inventories, catalog, users, settings }. Nothing is read or written here: only calculations. */
 (root => {
   'use strict';
-  const { TYPES, capital, makeLogin, samePerson, yearOf } = typeof module !== 'undefined' ? require('./sync.js') : root.InventorySync;
+  const { TYPES, capital, makeLogin, samePerson } = typeof module !== 'undefined' ? require('./sync.js') : root.InventorySync;
   const TYPE = 'inventory-full', STATES = ['open', 'closed', 'archived'], RIGHTS = ['users', 'inventories', 'catalog'], MODES = ['warn', 'block', 'off'];
   const text = (value, max) => String(value ?? '').trim().slice(0, max);
   const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -110,11 +110,8 @@
     // The empty starting inventory of the server makes room for those of the file.
     const items = db.list.items.filter(item => !(db.untouched && !own(db.inventories, item.id).length && !data.list.items.some(other => other.id === item.id))).map(item => ({ ...item }));
     expected.inventories = items.length;
-    const lists = [], yearIn = (source, item) => yearOf({ id: item.tab || item.id, rows: own(source.inventories, item.id) });
-    // A yearly file has one language: if the server already has rows for that year, its choice stays.
-    const settled = new Set(db.list.items.filter(item => own(db.inventories, item.id).length).map(item => yearIn(db, item)));
-    for (const read of data.list.items) {
-      const { lang, ...rest } = read, item = lang && !settled.has(yearIn(data, read)) ? read : rest;
+    const lists = [];
+    for (const item of data.list.items) {
       const rows = own(data.inventories, item.id).map(signed), there = own(db.inventories, item.id), known = items.find(other => other.id === item.id);
       const seen = new Set([...there.map(row => row.clientRowId), ...array(own(imported, item.id))]);
       const added = rows.filter(row => !seen.has(row.clientRowId));
@@ -123,7 +120,7 @@
       if (!there.length) { // Nothing to combine: exact copy.
         line.state = known && !rows.length ? 'same' : 'new';
         if (!known) { items.push(item); expected.inventories++; } else if (!known.name && item.name) known.name = item.name;
-        if (known && rows.length) { known.status = item.status; if (item.lang) known.lang = item.lang; }
+        if (known && rows.length) { known.status = item.status; if (item.lang) known.lang = item.lang; else delete known.lang; }
         if (rows.length) { inventories[item.id] = rows; imported[item.id] = [...new Set([...array(own(imported, item.id)), ...rows.map(row => row.clientRowId)])]; expected.rows += rows.length; expected.quantity += total(rows); }
         continue;
       }
