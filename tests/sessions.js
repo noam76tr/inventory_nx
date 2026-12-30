@@ -1,5 +1,5 @@
-// Sessions, mots de passe, sauvegarde et transfert : node tests/sessions.js (necessite Playwright). N'affiche que les echecs et un total.
-// Les parties sont independantes, chacune avec son serveur. MINUTE_MS raccourcit les minutes des sessions.
+// Sessions, passwords, backup and transfer: node tests/sessions.js (needs Playwright). Prints only failures and a total.
+// The parts are independent, each with its own server. MINUTE_MS shortens the minutes of the sessions.
 const { chromium } = require('playwright'), { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 const transfer = require('../transfer.js'), confirmAll = require('./popup.js');
@@ -20,7 +20,7 @@ const serve = (dir, extra = {}) => new Promise((resolve, reject) => {
 const stop = child => new Promise(resolve => { child.once('exit', resolve); child.kill(); });
 const disk = dir => JSON.parse(fs.readFileSync(path.join(dir, 'inventory.json'), 'utf8'));
 const pause = ms => new Promise(done => setTimeout(done, ms));
-// Client sans navigateur, avec son cookie.
+// Client without a browser, with its cookie.
 function client(url) {
   let cookie = '';
   const call = async (method, route, body) => {
@@ -48,7 +48,7 @@ async function passwords() {
   same('ancien code refuse', await other.short('POST', 'sign-in', { login: 'lea.r', password: code }), '401 unknown');
   const raw = fs.readFileSync(path.join(dir, 'inventory.json'), 'utf8');
   same('jamais en clair', [raw.includes('le mien 1'), raw.includes(code), raw.includes('motdepasse1'), JSON.stringify(await admin.boot()).match(/hash|salt/)], [false, false, false, null]);
-  // Changement de nom, chef d'equipe, suppression
+  // Login change, team leader, deletion
   await admin('PUT', 'users', { users: [{ ...LEA, login: 'lea.roy' }, MARC, CHEF] });
   same('le mot de passe suit le nouveau nom', [await lea.short('GET', 'rows?id=X'), (await admin.boot()).passwords['lea.roy']], [200, 'chosen']);
   const chefCode = (await admin('POST', 'users/password', { login: 'eli.d' })).code; await chef('POST', 'sign-in', { login: 'eli.d', password: chefCode, newPassword: 'chef chef' });
@@ -58,7 +58,7 @@ async function passwords() {
   await admin('PUT', 'users', { users: [MARC, CHEF] }); await admin('PUT', 'users', { users: [LEA, MARC, CHEF] });
   same('supprime : mot de passe efface', (await admin.boot()).passwords['lea.r'], 'none');
   same('duree d inactivite verifiee', await Promise.all(['1', '721', 'x', '45'].map(idleMinutes => admin.short('PUT', 'settings', { idleMinutes }))), ['400 invalid', '400 invalid', '400 invalid', 200]);
-  // Mot de passe administrateur oublie, copies quotidiennes
+  // Forgotten administrator password, daily copies
   await stop(child);
   const copies = path.join(dir, 'sauvegardes'), today = fs.readdirSync(copies);
   same('copie du jour', [today.length, /^inventory_\d{4}-\d\d-\d\d\.json$/.test(today[0]), JSON.parse(fs.readFileSync(path.join(copies, today[0]), 'utf8')).admin.hash.length], [1, true, 64]);
@@ -85,14 +85,14 @@ async function sessions(browser, errors) {
   await enter(one, 'lea.r', code); await one.waitForSelector('#loginNew'); await one.fill('#loginNew', 'secret-lea'); await one.fill('#loginNew2', 'autre-chose'); await one.click('#signIn button[type=submit]');
   same('deux saisies differentes', await one.textContent('#loginError'), 'Les deux mots de passe sont différents.');
   await one.fill('#loginNew2', 'secret-lea'); await one.click('#signIn button[type=submit]'); await inside(one);
-  // Meme navigateur : une seule session
+  // Same browser: one session
   const tab = await open(one.context()); same('deuxieme onglet deja connecte', await tab.isVisible('#signIn'), false);
   same('une session pour deux onglets', (await admin('GET', 'sessions')).sessions.filter(s => s.login === 'lea.r').length, 1);
-  // Autre navigateur
+  // Other browser
   await enter(two, 'lea.r', 'faux'); await two.waitForFunction(() => loginError.textContent); same('rien n est dit avant le bon mot de passe', await two.isVisible('#modalText'), false);
   await enter(two, 'lea.r', 'secret-lea'); same('deja connecte ailleurs', [(await message(two)).startsWith('Vous êtes déjà connecté ailleurs.'), await two.locator('.modal-actions button').allInnerTexts()], [true, ['Annuler', 'Continuer ici']]);
   await two.click('#modalCancel'); await pause(200); same('annuler : rien ne change', [await two.isVisible('#signIn'), (await admin('GET', 'sessions')).sessions.filter(s => s.login === 'lea.r').length, await one.isVisible('#signIn')], [true, 1, false]);
-  // Une saisie pas encore envoyee quand la session est fermee n'est pas perdue
+  // An entry not sent yet when the session is closed is not lost
   await tab.close(); await one.route('**/api/rows', route => route.abort()); await one.fill('#articleInput', 'GARDE1'); await one.fill('#quantityInput', '4'); await one.click('#addBtn');
   await enter(two, 'lea.r', 'secret-lea'); await two.click('#modalConfirm'); await inside(two);
   same('session fermee : message', await message(one), 'Votre session a été fermée : ce compte vient d’être ouvert ailleurs.');
@@ -106,12 +106,12 @@ async function sessions(browser, errors) {
   same('depart voulu : page vide', await form(one), ['', '', 'loginInput']); await one.reload(); same('toujours vide apres actualisation', await form(one), ['', '', 'loginInput']);
   await enter(one, 'lea.r', 'secret-lea'); await one.click('#modalConfirm'); await inside(one); await one.waitForFunction(() => tableBody.textContent.includes('GARDE1'));
   same('saisie gardee puis envoyee une fois', [disk(dir).inventories['INV-2026-12-08'].map(r => [r.article, r.quantity, r.createdBy]), await one.evaluate(() => localStorage.inventory_unsent)], [[['GARDE1', 4, 'lea.r']], '[]']);
-  // Sans signe de vie depuis 2 minutes : plus consideree comme active
+  // No sign of life for 2 minutes: no longer considered active
   await one.context().close(); await two.waitForSelector('#modalText'); await two.click('#modalConfirm');
   const quick = client(url); same('encore active juste apres', await quick.short('POST', 'sign-in', { login: 'lea.r', password: 'secret-lea' }), '409 elsewhere');
   await pause(2 * M + 200); same('silencieuse depuis 2 minutes', [(await admin('GET', 'sessions')).sessions.map(s => s.login), await quick.short('POST', 'sign-in', { login: 'lea.r', password: 'secret-lea' })], [[''], 200]);
   await quick('POST', 'sign-out', {});
-  // Liste des connectes et deconnexion par l'administrateur
+  // List of signed-in people and sign-out by the administrator
   await enter(two, 'lea.r', 'secret-lea'); await inside(two);
   const panel = await open(); await panel.goto(`${url}/settings_multilingue.html`); await panel.fill('#adminPassword', 'motdepasse1'); await panel.click('#adminDialog button[type=submit]');
   same('administrateur aussi : deja connecte ailleurs', (await message(panel)).startsWith('Vous êtes déjà connecté ailleurs.'), true);
@@ -121,7 +121,7 @@ async function sessions(browser, errors) {
   await line.locator('button').click(); await panel.click('#modalConfirm');
   same('deconnecte par l administrateur', [await message(two), await two.isVisible('#signIn')], ['L’administrateur a fermé votre session.', true]); await two.click('#modalConfirm');
   same('la liste se met a jour', await line.waitFor({ state: 'detached' }).then(() => true, () => false), true);
-  // Inactivite : 3 « minutes ». L'avertissement arrive une minute avant, et le serveur decide.
+  // Inactivity: 3 "minutes". The warning comes one minute before, and the server decides.
   await panel.evaluate(() => InventoryStore.saveSettings({ ...CONFIG.SERVER.settings, idleMinutes: '3' }));
   await enter(two, 'lea.r', 'secret-lea'); await inside(two); const began = Date.now();
   same('avertissement', [/vous serez déconnecté dans \d+ secondes/.test(await message(two)), Date.now() - began > 1.5 * M, await two.textContent('#modalConfirm')], [true, true, 'Rester connecté']);
@@ -133,7 +133,7 @@ async function sessions(browser, errors) {
   await two.click('#modalConfirm'); same('inactivite : nom rempli, curseur au mot de passe', await form(two), ['lea.r', '', 'loginPassword']);
   await panel.waitForFunction(() => document.querySelector('#modalText')?.textContent.startsWith('Vous avez été déconnecté automatiquement'));
   same('administrateur aussi', await panel.isVisible('#adminDialog'), true);
-  // Verifie par le serveur : des signes de vie sans geste ne suffisent pas
+  // Checked by the server: signs of life without any action are not enough
   const quiet = client(url); await quiet('POST', 'sign-in', { login: 'lea.r', password: 'secret-lea', force: true });
   for (let n = 0; n < 7; n++) { await pause(M / 2); await quiet('POST', 'alive', { idle: null }); }
   same('controle fait par le serveur', [await quiet.short('POST', 'alive', { idle: 0 }), (await quiet.boot()).ended.reason], ['401 ended', 'idle']);
@@ -161,11 +161,11 @@ async function moving(browser, errors) {
   const broken = JSON.parse(text); broken.data.inventories['INV-A'].pop(); fs.writeFileSync(path.join(files, 'c.json'), JSON.stringify(broken)); fs.writeFileSync(path.join(files, 'd.json'), text.slice(0, 300));
   await give(one, path.join(files, 'c.json'), 'abîmé'); same('fichier abime', await say(one), 'Ce fichier est abîmé ou incomplet : refaites la sauvegarde.');
   await give(one, path.join(files, 'd.json'), 'n’est pas'); same('fichier coupe', await say(one), 'Ce fichier n’est pas une sauvegarde complète de l’application.');
-  // Vraie restauration dans un navigateur vide
+  // Real restore in an empty browser
   const empty = await pc({}); await give(empty, fileA, 'différent'); await empty.click('#restoreFull'); const [saved] = await Promise.all([empty.waitForEvent('download'), Promise.all([empty.waitForEvent('load'), empty.click('#modalConfirm')])]);
   await saved.delete().catch(() => {}); await empty.waitForLoadState(); await give(empty, fileA, 'vérifiée'); same('restauration identique', [(await say(empty)).startsWith('Sauvegarde vérifiée'), await empty.evaluate(() => localStorage.inventory_admin.includes('HACHAGE'))], [true, true]);
 
-  // Import sur le serveur
+  // Import to the server
   const admin = await (await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce' })).newPage(); admin.setDefaultTimeout(8000); admin.on('pageerror', e => errors.push(e.message)); await admin.goto(`${url}/settings_multilingue.html`);
   await admin.fill('#adminPassword', 'motdepasse1'); await Promise.all([admin.waitForEvent('load'), admin.click('#adminDialog button[type=submit]')]);
   const bring = async () => { await admin.click('#importFull'); await admin.waitForFunction(() => /Import terminé|Attention/.test(fullMessage.textContent)); return say(admin); };
@@ -177,7 +177,7 @@ async function moving(browser, errors) {
   same('copie de securite avant import', fs.readdirSync(path.join(dir, 'sauvegardes')).filter(f => f.startsWith('avant_import_')).length, 1);
   same('navigateur d origine intact', await shot(one) === before, true);
   await admin.reload(); await give(admin, fileA, 'Vérifiez'); await bring(); same('meme fichier deux fois', disk(dir).inventories, first.inventories);
-  // Deuxieme PC : differences montrees, rien de melange sans choix
+  // Second PC: differences shown, nothing combined without a choice
   await admin.reload(); await give(admin, fileB, 'Vérifiez');
   same('differences montrees', await admin.locator('.differences tbody tr').evaluateAll(rows => rows.map(r => [...r.cells].map(c => c.textContent)).sort()), [['X1', 'Stock', '7', '5'], ['X2', 'Défectueux', '—', '2'], ['Z9', 'Stock', '1', '—']]);
   same('meme nom, autre personne', (await admin.textContent('#fullResult')).includes('lea.r est déjà pris par une autre personne : son nom de connexion sera lea.ro'), true);
@@ -186,7 +186,7 @@ async function moving(browser, errors) {
   const both = disk(dir);
   same('quantites et auteurs', [both.inventories['INV-A'].map(r => [r.article, r.quantity, r.modifiedBy || r.createdBy]), both.users.map(u => u.login), both.catalog.items.map(i => [i.article, i.name, i.barcode]), both.settings.theme], [[['X1', 12, 'lea.ro'], ['X2', 2, 'lea.r'], ['Z9', 1, 'lea.ro']], ['lea.r', 'eli.d', 'lea.ro'], [['X1', 'Vis', '111'], ['X2', 'Ecrou', ''], ['Z9', 'Clou', '']], 'dark']);
   await admin.reload(); await give(admin, fileB, 'Vérifiez'); await bring(); same('deuxieme fichier pas compte deux fois', disk(dir).inventories, both.inventories);
-  // Calculs : inventaire separe, garder le serveur, et donnees changees entre-temps
+  // Calculations: separate inventory, keep the server, and data changed in the meantime
   const state = { list: list('INV-A'), inventories: { 'INV-A': [row('s1', 'X1', 1)] }, catalog: { mode: 'warn', items: [] }, users: [], settings: {} }, file = transfer.read(JSON.parse(fs.readFileSync(fileB, 'utf8')));
   const apart = transfer.plan(state, file, { inventories: { 'INV-A': 'separate' } }), kept = transfer.plan(state, file);
   same('inventaire separe', [Object.values(apart.next.inventories).map(rows => rows.length), transfer.same(transfer.counts(apart.next), apart.report.expected), apart.next.list.items.length], [[1, 2], true, 2]);

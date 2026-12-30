@@ -1,4 +1,4 @@
-// Dans les parametres : confirme tout seul les popups de l'application et donne leur texte a seen(). Aucun popup du navigateur n'est attendu.
+// In the settings: confirms the popups of the application by itself and gives their text to seen(). No browser popup is expected.
 module.exports = async (page, seen = () => {}) => {
   await page.exposeFunction('popupSeen', seen);
   const watch = () => {

@@ -1,7 +1,4 @@
-/* Inventaire - saisie V2.6
-   Compatible avec index.html / style.css existants.
-   Donnees locales uniquement : aucune connexion SharePoint dans cette version.
-*/
+/* Inventory - entry page V2.6. Works with index.html and style_statut_titre.css. No SharePoint connection yet. */
 (() => {
   'use strict';
 
@@ -65,7 +62,7 @@
       return false;
     }
   }
-  /* Mode PC : dire si la liste est deja dans Excel et si la copie de secours est faite. */
+  /* PC mode: say whether the list is already in Excel and whether the backup copy is done. */
   const EXPORTED = 'inventory_exported';
   let backup = null;
   const mark = () => JSON.stringify(rows.map(row => [row.article, row.quantity, row.type]));
@@ -93,7 +90,7 @@
       : `row-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   }
   function currentStorageKey() {
-    // Inventaires separes localement. L'ancienne cle est conservee pour migration.
+    // One storage key per inventory. The old key is kept for migration.
     return `${KEYS.inventory}:${activeInventoryId}`;
   }
   function persist() {
@@ -122,7 +119,7 @@
   function clearErrors() { [el.article, el.quantity, el.type].forEach(input => setError(input, '')); }
   function validateForm() {
     const typed = normalizeArticle(el.article.value);
-    const article = InventoryCatalog.find(typed)?.article || typed; // Un code-barres devient son numero d'article.
+    const article = InventoryCatalog.find(typed)?.article || typed; // A barcode becomes its item number.
     const quantity = Number(el.quantity.value);
     const type = el.type.value;
     const kept = editId !== null && rows.find(row => row.clientRowId === editId)?.article === article;
@@ -161,7 +158,7 @@
       const cells = [String(index + 1), item.article, String(item.quantity), tr(item.type)];
       cells.forEach(text => {
         const td = document.createElement('td');
-        td.textContent = text; // Ne jamais injecter un article dans innerHTML.
+        td.textContent = text; // Never put an item number in innerHTML.
         rowElement.appendChild(td);
       });
       const known = InventoryCatalog.find(item.article), articleCell = rowElement.children[1];
@@ -178,7 +175,7 @@
       const actions = document.createElement('td');
       rowElement.appendChild(actions);
       el.table.appendChild(rowElement);
-      if (isLocked()) return; // Inventaire ferme : lecture seule.
+      if (isLocked()) return; // Closed inventory: read-only.
       if (settings.allowEdit !== false) {
         const edit = document.createElement('button');
         edit.type = 'button'; edit.className = 'edit-btn'; edit.textContent = '✏️';
@@ -228,15 +225,15 @@
     if (InventoryCatalog.unknown(data.article)) showStatus(tr('Enregistré, mais {article} n’est pas dans le catalogue : vérifiez le numéro.').replace('{article}', () => data.article));
     clearForm();
 
-	// Réinitialiser la recherche après l'ajout
+	// Clear the search after adding
 	if (el.search) {
 		el.search.value = "";
 	}
 	
-	// Actualiser le tableau
+	// Refresh the table
 	render();
 	
-	// Sauvegarder les données
+	// Save the data
 	persist();
   }
   function startEdit(id) {
@@ -252,14 +249,14 @@
   }
   
   /* =========================================
-   POPUP DE CONFIRMATION
+   CONFIRMATION POPUP
 ========================================= */
 
-// Avec deux reponses nommees, le choix sans effet est propose d'abord : un scan pendant la question ne doit pas la valider.
+// With two named answers, the harmless one gets the focus: a scan during the question must not confirm it.
 const showConfirm = (message, yes = "Confirmer", no = "") => InventoryPopup.ask(message, { yes, no: no || tr("Annuler"), focus: no ? "no" : "yes" });
 
 /* =========================================
-   SUPPRIMER UN ARTICLE
+   DELETE AN ITEM
 ========================================= */
 
 async function deleteRow(id) {
@@ -270,7 +267,7 @@ async function deleteRow(id) {
 
     if (!item) return;
 
-    // Vérifier si confirmation activée
+    // Ask only if the setting is on
     if (settings.confirmDelete !== false) {
 
         const confirmed = await showConfirm(
@@ -281,24 +278,24 @@ async function deleteRow(id) {
         if (!confirmed) return;
     }
 
-    // Supprimer la ligne
+    // Delete the row
     rows = rows.filter(
         row => row.clientRowId !== id
     );
 
-    // Annuler le mode modification si nécessaire
+    // Leave edit mode if needed
     if (editId === id) {
         clearForm();
     }
 
-    // Actualiser la liste
+    // Refresh the list
     render();
 
-    // Sauvegarder (en cas d'echec, writeJSON affiche deja l'erreur)
+    // Save (on failure, writeJSON already shows the error)
     if (persist()) showStatus("Ligne supprimée.");
 }
 /* =========================================
-   RÉINITIALISER L'INVENTAIRE
+   RESET THE INVENTORY
 ========================================= */
 
 async function reset() {
@@ -313,16 +310,16 @@ async function reset() {
         if (!confirmed) return;
     }
 
-    // Vider la liste
+    // Empty the list
     rows = [];
 
-    // Réinitialiser le formulaire
+    // Reset the form
     clearForm();
 
-    // Actualiser le tableau
+    // Refresh the table
     render();
 
-    // Sauvegarder immédiatement (en cas d'echec, writeJSON affiche deja l'erreur)
+    // Save at once (on failure, writeJSON already shows the error)
     if (writeJSON(currentStorageKey(), rows)) showStatus("Liste réinitialisée.");
 }
   function exportJSON() {
@@ -332,27 +329,27 @@ async function reset() {
   }
   function safeId() { return activeInventoryId.replace(/[^a-zA-Z0-9_-]/g, '_'); }
   function csvArticle(article) {
-    // Excel transforme certains numeros (00123, 3760123456789, 1E5, MAR12) et execute les formules.
-    // La forme ="..." les garde en texte ; les numeros sans risque restent tels quels.
+    // Excel changes some numbers (00123, 3760123456789, 1E5, MAR12) and runs formulas.
+    // The ="..." form keeps them as text; safe numbers stay as they are.
     const safe = /^[1-9]\d{0,10}$/.test(article) || /^(?![A-ZÀ-Ý]{3,9}[-. ]?\d{1,4}$)[A-ZÀ-Ý]/.test(article);
     return safe ? article : `="${article.replaceAll('"', '""')}"`;
   }
   function exportCSV() {
     if (!rows.length) { showStatus('Aucune ligne à exporter.'); return; }
-    // Excel attend ; dans les regions a virgule decimale (France), et , ailleurs.
+    // Excel expects ; in regions with a decimal comma (France), and , elsewhere.
     const separator = (1.5).toLocaleString().includes(',') ? ';' : ',';
     const cell = value => {
       const text = String(value);
       return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
     const lines = [['Article', 'Quantité', 'Type'].map(InventoryFiles.english),
-      ...rows.map(row => [csvArticle(row.article), row.quantity, InventoryFiles.english(row.type)])]; // Contenu toujours en anglais, comme le fichier Excel.
-    // Le caractere BOM initial permet a Excel de lire correctement les accents.
+      ...rows.map(row => [csvArticle(row.article), row.quantity, InventoryFiles.english(row.type)])]; // In the language of the person who exports.
+    // The leading BOM lets Excel read accents correctly.
     InventoryFiles.download('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
     showStatus('Export CSV terminé.');
   }
   const live = () => ({ id: activeInventoryId, rows });
-  // Annee choisie, sinon celle de l'inventaire affiche. Le choix n'apparait que s'il y a plusieurs annees.
+  // Chosen year, or the year of the inventory shown. The choice appears only when there are several years.
   function showYears() {
     if (!el.year) return;
     const years = InventoryFiles.years(live());
@@ -365,7 +362,7 @@ async function reset() {
     if (await InventoryFiles.current()) {
       const file = await InventoryFiles.save(chosenYear && el.year.value, live());
       showStatus(file ? file.text : 'Aucune ligne à exporter.');
-      if (file?.ok && file.year === InventoryFiles.yearShown(live())) { markExported(); await offerNewList(file.name); } // L'inventaire affiche est dans ce fichier.
+      if (file?.ok && file.year === InventoryFiles.yearShown(live())) { markExported(); await offerNewList(file.name); } // The inventory shown is in this file.
       return;
     }
     if (InventoryBackup.shared()) { showStatus('Dossier partagé activé : choisissez d’abord ce dossier avec le bouton Dossier Excel.'); return; }
@@ -376,10 +373,10 @@ async function reset() {
     showStatus(tr('{file} enregistré dans le dossier Téléchargements du navigateur ({n} onglet(s)).').replace('{file}', () => book.name).replace('{n}', book.count));
     if (exported) { markExported(); await offerNewList(book.name); }
   }
-  // Apres l'export : liste a zero. Le fichier Excel est refait en entier chaque fois : vider les lignes viderait
-  // aussi leur onglet. L'inventaire est donc archive avec ses articles, et sa suite commence vide.
+  // After the export: list back to zero. The Excel file is rebuilt in full each time: emptying the rows would empty
+  // their tab too. So the inventory is archived with its items, and its continuation starts empty.
   async function offerNewList(file) {
-    if (!rows.length || isLocked() || (InventoryStore.server && !InventoryUsers.isAdmin())) return; // Liste commune : administrateur seulement.
+    if (!rows.length || isLocked() || (InventoryStore.server && !InventoryUsers.isAdmin())) return; // Shared list: administrator only.
     const message = tr('{file} est enregistré. Mettre la liste à zéro ? Les articles déjà exportés restent dans Excel. La suite ira dans le même onglet, {id} : si un numéro y est déjà, les quantités sont ajoutées.')
       .replace('{file}', () => file).replace('{id}', () => InventoryList.tabOf(activeInventoryId));
     if (!await showConfirm(message, tr('Mettre à zéro'), tr('Garder la liste'))) { el.article.focus(); return; }
@@ -393,7 +390,7 @@ async function reset() {
       location.reload();
     } catch { showStatus('La liste n’a pas été mise à zéro. Rien n’est perdu : recommencez.'); }
   }
-  // Premier clic : choisir le dossier. Ensuite : le montrer.
+  // First click: choose the folder. Next clicks: show it.
   async function openFolder() {
     try {
       if (await InventoryFiles.current()) { showStatus('Dossier ouvert : clic droit sur un fichier, puis Ouvrir.'); await InventoryFiles.view(); return; }
@@ -425,7 +422,7 @@ async function reset() {
     ].filter(Boolean).join(' ');
     if (!await showConfirm(message, tr(rows.length ? 'Remplacer' : 'Importer'))) return;
 
-    // Enregistrer d'abord : en cas d'echec, la liste actuelle reste intacte.
+    // Save first: on failure, the current list stays intact.
     if (!writeJSON(currentStorageKey(), imported)) return;
     rows = imported;
     clearForm();
@@ -436,8 +433,8 @@ async function reset() {
   function showHint() {
     if (el.hint) el.hint.textContent = tr(settings.autoAddScan === true ? '▥ Scan activé' : '↵ Entrée pour ajouter');
   }
-  // Un lecteur tape bien plus vite qu'une personne : au moins 4 caracteres, espaces de moins de 50 ms.
-  // Il peut finir par Entree, Tab ou rien : le code est ajoute une seule fois dans tous les cas.
+  // A scanner types much faster than a person: at least 4 characters, less than 50 ms apart.
+  // It may end with Enter, Tab or nothing: the code is added only once in every case.
   function bindScanner() {
     if (settings.autoAddScan !== true) return;
     let count = 0, last = 0, timer = 0, addedAt = -Infinity;
@@ -451,11 +448,11 @@ async function reset() {
     el.article.addEventListener('keydown', event => {
       if (event.key !== 'Enter') return;
       clearTimeout(timer);
-      // Entree arrivee apres l'ajout automatique : ne pas signaler un champ vide.
+      // Enter received after the automatic add: do not report an empty field.
       if (!el.article.value && performance.now() - addedAt < 500) { event.preventDefault(); event.stopImmediatePropagation(); }
     });
   }
-  // Camera : avec l'ajout automatique, chaque code est ajoute et la camera reste ouverte ; sinon, le champ Article est rempli.
+  // Camera: with automatic add, each code is added and the camera stays open; otherwise the Item field is filled in.
   function scanWithCamera() {
     InventoryCamera.open(code => {
       const automatic = settings.autoAddScan === true && editId === null;
@@ -464,11 +461,11 @@ async function reset() {
       if (!automatic) { clearErrors(); showStatus('Code scanné : vérifiez la quantité, puis ajoutez.'); setTimeout(() => el.quantity.focus()); return { more: false }; }
       const before = JSON.stringify(rows);
       addOrUpdate();
-      if (JSON.stringify(rows) === before) return { more: false }; // Refuse : l'erreur est affichee dans la page.
+      if (JSON.stringify(rows) === before) return { more: false }; // Refused: the error is shown in the page.
       return { message: tr(lastStatus), more: true };
     });
   }
-  let unreachable = false; // Serveur choisi dans les parametres, mais sans reponse.
+  let unreachable = false; // Server chosen in the settings, but no answer.
   function isLocked() { return unreachable || ['closed', 'archived'].includes(inventory.status); }
   function applyLock() {
     const locked = isLocked();
@@ -479,7 +476,7 @@ async function reset() {
     el.status?.classList.toggle('is-locked', locked);
   }
   const label = item => [item.id, item.name].filter(Boolean).join(' · ');
-  // Le choix apparait s'il y a plusieurs inventaires ; les archives n'y sont pas.
+  // The choice appears when there are several inventories; archived ones are not in it.
   function showInventories() {
     if (el.status) el.status.textContent = tr(InventoryList.STATES[inventory.status] || 'Ouvert');
     const items = InventoryList.data().items.filter(item => item.status !== 'archived' || item.id === activeInventoryId)
@@ -490,7 +487,7 @@ async function reset() {
     el.inventorySelect.replaceChildren(...items.map(item => new Option(item.status === 'open' ? label(item) : `${label(item)} (${tr(InventoryList.STATES[item.status])})`, item.id, false, item.id === activeInventoryId)));
   }
   function switchInventory() {
-    if (!isLocked() && !writeJSON(currentStorageKey(), rows)) { el.inventorySelect.value = activeInventoryId; return; } // Ne rien perdre.
+    if (!isLocked() && !writeJSON(currentStorageKey(), rows)) { el.inventorySelect.value = activeInventoryId; return; } // Lose nothing.
     InventoryList.choose(el.inventorySelect.value);
     location.reload();
   }
@@ -521,7 +518,7 @@ async function reset() {
   function loadInventory() {
     let saved = readJSON(currentStorageKey(), null);
     if (saved === null) {
-      // Migration douce des donnees historiques pour l'inventaire par defaut.
+      // Soft migration of old data for the default inventory.
       if (activeInventoryId === defaults.inventoryId) {
         saved = readJSON(KEYS.inventory, []);
         if (Array.isArray(saved) && saved.length) writeJSON(currentStorageKey(), saved);
@@ -534,7 +531,7 @@ async function reset() {
     return list.filter(item => item && typeof item.article === 'string' && item.article.trim() &&
       Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0 &&
       ['Stock', 'Défectueux'].includes(item.type)).map(item => {
-        // Deux lignes avec le meme identifiant seraient supprimees ensemble.
+        // Two rows with the same id would be deleted together.
         const clientRowId = item.clientRowId && !ids.has(item.clientRowId) ? item.clientRowId : newId();
         ids.add(clientRowId);
         return { ...item, article: normalizeArticle(item.article), quantity: Number(item.quantity), clientRowId };
@@ -546,7 +543,7 @@ async function reset() {
       el.camera.addEventListener('click', scanWithCamera);
     }
     bindHeader();
-    bindScanner(); // Avant l'ecouteur Entree ci-dessous.
+    bindScanner(); // Before the Enter listener below.
     el.add.addEventListener('click', addOrUpdate);
     for (const input of [el.article, el.quantity, el.type]) {
       input.addEventListener('keydown', event => {
@@ -570,7 +567,7 @@ async function reset() {
     el.importFile?.addEventListener('change', async () => {
       const file = el.importFile.files[0];
       if (file) await importJSON(file);
-      el.importFile.value = ''; // Permet de rechoisir le meme fichier.
+      el.importFile.value = ''; // Lets the same file be chosen again.
     });
     document.addEventListener('inventory:language', () => {
       showInventories(); showBackup();
@@ -579,7 +576,7 @@ async function reset() {
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');
       render();
     });
-    // Chaque changement est deja enregistre. Ne pas reecrire la liste en quittant : un autre onglet a pu la completer.
+    // Every change is already saved. Do not rewrite the list on exit: another tab may have added to it.
     window.addEventListener('storage', event => {
       if (InventoryStore.server || settings.autoSave === false || event.key !== currentStorageKey()) return;
       const saved = readJSON(currentStorageKey(), []);
@@ -588,26 +585,26 @@ async function reset() {
       render();
     });
   }
-  // En-tete fixe : un champ atteint au clavier ou par un lien s'arrete dessous, pas derriere.
+  // Fixed header: a field reached with the keyboard or a link stops below it, not behind.
   function bindHeader() {
     const header = document.querySelector('.top-header');
     if (header && window.ResizeObserver) new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${header.offsetHeight + parseFloat(getComputedStyle(header).top) + 12}px`; }).observe(header);
   }
-  // Connexion : demandee seulement si l'administrateur a cree des utilisateurs.
+  // Sign-in: asked only if the administrator created users.
   function bindSignIn() {
     if (!el.signIn || !window.InventoryUsers) return;
     const showUser = () => {
       const user = InventoryUsers.current();
       el.userBox.hidden = !user;
       if (user) el.userName.textContent = user.login;
-      // Un simple utilisateur n'a pas les parametres, meme si l'administrateur vient de les ouvrir dans cet onglet.
+      // A plain user has no settings, even if the administrator has just opened them in this tab.
       if (user && user.role !== 'leader' && InventoryUsers.isAdmin()) InventoryUsers.signOutAdmin().catch(() => {});
       if (el.settingsLink) el.settingsLink.hidden = Boolean(user) && user.role !== 'leader';
       if (InventoryUsers.signInNeeded() && !el.signIn.open) { el.login.value = ''; el.loginError.textContent = ''; el.signIn.showModal(); }
     };
     el.signIn.querySelector('form').addEventListener('submit', async event => {
       event.preventDefault();
-      await InventorySharedUsers.pull(true); // Un utilisateur cree sur un autre PC doit pouvoir se connecter.
+      await InventorySharedUsers.pull(true); // A user created on another PC must be able to sign in.
       const password = $('loginPassword').value, choosing = !$('newPasswordPart').hidden, more = {};
       if (choosing) {
         more.newPassword = $('loginNew').value;
@@ -621,7 +618,7 @@ async function reset() {
       }
       if (refused === InventoryUsers.NEW) { $('newPasswordPart').hidden = false; el.loginError.textContent = ''; $('loginNew').focus(); return; }
       if (refused) { el.loginError.textContent = tr(refused); el.login.select(); return; }
-      if (InventoryStore.server) { location.reload(); return; } // Les listes ne sont envoyees qu'apres connexion.
+      if (InventoryStore.server) { location.reload(); return; } // Lists are sent only after sign-in.
       el.signIn.close(); showUser(); el.article.focus();
     });
     $('passwordPart').hidden = !InventoryStore.server; $('loginPassword').required = Boolean(InventoryStore.server);
@@ -643,7 +640,7 @@ async function reset() {
       ? REFUSALS[error.message] || 'Le serveur a refusé cette modification.'
       : 'Le serveur ne répond pas. Gardez cette page ouverte : l’envoi reprendra tout seul.'));
     if (InventoryStore.server || settings.useServer !== true || !settings.serverUrl) return;
-    // Mode PC avec un serveur choisi : ouvrir le serveur, sinon bloquer pour ne pas saisir au mauvais endroit.
+    // PC mode with a server chosen: open the server, or lock the page so that nothing is entered in the wrong place.
     const address = String(settings.serverUrl).replace(/\/+$/, '');
     unreachable = true; applyLock(); render();
     if (el.serverNotice) el.serverNotice.hidden = true;

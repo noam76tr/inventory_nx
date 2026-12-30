@@ -1,4 +1,4 @@
-/* Serveur d'inventaire, sans dependance (Node.js 18 ou plus). Voir server/README.md. */
+/* Inventory server, without dependencies (Node.js 18 or later). See server/README.en.md. */
 'use strict';
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { TYPES, apply, capital, samePerson } = require('../sync.js'), transfer = require('../transfer.js');
@@ -8,17 +8,17 @@ const env = process.env, ROOT = path.join(__dirname, '..');
 const PORT = Number(env.PORT || 3000), HOST = env.HOST || '127.0.0.1', DATA = env.DATA_DIR || path.join(__dirname, 'data');
 const FILE = path.join(DATA, 'inventory.json'), DEFAULT_ID = 'INV-2026-12-08';
 const MAX_BODY = 5e6, MAX_IMPORT = 60e6, SESSION_MS = 12 * 3600e3;
-const MINUTE = Number(env.MINUTE_MS) || 60e3; // Raccourci seulement par les tests.
+const MINUTE = Number(env.MINUTE_MS) || 60e3; // Shortened only by the tests.
 const BACKUPS = env.BACKUP_DIR || path.join(DATA, 'sauvegardes'), KEPT = 30;
-// Seuls ces fichiers sont publics.
+// Only these files are public.
 const PAGES = Object.fromEntries(['index.html', 'settings_multilingue.html', 'style_statut_titre.css', 'settings.css', 'users.css', 'i18n.js', 'popup.js', 'session.js', 'settings_sessions.js', 'transfer.js', 'settings_backup.js',
   'sync.js', 'store.js', 'excel.js', 'excel_files.js', 'backup.js', 'shared_users.js', 'settings_transfer.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'catalog.js', 'camera.js', 'zxing.min.js', 'settings_catalog.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
 PAGES['/'] = 'index.html';
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
-/* ---- Donnees */
+/* ---- Data */
 let db;
-function save(next) { // Ecrire a cote puis renommer : jamais de fichier a moitie ecrit.
+function save(next) { // Write next to it, then rename: never a half-written file.
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(next), { mode: 0o600 });
   fs.renameSync(FILE + '.tmp', FILE);
   db = next;
@@ -31,7 +31,7 @@ async function prepare() {
   save({ admin: protect(password), settings: {}, users: [], inventories: {} });
 }
 
-/* ---- Sauvegarde automatique : une copie par jour, relue apres ecriture. Les 30 dernieres sont gardees. */
+/* ---- Automatic backup: one copy per day, read again after writing. The last 30 are kept. */
 let backup = { last: '', failed: false };
 const DAILY = /^inventory_\d{4}-\d{2}-\d{2}\.json$/;
 const day = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -52,15 +52,15 @@ function daily() {
   } catch (error) { console.error('Sauvegarde automatique impossible :', error.message); backup = { ...backup, failed: true }; }
 }
 
-/* ---- Regles */
+/* ---- Rules */
 class Refused extends Error { constructor(status, message) { super(message); this.status = status; } }
 const list = () => db.list || { current: DEFAULT_ID, items: [{ id: DEFAULT_ID, name: '', status: 'open' }] };
 const mayEnter = user => user.active && (db.settings.entryAccess !== 'leaders' || user.role === 'leader');
-const RIGHTS = ['users', 'inventories', 'catalog']; // Droits donnes par l'administrateur a un chef d'equipe.
+const RIGHTS = ['users', 'inventories', 'catalog']; // Rights given by the administrator to a team leader.
 const rightsOf = user => user.role === 'leader' && Array.isArray(user.rights) ? RIGHTS.filter(right => user.rights.includes(right)) : [];
 const withRights = user => rightsOf(user).length ? { rights: rightsOf(user) } : {};
 const publicUser = user => ({ first: user.first, last: user.last, login: user.login, role: user.role, active: user.active, ...withRights(user) });
-// Deux personnes peuvent gerer la meme liste : refuser un envoi fait a partir d'une ancienne version.
+// Two people can manage the same list: refuse a request made from an old version.
 const revision = name => db.revisions?.[name] || 0;
 const fresh = (value, now) => { if (value !== undefined && value !== now) throw new Refused(409, 'changed'); };
 const next = name => ({ revisions: { ...db.revisions, [name]: revision(name) + 1 } });
@@ -80,7 +80,7 @@ function checkOps(ops, login, rows) {
   if (!Array.isArray(ops) || ops.length > 50000) throw new Refused(400, 'invalid');
   const { mode, items } = catalog(), known = mode === 'block' && items.length ? new Set(items.map(item => item.article)) : null;
   const listed = value => { const name = article(value); if (known && !known.has(name)) throw new Refused(409, 'catalog'); return name; };
-  const now = new Date().toISOString(); // L'auteur et l'heure viennent du serveur, jamais du navigateur.
+  const now = new Date().toISOString(); // The author and the time come from the server, never from the browser.
   return ops.map(item => {
     const op = plain(item);
     if (op.op === 'remove') return { op: 'remove', id: text(op.id, 80) };
@@ -93,14 +93,14 @@ function checkOps(ops, login, rows) {
     return { op: 'change', id: text(op.id, 80), delta: op.delta, ...(op.article === undefined ? {} : { article: rows.some(row => row.clientRowId === op.id && row.article === op.article) ? op.article : listed(op.article), type: type(op.type) }), modified: now, modifiedBy: login };
   });
 }
-// Un chef d'equipe gere les simples utilisateurs : les chefs, leurs roles et leurs droits restent exactement les memes.
+// A team leader manages plain users: the leaders, their roles and their rights stay exactly the same.
 function onlyPlainUsers(users) {
   const leaders = list => JSON.stringify(list.filter(user => user.role === 'leader').map(publicUser).sort((a, b) => a.login < b.login ? -1 : 1));
   const wasLeader = new Set(db.users.filter(user => user.role === 'leader').map(user => user.login));
   if (leaders(users) !== leaders(checkUsers(db.users)) || users.some(user => user.role !== 'leader' && wasLeader.has(user.login))) throw new Refused(403, 'rights');
   return users;
 }
-// Il cree et configure des inventaires, sans en supprimer.
+// They create and configure inventories, without deleting any.
 function onlyAdded(value) {
   for (const old of list().items) if (!value.items.some(item => item.id === old.id && item.tab === old.tab)) throw new Refused(403, 'rights');
   const known = new Set(list().items.map(item => item.id));
@@ -134,17 +134,17 @@ function checkList(value) {
   });
   const ids = new Set(items.map(item => item.id));
   if (ids.size !== items.length || ids.has('__proto__') || !ids.has(value.current)) throw new Refused(400, 'invalid');
-  // Un inventaire qui contient des articles ne peut pas disparaitre.
+  // An inventory that holds items cannot disappear.
   if (Object.entries(db.inventories).some(([id, rows]) => rows.length && !ids.has(id))) throw new Refused(409, 'not-empty');
   return { current: value.current, items };
 }
 
-/* ---- Mots de passe : seulement haches, a part de la liste des utilisateurs. temporary : code provisoire, a changer. */
+/* ---- Passwords: only hashed, apart from the list of users. temporary: temporary code, to be changed. */
 const secretOf = login => db.passwords && Object.hasOwn(db.passwords, login) ? db.passwords[login] : null;
 const passwordStates = () => Object.fromEntries(db.users.map(({ login }) => [login, !secretOf(login) ? 'none' : secretOf(login).temporary ? 'temporary' : 'chosen']));
-const NOBODY = protect(code()); // Meme temps de reponse pour un nom inconnu.
+const NOBODY = protect(code()); // Same response time for an unknown login.
 const strong = value => { if (typeof value !== 'string' || value.length < MIN || value.length > 200) throw new Refused(400, 'weak'); return value; };
-// Le mot de passe suit la personne dont le nom de connexion change ; il disparait avec elle.
+// The password follows the person whose login changes; it disappears with them.
 function follow(users) {
   const passwords = {}, logins = new Set(users.map(user => user.login)), before = new Set(db.users.map(user => user.login));
   for (const user of users) {
@@ -155,8 +155,8 @@ function follow(users) {
   return passwords;
 }
 
-/* ---- Sessions : en memoire, perdues au redemarrage. Un cookie par navigateur, donc une session pour tous ses onglets.
-   seen : dernier signe de vie. active : dernier geste de la personne. ended : pourquoi une session a ete fermee. */
+/* ---- Sessions: in memory, lost on restart. One cookie per browser, so one session for all its tabs.
+   seen: last sign of life. active: last action of the person. ended: why a session was closed. */
 const sessions = new Map(), ended = new Map(), failures = new Map();
 const SILENT = 2 * MINUTE;
 const idleLimit = () => (Number(db.settings.idleMinutes) || 30) * MINUTE;
@@ -187,19 +187,19 @@ function deviceOf(request) {
   const find = pairs => pairs.find(([pattern]) => pattern.test(agent))?.[1] || '';
   return [find([[/Edg/, 'Edge'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]), find([[/Android/, 'Android'], [/iPhone|iPad/, 'iPhone / iPad'], [/Windows/, 'Windows'], [/Mac OS/, 'Mac'], [/Linux/, 'Linux']])].filter(Boolean).join(' · ');
 }
-// Une seule session par compte. Une autre encore active n'est fermee qu'avec l'accord de la personne (force).
+// One session per account. Another active one is closed only if the person agrees (force).
 function only(request, mine, force) {
   const own = sessionOf(request)?.token, others = [...sessions.values()].filter(session => session.token !== own && mine(session));
   if (!force && others.some(alive)) throw new Refused(409, 'elsewhere');
   for (const session of others) end(session, 'replaced');
 }
-function limited(request) { // 10 echecs par adresse et par 5 minutes.
+function limited(request) { // 10 failures per address and per 5 minutes.
   const key = request.socket.remoteAddress, entry = failures.get(key);
   if (entry && entry.until > Date.now() && entry.count >= 10) throw new Refused(429, 'wait');
   return () => failures.set(key, { count: (entry && entry.until > Date.now() ? entry.count : 0) + 1, until: Date.now() + 300e3 });
 }
 
-/* ---- Transfert depuis un navigateur */
+/* ---- Transfer from a browser */
 const stamp = () => crypto.createHash('sha256').update(JSON.stringify([list(), db.inventories, catalog(), db.users, db.settings])).digest('hex');
 function transferPlan(body) {
   let file;
@@ -213,7 +213,7 @@ const routes = {
   'POST sign-in'({ body, request, response }) {
     const fail = limited(request), given = String(body.password || '').slice(0, 200);
     const user = db.users.find(item => item.active && item.login === String(body.login || '')), secret = user && secretOf(user.login);
-    if (!matches(given, secret || NOBODY) || !secret) { fail(); throw new Refused(401, 'unknown'); } // Ne dit pas si le nom existe.
+    if (!matches(given, secret || NOBODY) || !secret) { fail(); throw new Refused(401, 'unknown'); } // Does not say whether the login exists.
     if (!mayEnter(user)) throw new Refused(403, 'leaders');
     if (secret.temporary) {
       if (body.newPassword === undefined) throw new Refused(403, 'new-password');
@@ -233,7 +233,7 @@ const routes = {
     return {};
   },
   'POST admin/sign-out'({ request, response }) { openSession(request, response, { admin: false }); return {}; },
-  // Signe de vie d'une page. idle : temps ecoule depuis le dernier geste dans cette page.
+  // Sign of life of a page. idle: time since the last action in this page.
   'POST alive'({ body, session, known }) {
     known();
     if (Number.isFinite(body.idle) && body.idle !== null) session.active = Math.max(session.active, Date.now() - Math.max(0, body.idle));
@@ -251,7 +251,7 @@ const routes = {
     if (target && target !== session) end(target, 'kicked');
     return {};
   },
-  // Code provisoire : montre une seule fois a la personne qui le demande, enregistre hache.
+  // Temporary code: shown once to the person who asks for it, stored hashed.
   'POST users/password'({ body, may }) {
     const all = may('users'), user = db.users.find(item => item.login === body.login);
     if (!user) throw new Refused(404, 'unknown');
@@ -261,19 +261,19 @@ const routes = {
     for (const session of [...sessions.values()]) if (session.login === user.login) end(session, 'reset');
     return { code: value, passwords: passwordStates() };
   },
-  // Sauvegarde complete d'un PC : apercu des differences, puis import si rien n'a change entre-temps.
+  // Full backup of a PC: preview of the differences, then import if nothing changed in the meantime.
   'POST transfer/preview'({ body, admin }) { admin(); const { report } = transferPlan(body); return { report, stamp: stamp() }; },
   'POST transfer/import'({ body, admin }) {
     admin();
     if (body.stamp !== stamp()) throw new Refused(409, 'changed');
     const { next: value, report, file } = transferPlan(body);
-    checkList(value.list); // Aucun inventaire rempli ne peut disparaitre.
+    checkList(value.list); // No filled inventory may disappear.
     const now = new Date();
     try { copyTo(`avant_import_${day(now)}_${String(now.getTime())}.json`); } catch (error) { console.error(error); throw new Refused(500, 'backup'); }
     save({ ...db, list: value.list, inventories: value.inventories, imported: value.imported, users: checkUsers(value.users), settings: checkSettings(value.settings),
       catalog: { mode: value.catalog.mode, items: value.catalog.items, revision: catalog().revision + 1 }, revisions: { ...db.revisions, users: revision('users') + 1, list: revision('list') + 1 },
       transfers: [...(db.transfers || []), { device: file.device, saved: file.saved, at: now.toISOString(), counts: report.file }].slice(-200) });
-    // Controle : relire le fichier du serveur, pas la memoire.
+    // Check: read the server file again, not the memory.
     const disk = JSON.parse(fs.readFileSync(FILE, 'utf8')), after = transfer.counts(disk);
     const exact = report.lists.filter(line => line.state === 'new').every(line => transfer.same(disk.inventories[line.id] || [], value.inventories[line.id] || []));
     return { report, after, correct: exact && transfer.same(after, report.expected) };
@@ -314,14 +314,14 @@ const routes = {
     const inventory = list().items.find(item => item.id === id);
     if (!inventory) throw new Refused(409, 'unknown');
     const batches = db.batches || [];
-    if (batches.includes(batch)) return { rows: db.inventories[id] || [] }; // Deja recu : la reponse s'etait perdue.
+    if (batches.includes(batch)) return { rows: db.inventories[id] || [] }; // Already received: the answer had been lost.
     if (inventory.status !== 'open') throw new Refused(409, 'closed');
     const rows = apply(db.inventories[id] || [], checkOps(body.ops, user.login, db.inventories[id] || []));
     save({ ...db, inventories: { ...db.inventories, [id]: rows }, batches: [...batches, batch].slice(-500) });
     return { rows };
   }
 };
-function boot(request) { // Remplace config.js : etat de depart de la page.
+function boot(request) { // Replaces config.js: starting state of the page.
   const session = sessionOf(request), closed = !session && ended.get(tokenOf(request)), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   if (session) session.seen = Date.now();
   const manages = session?.admin || (user && rightsOf(user).includes('users'));
@@ -344,7 +344,7 @@ async function handle(request, response) {
   const send = (code, type, content) => { response.writeHead(code, { 'Content-Type': `${type}; charset=utf-8` }); response.end(content); };
   for (const [name, value] of [['X-Content-Type-Options', 'nosniff'], ['X-Frame-Options', 'DENY'], ['Referrer-Policy', 'no-referrer'], ['Cache-Control', 'no-store'],
     ['Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"]]) response.setHeader(name, value);
-  if (request.method === 'GET' && url.pathname === '/api/ping') { // Lu par la version « ce PC » pour tester l'adresse.
+  if (request.method === 'GET' && url.pathname === '/api/ping') { // Read by the "this PC" version to test the address.
     response.setHeader('Access-Control-Allow-Origin', '*');
     return send(200, 'application/json', '{"app":"inventory"}');
   }
@@ -353,16 +353,16 @@ async function handle(request, response) {
       const route = `${request.method} ${url.pathname.slice(5)}`;
       if (!Object.hasOwn(routes, route)) throw new Refused(404, 'unknown');
       const body = request.method === 'GET' ? {} : await readBody(request, sessionOf(request)?.admin && route.startsWith('POST transfer/') ? MAX_IMPORT : MAX_BODY);
-      const session = sessionOf(request), closed = ended.get(tokenOf(request)); // Apres la lecture : l'etat a pu changer.
+      const session = sessionOf(request), closed = ended.get(tokenOf(request)); // After reading: the state may have changed.
       if (!session && closed && !/sign-(in|out)$/.test(route)) throw new Refused(401, 'ended');
       if (session) { session.seen = Date.now(); if (request.method !== 'GET' && route !== 'POST alive') session.active = Date.now(); }
-      // Autre onglet : quelqu'un d'autre s'est connecte dans ce navigateur. Ne rien enregistrer a son nom.
+      // Other tab: someone else signed in with this browser. Save nothing under their name.
       const page = request.headers['x-user'];
       const samePage = () => { if (page !== undefined && page !== encodeURIComponent(session?.login || '')) throw new Refused(401, 'other'); };
       const result = routes[route]({ body, request, response, session, query: url.searchParams,
         known() { samePage(); if (!session || !(session.admin || db.users.some(item => item.login === session.login && mayEnter(item)))) throw new Refused(401, 'sign-in'); },
         admin() { if (!session?.admin) throw new Refused(401, 'admin'); },
-        // true pour l'administrateur, false pour un chef d'equipe qui a ce droit.
+        // true for the administrator, false for a team leader who has this right.
         may(right) {
           if (session?.admin) return true;
           const user = db.users.find(item => item.login === session?.login && mayEnter(item));

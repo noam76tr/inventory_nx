@@ -1,8 +1,8 @@
-/* Inventaire i18n V2.6 - FR/EN, no network or dependencies. */
+/* Inventory i18n V2.6 - FR/EN, no network or dependencies. */
 (() => {
   'use strict';
   const translations = {
-    // Francais : seulement les textes affiches differemment de leur cle.
+    // French: only the texts displayed differently from their key.
     fr: {
       "Langue mémorisée. La traduction complète sera ajoutée ultérieurement.": "Langue changée.",
       "Nouveau inventaire": "Nouvel inventaire"

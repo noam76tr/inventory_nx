@@ -1,4 +1,4 @@
-/* Mode clair / sombre des deux pages. Chacun choisit pour son appareil ; sinon, theme par defaut des parametres. */
+/* Light / dark mode of both pages. Each person chooses for their device; otherwise the default theme of the settings. */
 (() => {
   'use strict';
   const KEY = 'inventory_theme';
@@ -15,7 +15,7 @@
   function choose(theme) { try { localStorage.setItem(KEY, theme); } catch {} show(theme); }
   for (const button of document.querySelectorAll('[data-theme-toggle]'))
     button.addEventListener('click', () => choose(document.body.classList.contains('dark') ? 'light' : 'dark'));
-  document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone : sans cela, l'effet d'appui des boutons ne s'affiche pas.
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone: without this, the pressed effect of the buttons does not show.
   show(current());
   window.InventoryTheme = { choose };
 })();

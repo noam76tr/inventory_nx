@@ -1,5 +1,5 @@
-/* Differences entre deux listes de lignes. Utilise par le navigateur (store.js) et par server/server.js.
-   Une quantite voyage comme un ecart (+1) : deux personnes peuvent compter le meme article en meme temps. */
+/* Differences between two lists of rows. Used by the browser (store.js) and by server/server.js.
+   A quantity travels as a difference (+1): two people can count the same item at the same time. */
 (root => {
   'use strict';
   const TYPES = ['Stock', 'Défectueux'];
@@ -29,7 +29,7 @@
       if (op.op === 'remove') result = result.filter(row => row.clientRowId !== op.id);
       if (op.op === 'change') {
         const row = result.find(item => item.clientRowId === op.id);
-        if (!row) continue; // Supprimee entre-temps par quelqu'un d'autre.
+        if (!row) continue; // Deleted in the meantime by someone else.
         row.quantity = quantity(row.quantity + op.delta);
         if (op.article) { row.article = op.article; row.type = op.type; }
         stamp(row, op);
@@ -42,11 +42,11 @@
     }
     return result;
   }
-  // Majuscule au debut de chaque partie du nom (« jean-pierre » -> « Jean-Pierre ») ; le reste n'est pas change.
+  // Capital at the start of each part of the name ("jean-pierre" -> "Jean-Pierre"); the rest is unchanged.
   const capital = text => String(text || '').replace(/(^|[\s'’-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
-  // « Marie Martin » -> marie.m ; accents, espaces et apostrophes retires.
+  // "Marie Martin" -> marie.m; accents, spaces and apostrophes removed.
   const clean = text => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}-]/gu, '');
-  // Si le login est pris, ajouter une lettre du nom (marie.mo), puis un numero.
+  // If the login is taken, add a letter of the last name (marie.mo), then a number.
   function makeLogin(first, last, users) {
     const [start, end] = [clean(first), [...clean(last)]];
     if (!start || !end.length) return '';

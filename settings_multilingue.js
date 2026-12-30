@@ -1,4 +1,4 @@
-/* Page des parametres : reglages du formulaire (sans connexion SharePoint). */
+/* Settings page: form settings (no SharePoint connection). */
 (() => {
   'use strict';
   const KEY = 'inventory_settings_v1';
@@ -8,8 +8,8 @@
   const notice = document.getElementById('settingsNotice');
   if (!form) return;
 
-  const fields = [...form.elements].filter(field => field.name); // Relies par form="settingsForm", dans toutes les rubriques.
-  // Un <select> n'a pas de defaultValue : prendre l'option marquee par defaut, sinon la premiere.
+  const fields = [...form.elements].filter(field => field.name); // Linked with form="settingsForm", in every section.
+  // A <select> has no defaultValue: take the option marked as default, otherwise the first one.
   function defaultOf(field) {
     if (field.type === 'checkbox') return field.defaultChecked;
     if (field.tagName === 'SELECT') return ([...field.options].find(option => option.defaultSelected) || field.options[0])?.value ?? '';
@@ -17,7 +17,7 @@
   }
   const defaults = Object.fromEntries(fields.map(field => [field.name, defaultOf(field)]));
 
-  // SharePoint desactive : ses options sont cachees.
+  // SharePoint off: its options are hidden.
   function showOptions() { document.getElementById('sharepointOptions').hidden = !form.elements.useSharepoint.checked; }
 
   function apply(values) {
@@ -25,7 +25,7 @@
       const value = Object.prototype.hasOwnProperty.call(values, field.name) ? values[field.name] : defaults[field.name];
       if (field.type === 'checkbox') field.checked = value === true;
       else field.value = String(value ?? '');
-      // Valeur enregistree vide ou inconnue : ne pas laisser la liste sans selection.
+      // Empty or unknown saved value: do not leave the list without a selection.
       if (field.tagName === 'SELECT' && field.selectedIndex < 0) field.value = defaults[field.name];
     }
     showOptions();
@@ -36,14 +36,14 @@
   }
 
   function announce(message) { status.textContent = tr(message); }
-  // La barre d'enregistrement apparait seulement apres un changement, et le navigateur previent avant de quitter.
+  // The save bar appears only after a change, and the browser warns before leaving.
   let dirty = false, closing = 0;
   function changed(on) {
     dirty = on;
     clearTimeout(closing);
     const bar = document.querySelector('.form-footer');
     bar.classList.toggle('is-dirty', on);
-    bar.classList.toggle('is-done', !on); // Montrer le resultat un instant.
+    bar.classList.toggle('is-done', !on); // Show the result for a moment.
     if (!on) closing = setTimeout(() => bar.classList.remove('is-done'), 2500);
   }
   addEventListener('beforeunload', event => { if (dirty && !InventoryStore.leaving()) event.preventDefault(); });
@@ -67,7 +67,7 @@
     return '';
   }
 
-  // Reglages venus d'un fichier : garder seulement les champs connus et du bon type.
+  // Settings from a file: keep only known fields of the right type.
   function clean(values) {
     const known = values && typeof values === 'object' ? values : {};
     return Object.fromEntries(fields.map(field => {
@@ -105,10 +105,10 @@
     try {
       await InventoryStore.saveSettings(values);
       changed(false);
-      if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Sinon, garder le choix fait avec le bouton.
+      if (values.theme !== savedTheme) InventoryTheme.choose(values.theme); // Otherwise keep the choice made with the button.
       savedTheme = values.theme;
       languageBefore = '';
-      InventoryBackup.schedule(); // La copie dit aux autres PC si cette liste est partagee.
+      InventoryBackup.schedule(); // The copy tells the other PCs whether this list is shared.
       announce(InventoryStore.server ? 'Paramètres enregistrés sur le serveur.' : 'Paramètres enregistrés sur cet appareil.');
       notice.textContent = tr('Paramètres enregistrés. Ils s’appliquent à la prochaine ouverture de l’inventaire.');
       InventorySharedUsers.join().catch(() => {});
@@ -121,10 +121,10 @@
 
   form.elements.useSharepoint.addEventListener('change', showOptions);
 
-  // La langue par defaut s'applique des qu'elle est choisie : retenir celle d'avant, pour « Ne pas enregistrer ».
+  // The default language applies as soon as it is chosen: remember the previous one for "Do not save".
   const languageField = form.elements.defaultLanguage;
   let languageBefore = '';
-  document.addEventListener('change', event => { if (event.target === languageField && !languageBefore) languageBefore = InventoryI18n.getLanguage(); }, true); // Avant i18n.js.
+  document.addEventListener('change', event => { if (event.target === languageField && !languageBefore) languageBefore = InventoryI18n.getLanguage(); }, true); // Before i18n.js.
   document.getElementById('cancelSettings').addEventListener('click', () => {
     if (languageBefore) InventoryI18n.setLanguage(languageBefore);
     load(); changed(false);
@@ -138,14 +138,14 @@
     announce('Valeurs par défaut chargées. Cliquez sur Enregistrer.');
   });
 
-  // Menu : la rubrique affichee est marquee pendant le defilement.
+  // Menu: the section on screen is marked while scrolling.
   const links = [...document.querySelectorAll('.nav-link')], sidebar = document.querySelector('.settings-sidebar');
   let clicked = false, waiting = false;
   function activate(link) {
     if (link.classList.contains('active') && link.hasAttribute('aria-current')) return;
     for (const item of links) { item.classList.toggle('active', item === link); item.removeAttribute('aria-current'); }
     link.setAttribute('aria-current', 'true');
-    // Garder le bouton visible si le menu depasse, sans faire bouger la page.
+    // Keep the button visible if the menu overflows, without moving the page.
     for (const box of [sidebar, link.parentElement]) {
       const outer = box.getBoundingClientRect(), inner = link.getBoundingClientRect();
       if (inner.top < outer.top || inner.bottom > outer.bottom) box.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2;
@@ -155,19 +155,19 @@
   function follow() {
     waiting = false;
     if (clicked) return;
-    // Le repere descend de haut en bas de l'ecran avec la page : les dernieres rubriques, courtes, ont aussi leur tour.
+    // The marker goes down the screen with the page: the last, short sections get their turn too.
     const room = document.documentElement.scrollHeight - innerHeight, line = room > 0 ? Math.min(1, scrollY / room) * innerHeight : 0;
     const shown = links.filter(link => !link.hidden);
     activate(shown.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= line).pop() || shown[0]);
   }
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(follow); } };
-  // Apres un clic, la rubrique choisie reste marquee jusqu'au prochain defilement fait par la personne.
+  // After a click, the chosen section stays marked until the person scrolls.
   for (const link of links) link.addEventListener('click', () => { clicked = true; activate(link); });
   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, event => { if (!event.target.closest?.('.nav-link')) clicked = false; }, { passive: true });
   addEventListener('scroll', later, { passive: true });
   addEventListener('resize', later);
 
-  // Emplacement des donnees : ce navigateur, ou le serveur de l'entreprise.
+  // Where the data is: this browser, or the company's server.
   document.getElementById('serverChoice').hidden = Boolean(InventoryStore.server);
   document.getElementById('sharedPart').hidden = Boolean(InventoryStore.server);
   document.getElementById('serverActive').hidden = !InventoryStore.server;

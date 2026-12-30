@@ -1,4 +1,4 @@
-/* Page des parametres : acces administrateur et gestion des utilisateurs (regles dans users.js). */
+/* Settings page: administrator access and user management (rules in users.js). */
 (() => {
   'use strict';
   const users = window.InventoryUsers;
@@ -9,15 +9,15 @@
   let lastMessage = '';
 
   function say(message) { lastMessage = message; $('usersMessage').textContent = tr(message); }
-  // Message d'erreur si les deux mots de passe choisis ne conviennent pas, sinon ''.
+  // Error message if the two chosen passwords are not suitable, otherwise ''.
   function weak(first, second) {
     if (!users.canProtect()) return 'Ce navigateur ne permet pas de protéger un mot de passe à cette adresse.';
     if (first.length < MIN) return 'Le mot de passe doit avoir au moins 8 caractères.';
     return first === second ? '' : 'Les deux mots de passe sont différents.';
   }
-  // Les parametres sont reserves a l'administrateur. A la premiere ouverture, il choisit son mot de passe.
+  // The settings are for the administrator, who chooses a password the first time they are opened.
   let unlocking = false;
-  // Chef d'equipe : tout est visible, mais seules les rubriques de ses droits sont modifiables. Un <fieldset disabled> bloque aussi les boutons ajoutes plus tard.
+  // Team leader: everything is visible, but only the sections of their rights can be changed. A <fieldset disabled> also blocks buttons added later.
   const ONLY = 'Lecture seule : seul l\'administrateur peut changer les paramètres.';
   function readOnly(on) {
     $('readOnly').hidden = !on;
@@ -31,7 +31,7 @@
       }
       card.querySelector(':scope > fieldset.whole')?.toggleAttribute('disabled', on && !rights.includes({ catalog: 'catalog', inventories: 'inventories', users: 'users' }[card.id]));
     }
-    // Dans ces rubriques, ce qui reste a l'administrateur.
+    // In these sections, what stays with the administrator.
     $('folderPart').disabled = $('userRole').disabled = document.querySelector('[name=entryAccess]').disabled = on;
     $('changePassword').hidden = $('adminSignOut').hidden = on;
     if (on) $('userRole').value = 'user';
@@ -51,7 +51,7 @@
     dialog.showModal();
   }
 
-  // Droits d'un chef d'equipe : une case par droit, enregistree des qu'elle est cochee.
+  // Rights of a team leader: one box per right, saved as soon as it is ticked.
   function rightsCell(user) {
     const cell = document.createElement('td');
     if (user.role !== 'leader') { cell.textContent = '—'; return cell; }
@@ -86,7 +86,7 @@
     if (login !== user.login && users.list().some(item => item.login === login)) { say('Ce nom de connexion existe déjà.'); return; }
     change(user.login, item => ({ ...item, login }), 'Utilisateur modifié.');
   }
-  // Mode serveur : code provisoire, a changer a la premiere connexion. Le mot de passe choisi n'est jamais visible.
+  // Server mode: temporary code, to be changed at first sign-in. The chosen password is never visible.
   const PASSWORDS = { none: 'Pas encore de mot de passe', temporary: 'Code provisoire donné', chosen: 'Mot de passe choisi' };
   async function giveCode(login) {
     const code = await users.giveCode(login);
@@ -108,7 +108,7 @@
       if (state) { const note = document.createElement('small'); note.className = 'password-state'; note.textContent = tr(PASSWORDS[state]); row.lastChild.append(note); }
       const actions = document.createElement('td');
       row.append(rightsCell(user), actions);
-      if (!users.isAdmin() && user.role === 'leader') return row; // Un chef d'equipe ne change pas un autre chef.
+      if (!users.isAdmin() && user.role === 'leader') return row; // A team leader does not change another leader.
       actions.append(
         button('Modifier', 'outline-btn', () => rename(user)),
         ...(users.isAdmin() ? [button('Changer le rôle', 'outline-btn', () => change(user.login, item => ({ ...item, role: item.role === 'leader' ? 'user' : 'leader', rights: undefined }), 'Utilisateur modifié.'))] : []),
@@ -135,7 +135,7 @@
     $('adminPassword').value = $('adminPassword2').value = '';
     $('adminError').textContent = tr(refused);
     if (refused) return;
-    if (InventoryStore.server) location.reload(); // La liste des utilisateurs n'est envoyee qu'a l'administrateur.
+    if (InventoryStore.server) location.reload(); // The list of users is sent only to the administrator.
     else { $('adminDialog').close(); readOnly(false); render(); document.dispatchEvent(new CustomEvent('inventory:admin')); }
   });
   $('adminCreate').addEventListener('submit', async event => {
@@ -148,7 +148,7 @@
     say('Mot de passe administrateur changé.');
   });
   $('changePassword').addEventListener('click', () => { $('adminCreate').hidden = false; $('newPassword').focus(); });
-  // Quitter vers la connexion : plus personne n'est connecte. Un chef d'equipe, lui, revient a son inventaire.
+  // Leave for the sign-in page: nobody is signed in any more. A team leader goes back to their inventory instead.
   const leader = users.current()?.role === 'leader';
   $('backToSignIn').hidden = leader; $('backToEntry').hidden = !leader;
   for (const id of ['adminSignOut', 'backToSignIn']) $(id).addEventListener('click', async event => {
@@ -175,10 +175,10 @@
   });
   for (const id of ['userFirst', 'userLast']) $(id).addEventListener('input', event => {
     const input = event.target, text = users.capital(input.value);
-    if (!event.isComposing && text !== input.value) { const at = input.selectionStart; input.value = text; input.setSelectionRange(at, at); } // Garder le curseur.
+    if (!event.isComposing && text !== input.value) { const at = input.selectionStart; input.value = text; input.setSelectionRange(at, at); } // Keep the cursor.
     preview();
   });
-  // Droits changes par l'administrateur, ou autre langue.
+  // Rights changed by the administrator, or another language.
   const refresh = () => { render(); if (!$('readOnly').hidden) { if (users.mayRead()) readOnly(true); else location.reload(); } };
   document.addEventListener('inventory:language', () => { refresh(); say(lastMessage); if (!users.hasAdmin()) $('adminHelp').textContent = tr(FIRST); });
 

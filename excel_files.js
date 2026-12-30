@@ -1,5 +1,5 @@
-/* Fichiers Excel par annee : window.InventoryFiles. Contenu toujours en anglais.
-   Avec Chrome ou Edge, un dossier choisi une fois recoit les fichiers ; sinon, ils vont dans Telechargements. */
+/* Excel files by year: window.InventoryFiles. Their language is a setting (exportLanguage).
+   With Chrome or Edge, a folder chosen once receives the files; otherwise they go to Downloads. */
 (() => {
   'use strict';
   const PREFIX = 'inventory_data:', WRITTEN = 'inventory_files', XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -8,9 +8,9 @@
   const valid = row => row && typeof row.article === 'string' && Number(row.quantity) > 0 && InventorySync.TYPES.includes(row.type);
   const order = (a, b) => a.localeCompare(b, undefined, { numeric: true });
 
-  // Une liste par onglet : un inventaire et ses suites. Meme article et meme type : quantites ajoutees.
-  // live = { id, rows } : liste affichee, plus recente que le stockage. L'inventaire en cours a son onglet meme vide.
-  // team = listes des autres PC du dossier partage (backup.js).
+  // One list per tab: an inventory and its continuations. Same item and same type: quantities are added.
+  // live = { id, rows }: list on screen, newer than the storage. The current inventory has its tab even when empty.
+  // team = lists of the other PCs in the shared folder (backup.js).
   function inventories(live, team = []) {
     const ids = new Set(InventoryStore.keys().filter(key => key.startsWith(PREFIX)).map(key => key.slice(PREFIX.length)));
     const { current } = InventoryList.data();
@@ -30,7 +30,7 @@
     return [...tabs].map(([id, lines]) => ({ id, rows: [...lines.values()] })).sort((a, b) => order(a.id, b.id))
       .filter(({ id, rows }) => rows.length || id === InventoryList.tabOf(current));
   }
-  // Annee ecrite dans l'identifiant, sinon premiere date de saisie, sinon annee en cours.
+  // Year written in the id, otherwise first entry date, otherwise this year.
   function yearOf({ id, rows }) {
     const inId = /(?:^|\D)(20\d{2})(?!\d)/.exec(id);
     if (inId) return inId[1];
@@ -49,7 +49,7 @@
     return { name: `${name}.xlsx`, count: sheets.length, filled: list.some(item => item.rows.length), build: () => InventoryExcel.build(sheets, Math.max(0, list.findIndex(item => item.id === shown))) };
   }
 
-  /* Dossier choisi, garde dans IndexedDB (localStorage n'accepte que du texte). */
+  /* Chosen folder, kept in IndexedDB (localStorage only takes text). */
   const supported = () => window.isSecureContext && typeof window.showDirectoryPicker === 'function';
   const database = () => new Promise((resolve, reject) => {
     const request = indexedDB.open('inventory_files', 1);
@@ -67,19 +67,19 @@
       });
     } finally { db.close(); }
   }
-  let folder; // undefined : pas encore lu.
+  let folder; // undefined: not read yet.
   async function current() {
     if (!supported()) return null;
     if (folder === undefined) folder = await handles('readonly', store => store.get('folder')).catch(() => null) || null;
     return folder;
   }
-  async function choose() { // null si la personne annule.
+  async function choose() { // null if the person cancels.
     try { folder = await window.showDirectoryPicker({ id: 'inventaire', mode: 'readwrite' }); }
     catch (error) { if (error.name === 'AbortError') return null; throw error; }
-    await handles('readwrite', store => store.put(folder, 'folder')).catch(() => {}); // Sinon, garde jusqu'au changement de page.
+    await handles('readwrite', store => store.put(folder, 'folder')).catch(() => {}); // Otherwise kept until the page changes.
     return folder;
   }
-  // Le navigateur ne peut pas ouvrir l'Explorateur : on ouvre la fenetre « Ouvrir » de Windows dans ce dossier.
+  // The browser cannot open the Explorer: open the Windows "Open" window in this folder.
   async function view() {
     try { await window.showOpenFilePicker({ startIn: await current() }); }
     catch (error) { if (error.name !== 'AbortError') throw error; }
@@ -93,7 +93,7 @@
     try { await stream.write(content); await stream.close(); }
     catch (error) { await stream.abort().catch(() => {}); throw error; }
   }
-  // Un fichier modifie a la main, ou par un PC hors du dossier partage, est copie avant d'etre remplace.
+  // A file changed by hand, or by a PC outside the shared folder, is copied before it is replaced.
   async function keepOther(directory, name, team) {
     let file;
     try { file = await (await directory.getFileHandle(name)).getFile(); } catch (error) { if (error.name === 'NotFoundError') return ''; throw error; }
@@ -111,7 +111,7 @@
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  // Reponse : message pret a traduire, ses valeurs, et true si le fichier est ecrit.
+  // Returns a message ready to translate, its values, and true if the file is written.
   async function toFolder(book, team) {
     const directory = await current();
     try {
@@ -127,7 +127,7 @@
     }
   }
   const text = ([message, values]) => Object.entries(values).reduce((result, [key, value]) => result.replace(`{${key}}`, () => value), InventoryI18n.t(message));
-  // Enregistre le fichier de l'annee (par defaut, celle de la liste affichee). Reponse : { text, ok, name, year }, ou null sans article.
+  // Saves the file of the year (by default, that of the list on screen). Returns { text, ok, name, year }, or null without items.
   async function save(year, live, evenEmpty = false) {
     let team;
     try { team = await InventoryBackup.team(); }
@@ -135,7 +135,7 @@
     const wanted = year || yearShown(live, team), book = workbook(wanted, live, team);
     if (!book.filled && !evenEmpty) return null;
     const reply = await toFolder(book, team), ok = reply[2] === true;
-    if (ok && InventoryBackup.shared()) await InventoryBackup.now(); // Les autres PC sauront que ce fichier vient de l'application.
+    if (ok && InventoryBackup.shared()) await InventoryBackup.now(); // The other PCs will know that this file comes from the application.
     return { text: [text(reply), ok ? InventoryBackup.describe(team) : ''].filter(Boolean).join(' '), ok, name: book.name, year: wanted };
   }
   window.InventoryFiles = { english, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };

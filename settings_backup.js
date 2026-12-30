@@ -1,5 +1,5 @@
-/* Page des parametres : sauvegarde complete d'un navigateur, controle, restauration, et import sur le serveur (calculs dans transfer.js).
-   Le fichier ne contient jamais de mot de passe. Les donnees du navigateur ne sont jamais effacees par un transfert. */
+/* Settings page: full backup of a browser, check, restore, and import to the server (calculations in transfer.js).
+   The file never holds a password. A transfer never deletes the data of the browser. */
 (() => {
   'use strict';
   const { server, api } = window.InventoryStore, transfer = window.InventoryTransfer;
@@ -23,7 +23,7 @@
   const LABELS = { inventories: 'Inventaires', rows: 'Lignes comptées', quantity: 'Quantité totale', catalog: 'Articles du catalogue', users: 'Utilisateurs' };
   const when = text => new Date(text).toLocaleString(InventoryI18n.getLanguage());
 
-  /* ---- Mode PC */
+  /* ---- PC mode */
   function device() {
     let value = localStorage.getItem(DEVICE);
     if (!/^[0-9a-f]{8}$/.test(value || '')) { value = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0'); localStorage.setItem(DEVICE, value); }
@@ -32,7 +32,7 @@
   function content() {
     const inventories = {}, old = parse(localStorage.getItem('inventory_data')), list = InventoryList.data();
     for (const key of InventoryStore.keys()) if (key.startsWith(PREFIX)) inventories[key.slice(PREFIX.length)] = parse(localStorage.getItem(key)) || [];
-    if (Array.isArray(old) && old.length && !inventories[CONFIG.INVENTORY_ID]) inventories[CONFIG.INVENTORY_ID] = old; // Ancienne cle, pas encore reprise.
+    if (Array.isArray(old) && old.length && !inventories[CONFIG.INVENTORY_ID]) inventories[CONFIG.INVENTORY_ID] = old; // Old key, not taken over yet.
     return { list, inventories, catalog: InventoryCatalog.data(), users: InventoryUsers.list(), settings: parse(InventoryStore.getItem('inventory_settings_v1')) || {} };
   }
   function save(name = 'sauvegarde_complete') {
@@ -41,7 +41,7 @@
     InventoryFiles.download(JSON.stringify(file), 'application/json;charset=utf-8', title);
     return { file, title };
   }
-  // Ce que la restauration ecrirait. Le controle compare exactement cela avec le navigateur.
+  // What a restore would write. The check compares exactly this with the browser.
   const entries = data => new Map([['inventory_list', data.list], ['inventory_catalog', data.catalog], ['inventory_users', data.users], ['inventory_settings_v1', data.settings], ...Object.entries(data.inventories).map(([id, rows]) => [PREFIX + id, rows])]);
   function showCounts(columns) {
     $('fullResult').replaceChildren(table(['Contenu', ...columns.map(([label]) => label)], Object.entries(LABELS).map(([key, label]) => [tr(label), ...columns.map(([, counts]) => counts[key])])));
@@ -50,7 +50,7 @@
   async function check(text) {
     checked = null; $('restoreFull').hidden = true; $('fullResult').replaceChildren();
     const file = transfer.read(parse(text)), mine = transfer.pack(content(), device());
-    const writes = new Map([...entries(file.data)].map(([key, value]) => [key, parse(JSON.stringify(value))])); // Aller-retour, comme dans le stockage.
+    const writes = new Map([...entries(file.data)].map(([key, value]) => [key, parse(JSON.stringify(value))])); // Round trip, as in the storage.
     const again = transfer.clean({ list: writes.get('inventory_list'), catalog: writes.get('inventory_catalog'), users: writes.get('inventory_users'), settings: writes.get('inventory_settings_v1'),
       inventories: Object.fromEntries([...writes].filter(([key]) => key.startsWith(PREFIX)).map(([key, value]) => [key.slice(PREFIX.length), value])) }, file.device).data;
     if (!transfer.same(again, file.data)) throw new Error('damaged');
@@ -72,7 +72,7 @@
     location.reload();
   }
 
-  /* ---- Mode serveur */
+  /* ---- Server mode */
   let pending = null;
   const STATES = { new: 'Nouveau : sera copié', same: 'Identique : rien à faire', known: 'Déjà importé : le serveur est gardé', different: 'Différent : à vous de choisir' };
   function choice(label, options, value, change) {

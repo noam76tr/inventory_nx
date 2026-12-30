@@ -1,5 +1,5 @@
-/* Liste des utilisateurs dans le dossier partage (mode PC) : window.InventorySharedUsers.
-   Le fichier du dossier fait foi. L'administrateur, ou un chef d'equipe qui en a le droit, l'ecrit ; les autres PC le lisent. Jamais de mot de passe dedans. */
+/* List of users in the shared folder (PC mode): window.InventorySharedUsers.
+   The file in the folder is the reference. The administrator, or a team leader with that right, writes it; the other PCs read it. Never a password in it. */
 (() => {
   'use strict';
   const FILE = 'utilisateurs_inventaire.json', SYNC = 'inventory_users_sync';
@@ -26,18 +26,18 @@
     if (changed) document.dispatchEvent(new CustomEvent('inventory:users'));
     return changed;
   }
-  // Recevoir la liste. ask : peut demander l'autorisation du dossier (seulement apres un clic).
+  // Receive the list. ask: may request permission for the folder (only after a click).
   async function pull(ask = false) {
     try {
       const folder = await folderOf();
       if (!folder || !(ask ? await InventoryFiles.allowed(folder) : await folder.queryPermission({ mode: 'readwrite' }) === 'granted')) return false;
       const data = await read(folder);
       if (!data || data.version === synced()) return false;
-      // Premiere fois : garder aussi les utilisateurs deja crees sur ce PC, jusqu'a ce que l'administrateur les envoie.
+      // First time: also keep the users already created on this PC, until the administrator sends them.
       return synced() ? await keep(data.users, data.version) : await keep(users.merge(data.users, users.list()).users);
     } catch (error) { console.warn('Utilisateurs partages :', error); return false; }
   }
-  // Administrateur, apres le choix du dossier : reunir les deux listes et les envoyer. Reponse : noms de connexion changes, ou null si rien n'est partage.
+  // Administrator, after choosing the folder: combine both lists and send them. Returns the changed logins, or null if nothing is shared.
   async function join() {
     const folder = await folderOf();
     if (!folder) return null;
@@ -49,7 +49,7 @@
     await keep(list, same ? data.version : await write(folder, list));
     return renamed;
   }
-  // Changement fait par l'administrateur. Reponse : '' ou le message d'erreur ; rien n'est change en cas d'erreur.
+  // Change made by the administrator. Returns '' or the error message; nothing changes on error.
   async function save(list) {
     try {
       const folder = await folderOf();
@@ -57,7 +57,7 @@
       if (!await InventoryFiles.allowed(folder)) throw new Error('refused');
       const data = await read(folder);
       if (data ? data.version !== synced() : synced()) {
-        if (!data) localStorage.removeItem(SYNC); // Fichier supprime du dossier : il sera recree.
+        if (!data) localStorage.removeItem(SYNC); // File deleted from the folder: it will be created again.
         await join();
         return 'La liste des utilisateurs avait changé dans le dossier partagé. Elle est maintenant à jour : recommencez.';
       }

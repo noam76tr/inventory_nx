@@ -1,4 +1,4 @@
-/* Page des parametres : liste des articles connus (regles dans catalog.js). */
+/* Settings page: list of known items (rules in catalog.js). */
 (() => {
   'use strict';
   const catalog = window.InventoryCatalog;
@@ -69,8 +69,8 @@
     const bytes = await file.arrayBuffer();
     $('catalogFile').value = '';
     let text;
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('windows-1252').decode(bytes); } // CSV d'un ancien Excel.
-    const items = text.includes('\0') ? [] : catalog.parseCSV(text); // Un fichier .xlsx n'est pas du texte.
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('windows-1252').decode(bytes); } // CSV from an old Excel.
+    const items = text.includes('\0') ? [] : catalog.parseCSV(text); // An .xlsx file is not text.
     if (items.length) add(items, 'Import terminé : {n} nouvel(s) article(s).');
     else say('Aucun article trouvé. Choisissez un fichier CSV : Article ; Désignation ; Code-barres.');
   });

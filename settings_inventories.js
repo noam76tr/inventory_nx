@@ -1,4 +1,4 @@
-/* Page des parametres : creer les inventaires, choisir celui en cours, changer leur nom et leur statut. */
+/* Settings page: create inventories, choose the current one, change their name and status. */
 (() => {
   'use strict';
   const list = window.InventoryList;
@@ -55,7 +55,7 @@
         const name = await InventoryPopup.input(tr('Nom de l\'inventaire'), item.name);
         if (name !== null) update(item.id, { name: name.trim().slice(0, 120) }, 'Nom changé.');
       }));
-      // Jamais de suppression d'un inventaire qui contient des articles. Sans connexion au serveur, le nombre est inconnu : le serveur verifie.
+      // An inventory that holds items is never deleted. When not signed in to the server, the number is unknown: the server checks.
       if (InventoryUsers.isAdmin() && item.id !== current && !countOf(item.id)) actions.append(button('Supprimer', async () => {
         if (await InventoryPopup.ask(`${tr('Supprimer')} ${item.id} ?`)) change({ current, items: items.filter(other => other.id !== item.id) }, 'Inventaire supprimé.');
       }));
@@ -79,11 +79,11 @@
     try {
       if (await files.choose()) {
         say('Dossier choisi.'); InventoryBackup.allow();
-        const config = await InventoryConfigFile.offer(); // D'abord la configuration, puis les listes.
+        const config = await InventoryConfigFile.offer(); // First the configuration, then the lists.
         if (await InventoryBackup.offer(message => InventoryPopup.ask(message)) || config) { location.reload(); return; }
         InventoryBackup.schedule();
         if (InventoryBackup.shared()) {
-          InventorySharedUsers.forget(); // Autre dossier possible : reunir de nouveau les utilisateurs.
+          InventorySharedUsers.forget(); // Possibly another folder: combine the users again.
           const renamed = await InventorySharedUsers.join();
           say([tr('Dossier choisi.'), InventoryBackup.describe(await InventoryBackup.team()), renamed?.length ? tr('Nouveau nom de connexion, car l’ancien était déjà pris : {list}.').replace('{list}', () => renamed.join(', ')) : ''].filter(Boolean).join(' '));
         }
@@ -95,7 +95,7 @@
   document.addEventListener('inventory:language', () => { render(); say(lastMessage); showFolder(); });
 
   document.addEventListener('inventory:admin', render);
-  // Garder la liste reconstruite avant que l'ancien reglage soit remplace.
+  // Keep the rebuilt list before the old setting is replaced.
   if (!InventoryStore.server) list.save(list.data()).catch(() => {});
   $('newId').value = list.nextId();
   render(); showFolder();

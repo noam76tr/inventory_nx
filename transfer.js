@@ -1,5 +1,5 @@
-/* Sauvegarde complete d'un navigateur, et son import sur le serveur. Utilise par le navigateur et par server/server.js.
-   data = { list, inventories, catalog, users, settings }. Rien n'est lu ni ecrit ici : seulement des calculs. */
+/* Full backup of a browser, and its import to the server. Used by the browser and by server/server.js.
+   data = { list, inventories, catalog, users, settings }. Nothing is read or written here: only calculations. */
 (root => {
   'use strict';
   const { TYPES, capital, makeLogin, samePerson } = typeof module !== 'undefined' ? require('./sync.js') : root.InventorySync;
@@ -13,7 +13,7 @@
   const date = value => typeof value === 'string' && value.length <= 40 && !Number.isNaN(Date.parse(value)) ? value : undefined;
   const sorted = value => JSON.stringify(value, (key, item) => item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : 1)) : item);
 
-  // Lignes valides, comme cleanRows() de la page de saisie. Une ancienne ligne sans identifiant en recoit un toujours identique.
+  // Valid rows, like cleanRows() of the entry page. An old row without an id always receives the same one.
   function cleanRows(rows, seed) {
     const ids = new Set();
     return array(rows).filter(row => row && typeof row.article === 'string' && row.article.trim() && row.article.length <= 200 && Number.isSafeInteger(Number(row.quantity)) && Number(row.quantity) > 0 && TYPES.includes(row.type)).map((row, index) => {
@@ -45,7 +45,7 @@
     }
     return { mode: MODES.includes(object(catalog).mode) ? catalog.mode : 'warn', items: [...found.values()] };
   }
-  // Fichier ou stockage vers des donnees sures. skipped : elements illisibles, a signaler, jamais ignores en silence.
+  // From a file or the storage to safe data. skipped: unreadable elements, to be reported, never ignored silently.
   function clean(raw, seed = '') {
     const inventories = {}, items = [], ids = new Set();
     let rows = 0;
@@ -77,7 +77,7 @@
     const { data, skipped } = clean(raw, device);
     return { type: TYPE, version: 1, device, saved, counts: counts(data), skipped, data };
   }
-  // Lit un fichier : ses nombres doivent correspondre a son contenu, sinon il est abime.
+  // Reads a file: its numbers must match its content, otherwise it is damaged.
   function read(file) {
     if (object(file).type !== TYPE || file.version !== 1 || !/^[0-9a-f]{8}$/.test(file.device)) throw new Error('not-backup');
     const { data, skipped } = clean(object(file.data), file.device);
@@ -86,19 +86,19 @@
   }
   const same = (a, b) => sorted(a) === sorted(b);
 
-  /* Import dans le serveur. db n'est pas modifie. choices = { inventories: { id: 'server'|'add'|'separate' }, catalog, settings: 'server'|'file' }.
-     Une ligne deja importee (db.imported) n'est jamais comptee deux fois. */
+  /* Import into the server. db is not changed. choices = { inventories: { id: 'server'|'add'|'separate' }, catalog, settings: 'server'|'file' }.
+     A row already imported (db.imported) is never counted twice. */
   function plan(db, file, choices = {}) {
     const { data, device } = file, before = counts(db), expected = { ...before };
     const inventories = { ...db.inventories }, imported = { ...(db.imported || {}) };
     const empty = !before.rows;
-    // Personnes
+    // People
     const users = db.users.map(user => ({ ...user })), renamed = new Map(), userNotes = [];
     for (const user of data.users) {
       const taken = users.find(item => item.login === user.login);
       if (!taken) { users.push(user); expected.users++; }
       else if (!samePerson(taken, user)) {
-        // Meme nom de connexion pour deux personnes : la seconde en recoit un autre, sauf si elle est deja sur le serveur.
+        // Same login for two people: the second one receives another, unless they are already on the server.
         const known = users.find(item => samePerson(item, user)), login = known ? known.login : makeLogin(user.first, user.last, users);
         if (!known) { users.push({ ...user, login }); expected.users++; }
         renamed.set(user.login, login);
@@ -106,8 +106,8 @@
       } else if (taken.role !== user.role || taken.active !== user.active || !same(taken.rights || [], user.rights || [])) userNotes.push({ kind: 'user', login: user.login });
     }
     const signed = row => { const next = { ...row }; for (const key of ['createdBy', 'modifiedBy']) if (renamed.has(row[key])) next[key] = renamed.get(row[key]); return next; };
-    // Inventaires
-    // L'inventaire vide de depart du serveur laisse la place a ceux du fichier.
+    // Inventories
+    // The empty starting inventory of the server makes room for those of the file.
     const items = db.list.items.filter(item => !(db.untouched && !own(db.inventories, item.id).length && !data.list.items.some(other => other.id === item.id))).map(item => ({ ...item }));
     expected.inventories = items.length;
     const lists = [];
@@ -117,7 +117,7 @@
       const added = rows.filter(row => !seen.has(row.clientRowId));
       const line = { id: item.id, rows: rows.length, quantity: total(rows), serverRows: there.length, serverQuantity: total(there), differences: [] };
       lists.push(line);
-      if (!there.length) { // Rien a melanger : copie exacte.
+      if (!there.length) { // Nothing to combine: exact copy.
         line.state = known && !rows.length ? 'same' : 'new';
         if (!known) { items.push(item); expected.inventories++; } else if (!known.name && item.name) known.name = item.name;
         if (known && rows.length) known.status = item.status;
@@ -132,7 +132,7 @@
       }
       line.newRows = added.length;
       if (!line.differences.length) { line.state = 'same'; continue; }
-      if (!added.length) { line.state = 'known'; continue; } // Tout a deja ete importe ; le serveur a continue depuis, ou la ligne a change sur le PC.
+      if (!added.length) { line.state = 'known'; continue; } // Everything was already imported; the server has gone on since, or the row changed on the PC.
       line.state = 'different';
       line.choice = ['add', 'separate'].includes(object(choices.inventories)[item.id]) ? choices.inventories[item.id] : 'server';
       if (line.choice === 'add') {
@@ -153,7 +153,7 @@
         imported[item.id] = [...new Set([...array(own(imported, item.id)), ...added.map(row => row.clientRowId)])];
       }
     }
-    // Catalogue : un code-barres ne peut designer qu'un article.
+    // Catalogue: a barcode can only belong to one item.
     const articles = new Map(db.catalog.items.map(item => [item.article, item])), catalogNotes = [];
     const owner = new Map(db.catalog.items.filter(item => item.barcode).map(item => [item.barcode, item.article]));
     const useFile = choices.catalog === 'file';
@@ -170,7 +170,7 @@
     }
     const catalogItems = [...articles.values()].sort((a, b) => a.article.localeCompare(b.article, undefined, { numeric: true }));
     const mode = useFile || !db.catalog.items.length ? data.catalog.mode : db.catalog.mode;
-    // Reglages : ceux du fichier si le serveur n'en a pas encore, sinon au choix.
+    // Settings: those of the file if the server has none yet, otherwise a choice.
     const local = { useServer: false, sharedFolder: false }, theirs = { ...data.settings, ...local };
     const hasSettings = Object.keys(db.settings).length > 0, differ = Object.keys(theirs).filter(key => !(key in local) && theirs[key] !== db.settings[key]);
     const settings = Object.keys(data.settings).length && (!hasSettings || choices.settings === 'file') ? { ...db.settings, ...theirs } : db.settings;

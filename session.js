@@ -1,5 +1,5 @@
-/* Session en mode serveur : signes de vie, avertissement avant la deconnexion automatique, message quand la session est fermee.
-   Le serveur decide : cette page ne fait que lui dire depuis combien de temps la personne n'a rien fait. */
+/* Session in server mode: signs of life, warning before the automatic sign-out, message when the session is closed.
+   The server decides: this page only tells it how long the person has done nothing. */
 (() => {
   'use strict';
   const { server, api } = window.InventoryStore;
@@ -15,7 +15,7 @@
     expired: 'Votre session a duré 12 heures. Reconnectez-vous.',
     lost: 'Votre session est terminée. Reconnectez-vous.'
   };
-  // Fermee ailleurs ou par inactivite : le nom est deja rempli, jamais le mot de passe. Apres un depart voulu, server.ended est vide.
+  // Closed elsewhere or by inactivity: the login is filled in, never the password. After a deliberate sign-out, server.ended is empty.
   function prepare() {
     const login = document.getElementById('loginInput'), password = document.getElementById('loginPassword');
     if (!login || !server.ended?.login) return;
@@ -31,7 +31,7 @@
     InventoryPopup.tell(tr(REASONS[reason] || REASONS.lost), tr('Se reconnecter')).then(() => { if (server.ended?.login) document.getElementById('loginPassword')?.focus(); });
   }
 
-  // Ouvrir la page est un geste ; un rechargement automatique n'en est pas un.
+  // Opening the page is an action; an automatic reload is not.
   let last = performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? Date.now() : 0;
   let timer = 0, warning = null, end = 0, busy = false;
   const text = () => tr('Sans activité de votre part, vous serez déconnecté dans {n} secondes.').replace('{n}', Math.max(0, Math.ceil((end - Date.now()) / MINUTE * 60)));
@@ -50,7 +50,7 @@
       end = Date.now() + left;
       if (left <= MINUTE) { warn(); wait = Math.min(MINUTE / 12, Math.max(50, left + 20)); }
       else { warning?.close('other'); wait = Math.min(BEAT, left - MINUTE + 20); }
-    } catch {} // Reseau coupe : reessayer. Session fermee : store.js recharge la page.
+    } catch {} // Network down: try again. Session closed: store.js reloads the page.
     busy = false; timer = setTimeout(beat, wait);
   }
   function start() {

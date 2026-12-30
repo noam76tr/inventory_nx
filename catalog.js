@@ -1,5 +1,5 @@
-/* Liste des articles connus : window.InventoryCatalog. { mode, items: [{ article, name, barcode }] }
-   mode : numero inconnu accepte sans rien dire (off), signale (warn) ou refuse (block). Sans article, rien n'est verifie. */
+/* List of known items: window.InventoryCatalog. { mode, items: [{ article, name, barcode, inactive? }] }
+   mode: an unknown number is accepted silently (off), flagged (warn) or refused (block). Without items, nothing is checked. */
 (() => {
   'use strict';
   const KEY = 'inventory_catalog', MODES = ['warn', 'block', 'off'];
@@ -19,7 +19,7 @@
     if (server) server.catalogRevision = (await InventoryStore.api('PUT', 'catalog', { ...next, revision: server.catalogRevision })).revision; else localStorage.setItem(KEY, JSON.stringify(next));
     data = next; index();
   }
-  // Un numero d'article passe avant un code-barres identique.
+  // An item number wins over an identical barcode.
   const find = text => articles.get(code(text)) || barcodes.get(code(text)) || null;
   function suggest(text, max = 20) {
     const wanted = code(text), found = [];
@@ -30,7 +30,7 @@
     }
     return found;
   }
-  // Ajoute ou met a jour ; un code-barres deja pris par un autre article est ignore.
+  // Adds or updates; a barcode already used by another item is ignored.
   function merge(items, added) {
     const next = new Map(items.map(item => [item.article, { ...item }]));
     const owner = new Map(items.filter(item => item.barcode).map(item => [item.barcode, item.article]));
@@ -48,7 +48,7 @@
   }
   const entry = (article, name, barcode) => ({ article: code(article).slice(0, 200), name: String(name || '').trim().slice(0, 200), barcode: code(barcode).slice(0, 100) });
 
-  // CSV : Article ; Designation ; Code-barres (point-virgule, virgule ou tabulation, ligne de titres facultative).
+  // CSV: Item ; Name ; Barcode (semicolon, comma or tab, optional title row).
   function parseCSV(text) {
     const clean = text.replace(/^\uFEFF/, ''), first = clean.split(/\r?\n/, 1)[0];
     const separator = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];

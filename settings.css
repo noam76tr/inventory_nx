@@ -91,7 +91,7 @@ a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
 .page-tools{display:flex;align-items:center;gap:10px}
 .page-tools .theme-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--ink);font-size:19px}
-/* Mode sombre */
+/* Dark mode */
 body.dark{color-scheme:dark;--bg:#0e1726;--panel:#192638;--ink:#f2f6fc;--muted:#b2c2d6;--border:#34445a;--soft:#203556;--shadow:0 8px 30px rgba(0,0,0,.22);background:var(--bg);color:var(--ink)}
 body.dark .field input,body.dark .field select,body.dark .field textarea{background:#111d2c;border-color:#40556d}
 body.dark .outline-btn{background:#25364c;color:#e8f0fb;border-color:#40556d}
@@ -114,7 +114,7 @@ fieldset.read-only{display:contents;border:0;margin:0;padding:0}
 .settings-main:has(.form-footer.is-dirty){padding-bottom:110px}
 @media(max-width:580px){.form-footer.is-dirty,.form-footer.is-done{left:12px;right:12px;bottom:12px;gap:10px}.form-footer .footer-buttons{flex-direction:row}.form-footer .footer-buttons button{flex:1;padding-left:8px;padding-right:8px}}
 
-/* Cadres en relief, bombes comme un bouton : reflet en haut a gauche, arrondi ombre en bas a droite. */
+/* Raised frames, rounded like a button: highlight at the top left, shaded edge at the bottom right. */
 .settings-card{border-top:2px solid var(--accent);box-shadow:-2px -2px 4px rgba(24,47,85,.16),1px 2px 1px rgba(20,35,60,.55),4px 7px 9px rgba(24,47,85,.34)}
 .settings-card::after{content:'';position:absolute;inset:0;z-index:5;border-radius:inherit;pointer-events:none;box-shadow:inset 2px 2px 2px #fff,inset -1px -1px 1px rgba(40,60,95,.45),inset -4px -7px 8px rgba(60,85,125,.36),inset 0 0 3px 9px rgba(226,234,245,.6),inset 5px 5px 7px rgba(255,255,255,.9)}
 body.dark .settings-card{box-shadow:-2px -2px 4px rgba(0,0,0,.5),1px 2px 1px #000,4px 8px 12px rgba(0,0,0,.6)}

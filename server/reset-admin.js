@@ -1,4 +1,4 @@
-/* Remplace le mot de passe administrateur oublie. Arreter le serveur avant, puis : node server/reset-admin.js */
+/* Replaces a forgotten administrator password. Stop the server first, then: node server/reset-admin.js */
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
 const { ask, protect, MIN } = require('./passwords.js');

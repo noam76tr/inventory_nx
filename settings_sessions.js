@@ -1,4 +1,4 @@
-/* Page des parametres : personnes connectees au serveur, avec un bouton pour les deconnecter (administrateur seulement). */
+/* Settings page: people signed in to the server, with a button to sign them out (administrator only). */
 (() => {
   'use strict';
   const { server, api } = window.InventoryStore;
@@ -35,7 +35,7 @@
   async function refresh() {
     try {
       const next = (await api('GET', 'sessions')).sessions, focus = $('sessionsBody').contains(document.activeElement);
-      if (focus && JSON.stringify(next.map(item => item.id)) === JSON.stringify(shown.map(item => item.id))) return; // Garder le bouton choisi au clavier.
+      if (focus && JSON.stringify(next.map(item => item.id)) === JSON.stringify(shown.map(item => item.id))) return; // Keep the button selected with the keyboard.
       shown = next; render();
     } catch {}
   }

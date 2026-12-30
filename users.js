@@ -1,9 +1,9 @@
-/* Utilisateurs et administrateur : window.InventoryUsers. En mode serveur, les regles sont verifiees par le serveur.
-   En mode PC, ce n'est pas une vraie protection : qui a acces au PC peut lire ou effacer le stockage du navigateur. */
+/* Users and administrator: window.InventoryUsers. In server mode, the rules are checked by the server.
+   In PC mode this is not real protection: anyone with access to the PC can read or clear the browser storage. */
 (() => {
   'use strict';
   const USERS = 'inventory_users', ADMIN = 'inventory_admin';
-  const SESSION = 'inventory_session', ADMIN_SESSION = 'inventory_admin_session'; // sessionStorage : fin a la fermeture de l'onglet.
+  const SESSION = 'inventory_session', ADMIN_SESSION = 'inventory_admin_session'; // sessionStorage: ends when the tab closes.
   const ROUNDS = 200000;
   const { server, api } = window.InventoryStore;
 
@@ -25,17 +25,17 @@
     try { const reply = await api('PUT', 'users', { users, revision: server.usersRevision }); server.usersRevision = reply.revision; server.passwords = reply.passwords; server.users = users; return true; }
     catch (error) { problem = error.message === 'changed' ? InventoryStore.CHANGED : 'Échec de sauvegarde : le serveur a refusé ou ne répond pas.'; return false; }
   }
-  // Droits donnes par l'administrateur a un chef d'equipe ; rien pour les autres.
+  // Rights given by the administrator to a team leader; nothing for the others.
   const RIGHTS = { users: 'Gérer les utilisateurs', inventories: 'Créer et configurer les inventaires', catalog: 'Gérer le catalogue' };
   const rightsOf = user => user?.role === 'leader' && Array.isArray(user.rights) ? Object.keys(RIGHTS).filter(right => user.rights.includes(right)) : [];
   let problem = '';
-  // Reglage « Qui peut saisir » : tous les utilisateurs, ou seulement les chefs d'equipe.
+  // Setting "Who can enter items": all users, or only team leaders.
   const mayEnter = user => read('inventory_settings_v1')?.entryAccess !== 'leaders' || user.role === 'leader';
 
   const cleanLogin = text => String(text || '').split('.').map(clean).join('.');
   const makeLogin = (first, last, users = list()) => InventorySync.makeLogin(first, last, users);
 
-  // Liste venue d'un fichier : ne garder que les utilisateurs valides, sans doublon.
+  // List from a file: keep only valid users, without duplicates.
   function cleanList(items) {
     const found = new Map();
     for (const item of Array.isArray(items) ? items : []) {
@@ -46,7 +46,7 @@
     }
     return [...found.values()];
   }
-  // Ajoute a base les personnes absentes. Meme login pour une autre personne : elle recoit un autre login, signale dans renamed.
+  // Adds the missing people to base. Same login for another person: they receive another login, reported in renamed.
   function merge(base, added) {
     const users = [...base], renamed = [], same = samePerson;
     for (const user of added) {
@@ -64,10 +64,10 @@
     const login = session.get(SESSION);
     return list().find(user => user.active && user.login === login && mayEnter(user)) || null;
   }
-  // Reponse : '' si connecte, sinon le message a afficher.
+  // Returns '' if signed in, otherwise the message to show.
   const REFUSED = { unknown: 'Nom de connexion inconnu.', leaders: 'La saisie est réservée aux chefs d’équipe.', wait: 'Trop d’essais. Attendez 5 minutes.',
     weak: 'Le mot de passe doit avoir au moins 8 caractères.', 'same-password': 'Choisissez un mot de passe différent du code provisoire.' };
-  // En mode serveur, deux reponses demandent une suite : NEW (choisir son mot de passe) et ELSEWHERE (deja connecte ailleurs).
+  // In server mode, two answers need a next step: NEW (choose a password) and ELSEWHERE (already signed in elsewhere).
   const NEW = 'new-password', ELSEWHERE = 'elsewhere';
   async function signIn(text, password = '', more = {}) {
     const login = cleanLogin(text.trim());
@@ -79,7 +79,7 @@
     if (!user) return REFUSED.unknown;
     if (!mayEnter(user)) return REFUSED.leaders;
     session.set(SESSION, user.login);
-    session.set(ADMIN_SESSION, null); // L'acces administrateur ne passe pas a la personne suivante.
+    session.set(ADMIN_SESSION, null); // The administrator access does not pass to the next person.
     return '';
   }
 
@@ -106,7 +106,7 @@
     return '';
   }
 
-  // Code provisoire cree par le serveur, montre une seule fois. null si le serveur a refuse.
+  // Temporary code created by the server, shown only once. null if the server refused.
   async function giveCode(login) {
     try { const reply = await api('POST', 'users/password', { login }); server.passwords = reply.passwords; return reply.code; } catch { return null; }
   }
@@ -121,7 +121,7 @@
     signInNeeded: () => server ? !server.me : list().some(user => user.active) && !current(),
     canProtect: () => Boolean(server || (window.crypto && crypto.subtle)),
     hasAdmin: () => Boolean(server || read(ADMIN)),
-    mayRead: () => current()?.role === 'leader', // Un chef d'equipe voit les parametres ; il change seulement ce que ses droits permettent.
+    mayRead: () => current()?.role === 'leader', // A team leader sees the settings and changes only what their rights allow.
     isAdmin: () => server ? server.admin : session.get(ADMIN_SESSION) === '1',
     signOutAdmin: async () => { if (server) { await api('POST', 'admin/sign-out', {}); server.admin = false; } else session.set(ADMIN_SESSION, null); }
   };

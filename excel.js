@@ -1,6 +1,6 @@
-/* Cree un fichier .xlsx sans dependance : window.InventoryExcel.build(onglets, actif) -> Uint8Array.
-   onglets = [{ name, rows: [[cellule, ...], ...] }], la premiere ligne est l'en-tete.
-   Un nombre reste un nombre, tout le reste est du texte (00123 et =1+1 sont donc intacts). */
+/* Builds an .xlsx file without any dependency: window.InventoryExcel.build(sheets, active) -> Uint8Array.
+   sheets = [{ name, rows: [[cell, ...], ...] }], the first row is the header.
+   A number stays a number, everything else is text (so 00123 and =1+1 are kept as they are). */
 (() => {
   'use strict';
   const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -12,7 +12,7 @@
   const escape = value => String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-  // Regles d'Excel : 31 caracteres, sans []:*?/\ ni apostrophe au bord, noms uniques.
+  // Excel rules: 31 characters, no []:*?/\ and no apostrophe at the edges, unique names.
   function sheetNames(names) {
     const used = new Set(['history']);
     return names.map(name => {
@@ -25,7 +25,7 @@
   }
   function sheetXml(rows, selected) {
     const cell = (value, column, row) => {
-      const ref = String.fromCharCode(65 + column) + (row + 1), style = row === 0 ? ' s="1"' : typeof value === 'number' ? ' s="2"' : ''; // 1 : titre ; 2 : nombre a gauche.
+      const ref = String.fromCharCode(65 + column) + (row + 1), style = row === 0 ? ' s="1"' : typeof value === 'number' ? ' s="2"' : ''; // 1: title; 2: number aligned to the left.
       return typeof value === 'number' ? `<c r="${ref}"${style}><v>${value}</v></c>`
         : `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${escape(value)}</t></is></c>`;
     };
@@ -45,7 +45,7 @@
     for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xFF] ^ (crc >>> 8);
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
-  // Un .xlsx est un zip ; les fichiers y sont ranges sans compression.
+  // An .xlsx is a zip; the files are stored in it without compression.
   function zip(files) {
     const parts = [], central = [];
     let offset = 0;

@@ -1,13 +1,13 @@
-/* Liste des inventaires : window.InventoryList. { current, items: [{ id, name, status, tab }] }
-   tab (facultatif) : cet inventaire est la suite d'un autre et va dans le meme onglet Excel.
-   current = inventaire en cours, choisi par l'administrateur. Chacun peut en afficher un autre dans son onglet. */
+/* List of inventories: window.InventoryList. { current, items: [{ id, name, status, tab }] }
+   tab (optional): this inventory continues another one and goes in the same Excel tab.
+   current = inventory in progress, chosen by the administrator. Each person can show another one in their tab. */
 (() => {
   'use strict';
   const KEY = 'inventory_list', CHOICE = 'inventory_choice', PREFIX = 'inventory_data:';
   const server = window.CONFIG && CONFIG.SERVER;
   const parse = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 
-  // Premiere utilisation : reprendre les inventaires deja saisis et l'ancien reglage identifiant / statut.
+  // First use: take over the inventories already entered and the old id / status setting.
   function rebuild() {
     const old = parse('inventory_settings_v1') || {};
     const current = String(old.inventoryId || CONFIG.INVENTORY_ID), ids = new Set([current]);
@@ -32,7 +32,7 @@
   function choose(id) {
     try { id === data().current ? sessionStorage.removeItem(CHOICE) : sessionStorage.setItem(CHOICE, id); } catch {}
   }
-  // INV-2026-12-26, puis INV-2026-12-26-2 si l'identifiant existe.
+  // INV-2026-12-26, then INV-2026-12-26-2 if the id exists.
   function nextId() {
     const now = new Date(), two = value => String(value).padStart(2, '0');
     const base = `INV-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`, used = new Set(data().items.map(item => item.id));
@@ -41,7 +41,7 @@
     return id;
   }
   const tabOf = id => data().items.find(item => item.id === id)?.tab || id;
-  // Remise a zero : l'inventaire est archive avec ses articles, et sa suite, vide, ira dans le meme onglet.
+  // Reset to zero: the inventory is archived with its items, and its empty continuation goes in the same tab.
   function continued(id) {
     const { current, items } = data(), item = items.find(other => other.id === id), tab = tabOf(id), used = new Set(items.map(other => other.id));
     let n = 2;

@@ -1,5 +1,5 @@
-// Verification complete dans un navigateur : node tests/check.js (necessite Playwright).
-// N'affiche que les echecs et un total.
+// Full check in a browser: node tests/check.js (needs Playwright).
+// Prints only failures and a total.
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const page = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
@@ -17,7 +17,7 @@ const confirmAll = require('./popup.js');
   const browser = await chromium.launch();
   const limit = setTimeout(() => { console.log('ECHEC delai depasse'); process.exit(1); }, 60000); limit.unref();
   const errors = [];
-  // Par defaut, l'administrateur est deja connecte (les parametres lui sont reserves).
+  // By default the administrator is already signed in (the settings are reserved for them).
   const open = async (url, locale = 'fr-FR', admin = true) => {
     const p = await (await browser.newContext({ locale })).newPage();
     p.on('pageerror', e => errors.push(e.message));
@@ -48,29 +48,29 @@ const confirmAll = require('./popup.js');
   const create = async (p, id, name = '') => { await p.fill('#newId', id); await p.fill('#newName', name); await p.click('#newInventory button'); await p.waitForTimeout(30); };
   const line = (p, id) => p.locator('#inventoriesBody tr').filter({ has: p.locator('strong', { hasText: new RegExp(`^${id}$`) }) });
 
-  // Parties independantes, lancees ensemble : chacune a ses pages. Une nouvelle verification va dans la partie de sa page.
+  // Independent parts, run together: each has its own pages. A new check goes in the part of its page.
   await Promise.all([(async () => {
-  // Parametres
+  // Settings
   const s = await open(SETTINGS);
   const selects = () => s.evaluate(() => ['entryAccess', 'defaultLanguage', 'theme'].map(n => document.querySelector(`[name=${n}]`).value));
   same('parametres par defaut', await selects(), ['all', 'fr', 'light']);
   await s.selectOption('[name=theme]', 'dark'); await s.uncheck('[name=exportCsv]', { force: true });
   await s.click('#saveSettings'); await s.reload();
   same('parametres gardes', await selects(), ['all', 'fr', 'dark']);
-  // Ne pas enregistrer, et valeurs par defaut dans leur rubrique
+  // Do not save, and default values in their section
   same('rien a enregistrer : pas de barre', await s.isVisible('.form-footer'), false);
   await s.selectOption('[name=theme]', 'light'); await s.selectOption('[name=defaultLanguage]', 'en'); await s.click('#cancelSettings');
   same('modifications abandonnees', [await selects(), await text(s, 'h1'), await s.isVisible('#cancelSettings'), await s.evaluate(() => JSON.parse(localStorage.inventory_settings_v1).theme)], [['all', 'fr', 'dark'], 'Paramètres', false, 'dark']);
   await s.click('#defaults #resetSettings'); await s.click('#modalConfirm'); same('valeurs par defaut a confirmer', [await selects(), await s.isVisible('#cancelSettings')], [['all', 'fr', 'light'], true]);
   await s.click('#cancelSettings'); same('valeurs par defaut abandonnees', await selects(), ['all', 'fr', 'dark']);
-  // SharePoint : options cachees tant qu'il n'est pas active
+  // SharePoint: options hidden until it is turned on
   const sharepoint = () => s.isVisible('#sharepointOptions'), choice = '[name=useSharepoint]';
   const states = [await sharepoint()];
   await s.check(choice, { force: true }); states.push(await sharepoint()); await s.click('#cancelSettings'); states.push(await sharepoint());
   await s.check(choice, { force: true }); await s.click('#saveSettings'); await s.reload(); states.push(await sharepoint());
   await s.uncheck(choice, { force: true }); await s.click('#saveSettings'); await s.reload(); states.push(await sharepoint());
   same('options SharePoint', states, [false, true, false, true, false]);
-  // Menu qui suit le defilement, dans l'ordre et sans sauter de rubrique
+  // Menu that follows the scrolling, in order and without skipping a section
   const active = () => s.locator('.nav-link.active').evaluateAll(l => l.map(x => x.hash).join());
   const seen = await s.evaluate(async () => {
     document.documentElement.style.scrollBehavior = 'auto'; const out = [], end = document.documentElement.scrollHeight - innerHeight;
@@ -88,7 +88,7 @@ const confirmAll = require('./popup.js');
     return [soon.length, soon.every(e => e.disabled || e.querySelector(':disabled')), document.querySelectorAll('[name]:disabled').length];
   })), [5, true, 4]);
 
-  // Inventaire ferme ou archive : lecture seule, export possible
+  // Closed or archived inventory: read-only, export possible
   const l = await open(APP); await add(l, 'L1');
   for (const [status, label] of [['closed', 'Fermé'], ['archived', 'Archivé'], ['open', 'Ouvert']]) {
     await l.goto(SETTINGS); await line(l, 'INV-2026-12-08').locator('select').selectOption(status); await l.goto(APP);
@@ -99,7 +99,7 @@ const confirmAll = require('./popup.js');
     same(`export ${status}`, (await download(l, '#exportCsvBtn', 'l.csv')).includes('L1;1;Stock'), true);
   }
 
-  // Lecteur de codes-barres simule : frappe rapide, fin par rien, Entree, Tab ou Entree tardive
+  // Simulated barcode scanner: fast typing, ending with nothing, Enter, Tab or a late Enter
   const c = await open(APP);
   const scan = async (code, end, delay = 0, gap = 5) => {
     await c.focus('#articleInput'); await c.keyboard.type(code, { delay: gap });
@@ -120,7 +120,7 @@ const confirmAll = require('./popup.js');
   same('frappe normale puis Entree', await count(c), 2);
 
   })(), (async () => {
-  // Excel : un onglet par inventaire (zip non compresse, donc lisible comme du texte)
+  // Excel: one tab per inventory (uncompressed zip, so readable as text)
   const x = await open(APP);
   for (const id of ['INV-10', 'INV-2/A', 'INV-10 vide']) {
     await x.goto(SETTINGS); await create(x, id); await x.goto(APP);
@@ -131,11 +131,11 @@ const confirmAll = require('./popup.js');
   same('onglets', [...book.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), ['INV-2-A', 'INV-10', 'INV-10 vide']);
   same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), book.includes('s="2"><v>4</v>'), book.includes('horizontal="left"'), /Item<.*Quantity</.test(book), book.includes('Quantité')], [3, true, true, true, true, false]);
 
-  // Langue pour l'administrateur
+  // Language for the administrator
   await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', await text(x, 'h1'), 'Settings');
   await x.evaluate(() => settingsForm.requestSubmit()); await x.waitForTimeout(50); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
 
-  // Un fichier par annee
+  // One file per year
   const y = await open(APP);
   const yearFile = async () => {
     const [d] = await Promise.all([y.waitForEvent('download'), y.click('#exportExcelBtn')]);
@@ -152,7 +152,7 @@ const confirmAll = require('./popup.js');
   await y.selectOption('#exportYear', '2025');
   same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['INV-2025-06-01']]);
 
-  // Liste a zero apres l'export : rien ne sort du fichier Excel
+  // List back to zero after the export: nothing leaves the Excel file
   const zero = await open(APP), rowsOf = () => zero.evaluate(() => JSON.parse(localStorage.getItem('inventory_data:INV-2026-12-08')).length);
   await add(zero, 'Z1', 5); await download(zero, '#exportExcelBtn', 'z.xlsx'); await zero.waitForSelector('#modalCancel');
   same('un scan ne valide pas', await zero.evaluate(() => document.activeElement.id), 'modalCancel');
@@ -166,7 +166,7 @@ const confirmAll = require('./popup.js');
   await zero.waitForSelector('#modalConfirm'); await Promise.all([zero.waitForEvent('load'), zero.click('#modalConfirm')]); await add(zero, 'Z1', 1);
   const third = await download(zero, '#exportExcelBtn', 'z.xlsx'); same('troisieme jour', [await zero.evaluate(() => InventoryList.chosen().id), third.split('<sheet name=').length, third.includes('<v>10</v>')], ['INV-2026-12-08 (3)', 2, true]);
 
-  // Plusieurs inventaires : ancien reglage repris, choix dans la page de saisie, statut propre a chacun
+  // Several inventories: old setting taken over, choice in the entry page, own status for each
   const m = await open(APP);
   await m.evaluate(() => { localStorage.setItem('inventory_settings_v1', JSON.stringify({ inventoryId: 'VIEUX', inventoryStatus: 'closed' })); localStorage.setItem('inventory_data:AUTRE', JSON.stringify([{ article: 'Z', quantity: 1, type: 'Stock' }])); });
   await m.goto(SETTINGS); await m.evaluate(() => settingsForm.requestSubmit()); await m.waitForTimeout(50); await m.reload();
@@ -206,14 +206,14 @@ const confirmAll = require('./popup.js');
   await add(k, 'X10'); same('refus', [await count(k), await text(k, '#articleError')], [3, 'Ce numéro n’est pas dans le catalogue.']);
   await k.locator('.edit-btn').nth(1).click(); await k.fill('#quantityInput', '8'); await k.click('#addBtn'); same('ancienne ligne corrigeable', await k.locator('#tableBody tr').nth(1).locator('td').nth(2).innerText(), '8');
 
-  // Deux onglets sur le meme inventaire : rien ne se perd
+  // Two tabs on the same inventory: nothing is lost
   const t1 = await open(APP), t2 = await t1.context().newPage(); await t2.goto(APP);
   await add(t2, 'P1'); await t1.waitForTimeout(100); await add(t1, 'P2'); await t2.waitForTimeout(100);
   same('onglets a jour', [await count(t1), await count(t2)], [2, 2]);
   await t1.close(); await t2.reload(); same('fermer un onglet ne perd rien', await count(t2), 2);
 
   })(), (async () => {
-  // Copie de secours et comptage sur deux jours (dossier simule : il demande une adresse http)
+  // Backup copy and count over two days (simulated folder: it needs an http address)
   const web = require('http').createServer((q, a) => fs.readFile(path.join(__dirname, '..', path.basename(q.url)), (e, data) => { a.writeHead(e ? 404 : 200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css' }[path.extname(q.url)] || 'text/html; charset=utf-8' }); a.end(data); }));
   await new Promise(done => web.listen(0, '127.0.0.1', done));
   const site = `http://127.0.0.1:${web.address().port}/index.html`;
@@ -232,7 +232,7 @@ const confirmAll = require('./popup.js');
   same('copie reprise', [await list(), await j.evaluate(() => InventoryFiles.workbook('2026')).then(w => w.count), await j.evaluate(() => InventoryList.data().items.map(i => i.id + i.status + (i.tab || '')).sort())], [['D1=2'], 1, ['INV-2026-12-08 (2)openINV-2026-12-08', 'INV-2026-12-08archived']]);
   same('sans utilisateurs ni mot de passe', await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const [n, h] of d.entries()) if (n.endsWith('.json')) return Object.keys(JSON.parse(await (await h.getFile()).text())); }), ['type', 'shared', 'users', 'written', 'saved', 'list', 'inventories', 'catalog']);
 
-  // Dossier partage : deux PC simules par deux listes et deux numeros d'appareil sur le meme dossier
+  // Shared folder: two PCs simulated by two lists and two device numbers on the same folder
   const pc = async name => { await j.evaluate(n => { const all = JSON.parse(sessionStorage.pcs || '{}'), old = sessionStorage.pc; if (old) all[old] = { ...localStorage }; localStorage.clear(); for (const [k, v] of Object.entries(all[n] || {})) localStorage.setItem(k, v); sessionStorage.pcs = JSON.stringify(all); sessionStorage.pc = n; sessionStorage.removeItem('inventory_choice'); }, name); await j.reload(); };
   const enter = async login => { await j.fill('#loginInput', login); await j.click('#signIn button[type=submit]'); await j.waitForSelector('#signIn', { state: 'hidden' }); };
   const share = async login => { await j.evaluate(l => { sessionStorage.removeItem('inventory_session'); localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true })); localStorage.setItem('inventory_users', JSON.stringify([{ login: l, first: 'A', last: 'B', role: 'user', active: true }])); }, login); await j.reload(); await enter(login); };
@@ -249,7 +249,7 @@ const confirmAll = require('./popup.js');
   await pc('un'); await enter('marie.m'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
   const before = await sheet(); await j.click('#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
 
-  // Utilisateurs dans le dossier partage, et configuration copiee sur un PC neuf
+  // Users in the shared folder, and configuration copied to a new PC
   const conf = site.replace('index.html', 'settings_multilingue.html'), logins = () => j.evaluate(() => InventoryUsers.list().map(x => x.login + (x.active ? '' : '-')).join());
   const asAdmin = () => j.evaluate(() => { localStorage.setItem('inventory_admin', '{}'); sessionStorage.setItem('inventory_admin_session', '1'); });
   const user = async (first, last) => { await j.fill('#userFirst', first); await j.fill('#userLast', last); await j.click('#userForm button'); await j.waitForTimeout(120); };
@@ -260,7 +260,7 @@ const confirmAll = require('./popup.js');
   await user('Marie', 'Martin'); await create(j, 'INV-2026-X', 'Dépôt'); await j.fill('#itemArticle', 'K1'); await j.click('#itemForm button[type=submit]'); await pick();
   const [out] = await Promise.all([j.waitForEvent('download'), j.click('#exportConfig')]); await out.saveAs(path.join(tmp, 'conf.json'));
   const text0 = fs.readFileSync(path.join(tmp, 'conf.json'), 'utf8'); same('configuration sans mot de passe', [/hash|salt|inventory_admin/.test(text0), Object.keys(JSON.parse(text0))], [false, ['type', 'saved', 'settings', 'users', 'catalog', 'inventory']]);
-  await j.goto(site); await j.evaluate(async () => { await (await InventoryFiles.current()).removeEntry('configuration_inventaire.json'); }); // Ici, seulement l'import a la main.
+  await j.goto(site); await j.evaluate(async () => { await (await InventoryFiles.current()).removeEntry('configuration_inventaire.json'); }); // Here, only the import by hand.
   await j.goto(site); await pc('neuf'); await asAdmin(); await j.goto(conf);
   await Promise.all([j.waitForEvent('load'), j.setInputFiles('#configFile', path.join(tmp, 'conf.json'))]);
   same('configuration reprise', await j.evaluate(() => { const v = JSON.parse(localStorage.inventory_settings_v1); return [v.sharedFolder, v.excelName, 'evil' in v, InventoryList.data(), InventoryCatalog.data().items.map(i => i.article), InventoryUsers.list().map(x => x.login), transferMessage.textContent.startsWith('Configuration importée. Choisissez')]; }),
@@ -272,7 +272,7 @@ const confirmAll = require('./popup.js');
   await user('Zoé', 'Zola'); same('liste changee ailleurs : pas ecrasee', [await logins(), (await text(j, '#usersMessage')).includes('recommencez')], ['marie.m,dan.l-', true]);
   await j.click('#userForm button'); await j.waitForTimeout(120); same('deuxieme essai', await logins(), 'marie.m,dan.l-,zoe.z');
   same('meme login, autre personne', await j.evaluate(() => InventoryUsers.merge([{ first: 'Marie', last: 'Martin', login: 'marie.m' }], [{ first: 'Marie', last: 'Moreau', login: 'marie.m' }, { first: 'Marie', last: 'Martin', login: 'marie.m' }]).users.map(x => x.login)), ['marie.m', 'marie.mo']);
-  // Navigateur entierement vide : configuration et listes reprises depuis le dossier (sans partage)
+  // Fully empty browser: configuration and lists taken from the folder (not shared)
   await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); localStorage.clear(); sessionStorage.clear(); }); await asAdmin(); await j.reload();
   await j.fill('[name=excelName]', 'Depot_{annee}'); await j.click('#saveSettings'); await user('Lea', 'Roy'); await create(j, 'INV-2026-W'); await j.waitForTimeout(200);
   await j.goto(site); await j.fill('#loginInput', 'lea.r'); await j.click('#signIn button[type=submit]'); await j.waitForSelector('#signIn', { state: 'hidden' }); await add(j, 'W1', 7); await j.waitForTimeout(700);
@@ -284,7 +284,7 @@ const confirmAll = require('./popup.js');
   web.close();
 
   })(), (async () => {
-  // Telephone : bouton Camera selon le reglage, et lecture d'un vrai EAN-13 filme par une fausse camera
+  // Phone: Camera button depending on the setting, and reading of a real EAN-13 filmed by a fake camera
   const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
   const flip = b => b.replace(/./g, c => 1 - c), ean = '3760123456784', half = [...ean].map(Number);
   const bars = '101' + half.slice(1, 7).map((d, i) => PARITY[half[0]][i] === 'L' ? L[d] : [...flip(L[d])].reverse().join('')).join('') + '01010' + half.slice(7).map(d => flip(L[d])).join('') + '101';
@@ -305,7 +305,7 @@ const confirmAll = require('./popup.js');
   await filming.close();
   const desk = await open(APP); await desk.evaluate(() => localStorage.setItem('inventory_settings_v1', JSON.stringify({ phoneCamera: true }))); await desk.reload(); same('pas de camera sur PC', await desk.isVisible('#cameraBtn'), false);
 
-  // Administrateur et utilisateurs
+  // Administrator and users
   const u = await open(APP, 'fr-FR', false);
   same('sans utilisateur, pas de connexion', await u.isVisible('#signIn'), false);
   await u.goto(SETTINGS);
@@ -331,7 +331,7 @@ const confirmAll = require('./popup.js');
   await signIn(' Marie.M '); await u.waitForTimeout(50); same('connecte', [await u.isVisible('#signIn'), await text(u, '#userName'), await u.isVisible('#settingsBtn')], [false, 'marie.m', false]);
   await add(u, 'A1'); await u.reload();
   same('session gardee et auteur', [await u.isVisible('#signIn'), JSON.parse(await u.evaluate(() => localStorage['inventory_data:INV-2026-12-08']))[0].createdBy], [false, 'marie.m']);
-  // En-tete : toujours visible sans se coller au bord, rien de visible au-dessus ni de cache derriere
+  // Header: always visible without touching the edge, nothing visible above it or hidden behind it
   same('nom a cote de Deconnexion', await u.evaluate(() => { const n = userName.getBoundingClientRect(), o = signOut.getBoundingClientRect(); return [n.right <= o.left, n.top < o.bottom && n.bottom > o.top]; }), [true, true]);
   for (const height of [720, 420]) {
     await u.setViewportSize({ width: 1280, height });
@@ -352,7 +352,7 @@ const confirmAll = require('./popup.js');
   await admin('faux'); same('mauvais mot de passe', [await text(u, '#adminError'), await u.isVisible('#adminDialog')], ['Mot de passe incorrect.', true]);
   await admin('motdepasse1'); same('admin connecte', [await u.isVisible('#adminDialog'), await u.locator('#usersBody tr').count()], [false, 5]);
 
-  // Droits : utilisateur sans parametres, chef d'equipe en lecture seule
+  // Rights: user without settings, team leader read-only
   await u.locator('#usersBody tr').nth(3).locator('button').nth(1).click(); await u.waitForTimeout(30);
   await u.selectOption('[name=entryAccess]', 'leaders'); await u.waitForTimeout(30);
   same('non enregistre : bouton visible', await u.evaluate(() => { const r = saveSettings.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), true);
@@ -361,9 +361,9 @@ const confirmAll = require('./popup.js');
   await signIn('elie.d'); await u.waitForTimeout(50); same('chef : parametres visibles', await u.isVisible('#settingsBtn'), true);
   await u.click('#settingsBtn'); await u.waitForSelector('#readOnly:not([hidden])');
   same('chef : lecture seule', [await u.isVisible('#adminDialog'), await u.locator('.settings-main button:enabled, .settings-card input:enabled, .settings-card select:enabled').evaluateAll(l => l.filter(x => x.offsetParent).map(x => x.id || x.className)), await u.isVisible('#saveSettings')], [false, ['theme-btn', 'unlock'], false]);
-  // Retour : inventaire pour un chef, connexion pour l'administrateur
+  // Back link: inventory for a leader, sign-in for the administrator
   same('chef : retour a l inventaire', [await u.isVisible('#backToEntry'), await u.isVisible('#backToSignIn')], [true, false]);
-  // Droits donnes par l'administrateur : seules ces rubriques s'ouvrent
+  // Rights given by the administrator: only those sections open
   await u.click('#unlock'); await admin('motdepasse1');
   const elie = u.locator('#usersBody tr').filter({ hasText: 'elie.d' }), right = n => elie.locator('.right input').nth(n);
   same('cases pour les chefs seulement', [await u.locator('.right input').count(), await right(0).isChecked()], [3, false]);
@@ -378,7 +378,7 @@ const confirmAll = require('./popup.js');
   await u.click('#unlock'); await admin('motdepasse1'); await right(0).uncheck(); await u.waitForTimeout(40);
   same('droit retire', await u.evaluate(() => InventoryUsers.list().find(x => x.login === 'elie.d').rights), ['inventories', 'catalog']);
   await line(u, 'INV-2026-12-08').locator('button', { hasText: 'Mettre en cours' }).click(); await u.waitForTimeout(40);
-  // Bouton enfonce pendant l'appui
+  // Button pressed while held down
   const shadow = () => u.evaluate(() => getComputedStyle(exportConfig).boxShadow); await u.locator('#exportConfig').scrollIntoViewIfNeeded(); await u.waitForTimeout(600);
   const up = await shadow(), box = await u.locator('#exportConfig').boundingBox(); await u.mouse.move(box.x + 20, box.y + 10); await u.mouse.down(); await u.waitForTimeout(60); const down = await shadow();
   await u.mouse.move(5, 5); await u.mouse.up(); await u.waitForTimeout(400); same('bouton enfonce puis releve', [up === 'none', up === down, await shadow() === up], [false, false, true]);
@@ -391,7 +391,7 @@ const confirmAll = require('./popup.js');
   await u.click('#backToSignIn'); await u.waitForSelector('#signIn[open]'); same('retour a la connexion', await u.evaluate(() => InventoryUsers.isAdmin()), false);
   await u.goto(SETTINGS); await admin('motdepasse1');
 
-  // Mode clair / sombre : pour tous, y compris a la connexion, et garde d'une page a l'autre
+  // Light / dark mode: for everyone, sign-in included, and kept from page to page
   await u.click('#adminSignOut'); await u.waitForSelector('#signIn[open]');
   same('curseur sur le nom', await u.evaluate(() => document.activeElement.tagName), 'INPUT');
   await u.selectOption('#signIn [data-language]', 'en'); same('langue a la connexion', await text(u, '#signIn h2'), 'Sign in'); await u.selectOption('#signIn [data-language]', 'fr');
@@ -402,7 +402,7 @@ const confirmAll = require('./popup.js');
   await u.click('#adminDialog .theme-btn'); same('retour clair', await dark(), false);
 
   })(), (async () => {
-  // Saisie et langue
+  // Entry and language
   const p = await open(APP);
   same('message de depart', await text(p, '#statusMessage'), 'Application prête');
   await add(p, 'a1', 2); await add(p, 'A1', 3); await add(p, '00123');
@@ -417,7 +417,7 @@ const confirmAll = require('./popup.js');
   await p.reload();
   same('modifie et recharge', await p.locator('#tableBody tr').first().locator('td').nth(2).innerText(), '9');
 
-  // Export et import
+  // Export and import
   const json = await download(p, '#exportBtn', 'x.json');
   same('CSV francais', await download(p, '#exportCsvBtn', 'x.csv'),
     '\uFEFFItem;Quantity;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
@@ -434,7 +434,7 @@ const confirmAll = require('./popup.js');
   await p.locator('.delete-btn').first().click(); await p.click('#modalConfirm');
   same('suppression', [await count(p), await text(p, '#statusMessage')], [1, 'Ligne supprimée.']);
 
-  // Stockage en echec : jamais de message de succes
+  // Storage failure: never a success message
   await breakStorage(p);
   await choose(p, mix, '#modalConfirm'); same('import en echec', [await count(p), await text(p, '#statusMessage')], [1, FAILED]);
   await p.click('.delete-btn'); await p.click('#modalConfirm'); same('suppression en echec', await text(p, '#statusMessage'), FAILED);

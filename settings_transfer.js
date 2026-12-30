@@ -1,5 +1,5 @@
-/* Page des parametres : exporter la configuration d'un PC et l'importer sur un autre PC ou sur le serveur.
-   Contenu : reglages, utilisateurs, catalogue, inventaire en cours. Jamais les articles comptes ni le mot de passe. */
+/* Settings page: export the configuration of a PC and import it on another PC or on the server.
+   Content: settings, users, catalogue, current inventory. Never the counted items or the password. */
 (() => {
   'use strict';
   const KEY = 'inventory_settings_v1', FLASH = 'inventory_flash', FILE = 'configuration_inventaire.json';
@@ -14,7 +14,7 @@
     const { current, items } = list.data(), id = list.tabOf(current);
     return { type: 'inventory-config', saved: new Date().toISOString(), settings: parse(InventoryStore.getItem(KEY)) || {}, users: users.list(), catalog: catalog.data(), inventory: { id, name: items.find(item => item.id === current)?.name || '' } };
   }
-  /* Copie automatique dans le dossier Excel : elle reste si le navigateur est vide. */
+  /* Automatic copy in the Excel folder: it stays if the browser is cleared. */
   let queue = Promise.resolve();
   function showState(message, values = '') { $('configState').textContent = tr(message).replace('{time}', values); }
   async function write() {
@@ -28,7 +28,7 @@
   }
   document.addEventListener('inventory:changed', () => { queue = queue.then(write); });
   const essence = data => JSON.stringify([InventorySettings.clean(data.settings), users.clean(data.users), data.catalog, data.inventory]);
-  // Proposer la configuration du dossier si elle est differente. Reponse : true si elle a ete reprise.
+  // Offer the configuration of the folder if it is different. Returns true if it was taken over.
   async function offer() {
     const folder = InventoryStore.server ? null : await InventoryFiles.current();
     if (!folder || !users.isAdmin() || !await InventoryFiles.allowed(folder)) return false;
@@ -41,7 +41,7 @@
     return !problem;
   }
   window.InventoryConfigFile = { offer };
-  // Navigateur vide mais dossier deja choisi depuis la page de saisie.
+  // Empty browser, but folder already chosen from the entry page.
   async function start() {
     if (parse(InventoryStore.getItem(KEY)) || InventoryStore.server) return;
     const folder = await InventoryFiles.current();
@@ -54,7 +54,7 @@
     say('Configuration exportée dans Téléchargements : configuration_inventaire.json.');
   });
 
-  // Reponse : '' si tout est repris, sinon le message a afficher. L'appelant recharge la page.
+  // Returns '' if everything was taken over, otherwise the message to show. The caller reloads the page.
   async function bring(data, intro = '') {
     const settings = InventorySettings.clean(data.settings);
     if (InventoryStore.server) settings.useServer = settings.sharedFolder = false;
@@ -66,12 +66,12 @@
     if (!await InventoryPopup.ask([intro, text].filter(Boolean).join('\n\n'))) return 'Import annulé.';
     await InventoryStore.saveSettings(settings);
     if (!await users.save(users.merge(users.clean(data.users), users.list()).users)) throw new Error('users');
-    InventorySharedUsers.forget(); // Les reunir de nouveau avec le dossier partage.
+    InventorySharedUsers.forget(); // Combine them again with the shared folder.
     if (items.length) await catalog.save({ mode: catalog.MODES.includes(data.catalog.mode) ? data.catalog.mode : 'warn', items: catalog.merge(catalog.data().items, items).items });
     const id = String(data.inventory?.id || '').trim().slice(0, 80);
     if (id) {
       const now = list.data(), empty = item => JSON.parse(InventoryStore.getItem(`inventory_data:${item.id}`) || '[]').length === 0;
-      const known = now.items.filter(item => item.id === id || item.id !== CONFIG.INVENTORY_ID || !empty(item)); // Retirer l'inventaire vide de depart.
+      const known = now.items.filter(item => item.id === id || item.id !== CONFIG.INVENTORY_ID || !empty(item)); // Remove the empty starting inventory.
       if (!known.some(item => item.id === id)) known.push({ id, name: String(data.inventory.name || '').slice(0, 120), status: 'open' });
       await list.save({ current: id, items: known });
       list.choose(id);

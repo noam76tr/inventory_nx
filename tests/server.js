@@ -1,4 +1,4 @@
-// Verification du mode serveur : node tests/server.js (necessite Playwright). N'affiche que les echecs et un total.
+// Check of the server mode: node tests/server.js (needs Playwright). Prints only failures and a total.
 const { chromium } = require('playwright');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -20,14 +20,14 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
 
 (async () => {
   setTimeout(() => { console.log('ECHEC delai depasse'); child?.kill(); process.exit(1); }, 60000).unref();
-  // Calcul des differences
+  // Calculation of the differences
   same('ecarts cumules', apply(apply([row('1', 'A', 5)], diff([row('1', 'A', 5)], [row('1', 'A', 6)])), diff([row('1', 'A', 5)], [row('1', 'A', 7)]))[0].quantity, 8);
   same('meme article ajoute deux fois', apply([row('1', 'A', 5)], [{ op: 'add', row: row('2', 'A', 2) }]).map(r => [r.clientRowId, r.quantity]), [['1', 7]]);
 
   same('sans mot de passe, pas de demarrage', spawnSync(process.execPath, [SERVER], { env: { ...process.env, PORT: '0', DATA_DIR: path.join(tmp, 'vide'), ADMIN_PASSWORD: 'court' } }).status, 1);
   const port = await start(0, { ADMIN_PASSWORD: 'motdepasse1' }), URL_ = `http://127.0.0.1:${port}`;
 
-  // Acces refuses
+  // Refused access
   const call = async (method, route, body, headers = { 'Content-Type': 'application/json' }) => (await fetch(`${URL_}/api/${route}`, { method, headers, body: body && JSON.stringify(body) })).status;
   same('sans connexion', [await call('GET', 'rows?id=INV-2026-12-08'), await call('POST', 'rows', { id: 'INV-2026-12-08', batch: 'x', ops: [] }), await call('PUT', 'settings', { inventoryId: 'X' }), await call('PUT', 'users', { users: [] }), await call('PUT', 'admin/password', { password: 'motdepasse2' })], [401, 401, 401, 401, 401]);
   same('formulaire externe refuse', await call('POST', 'admin/sign-in', { password: 'motdepasse1' }, { 'Content-Type': 'text/plain' }), 415);
@@ -42,7 +42,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (/Content Security/.test(m.text())) errors.push(m.text()); });
     await p.goto(url); await confirmAll(p, seen); return p;
   };
-  // L'administrateur cree les utilisateurs
+  // The administrator creates the users
   const admin = await open(`${URL_}/settings_multilingue.html`);
   await admin.fill('#adminPassword', 'mauvais'); await admin.click('#adminDialog button[type=submit]'); await admin.waitForFunction(() => adminError.textContent);
   same('mauvais mot de passe', await admin.textContent('#adminError'), 'Mot de passe incorrect.');
@@ -54,10 +54,10 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('roles', await admin.locator('#usersBody td:nth-child(3)').allInnerTexts(), ['Chef d’équipe', 'Utilisateur']);
   const settings = async change => { await admin.reload(); await change(); await admin.click('#saveSettings'); await admin.waitForFunction(() => saveStatus.textContent.includes('serveur')); };
 
-  // Deux PC en meme temps
+  // Two PCs at the same time
   const chosen = {};
-  const signIn = async (p, login) => { // Premiere fois : avec le code provisoire, puis choix du mot de passe.
-    await p.waitForTimeout(150); if (await p.isVisible('#modalConfirm')) await p.click('#modalConfirm'); // Message de session fermee.
+  const signIn = async (p, login) => { // First time: with the temporary code, then choice of the password.
+    await p.waitForTimeout(150); if (await p.isVisible('#modalConfirm')) await p.click('#modalConfirm'); // Message of a closed session.
     await p.fill('#loginInput', login); await p.fill('#loginPassword', chosen[login] || codes[login]); await p.click('#signIn button[type=submit]');
     if (chosen[login]) return;
     await p.waitForSelector('#loginNew'); chosen[login] = 'secret-' + login;
@@ -78,13 +78,13 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   const row0 = JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2026-12-08'].find(r => r.article === 'C1');
   same('auteur', row0.createdBy, 'marie.mo');
 
-  // Coupure : la saisie repart sans doublon ; la session est a refaire apres un redemarrage
+  // Network cut: entry resumes without duplicates; the session must be opened again after a restart
   await one.route('**/api/rows', async route => { await route.fetch(); await route.abort(); }, { times: 1 });
   await add(one, 'D1', 2); await one.waitForFunction(() => statusMessage.textContent.includes('ne répond pas'));
   await wait(two, ['A1=10', 'B1=3', 'C1=4', 'D1=2']); await one.waitForTimeout(4500);
   same('reponse perdue, pas de doublon', [stored(), await list(one)], Array(2).fill(['A1=10', 'B1=3', 'C1=4', 'D1=2']));
 
-  // Regles decidees par l'administrateur
+  // Rules decided by the administrator
   await settings(() => admin.selectOption('[name=entryAccess]', 'leaders'));
   await two.waitForSelector('#signIn[open]'); await signIn(two, 'marie.mo'); await two.waitForFunction(() => loginError.textContent);
   same('chefs seulement', [await two.textContent('#loginError'), await one.isVisible('#signIn')], ['La saisie est réservée aux chefs d’équipe.', false]);
@@ -97,7 +97,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('donnees non valides', await one.evaluate(async () => Promise.all([{ op: 'add', row: { article: 'X', quantity: -1, type: 'Stock', clientRowId: 'q' } }, { op: 'add', row: { article: 'X', quantity: 1, type: 'Autre', clientRowId: 'q' } }, { op: 'x' }].map((op, i) =>
     InventoryStore.api('POST', 'rows', { id: 'INV-2026-12-08', batch: 'bad' + i, ops: [op] }).catch(e => e.status)))), [400, 400, 400]);
 
-  // Nouvel inventaire : tout le monde y passe, l'ancien reste accessible
+  // New inventory: everyone moves to it, the old one stays accessible
   await admin.fill('#newId', 'INV-2027'); await admin.click('#newInventory button'); await admin.waitForFunction(() => inventoriesMessage.textContent.includes('créé'));
   await one.waitForFunction(() => window.inventorySelect && inventorySelect.value === 'INV-2027');
   await add(one, 'N1'); await one.waitForTimeout(300);
@@ -108,7 +108,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('inventaire rempli non supprimable', await admin.evaluate(() => InventoryStore.api('PUT', 'inventories', { current: 'INV-2027', items: [{ id: 'INV-2027', name: '', status: 'open' }] }).catch(e => e.message)), 'not-empty');
   same('liste reservee a l administrateur', await one.evaluate(() => InventoryStore.api('PUT', 'inventories', InventoryList.data()).catch(e => e.status)), 401);
 
-  // Catalogue partage, verifie aussi par le serveur
+  // Shared catalogue, also checked by the server
   await admin.reload(); await admin.fill('#itemArticle', 'E1'); await admin.fill('#itemName', 'Ecrou'); await admin.click('#itemForm button[type=submit]'); await admin.waitForFunction(() => catalogMessage.textContent === 'Article enregistré.');
   await admin.selectOption('#catalogMode', 'block'); await admin.waitForFunction(() => catalogMessage.textContent === 'Réglage enregistré.');
   await one.waitForFunction(() => window.InventoryCatalog?.blocks());
@@ -118,7 +118,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('ancienne ligne corrigeable', JSON.parse(fs.readFileSync(path.join(tmp, 'inventory.json'), 'utf8')).inventories['INV-2026-12-08'].filter(r => r.type !== 'Stock').length, 1);
   same('catalogue reserve a l administrateur', await one.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status)), 401);
 
-  // Dossier Excel, simule par le dossier prive du navigateur
+  // Excel folder, simulated by the private folder of the browser
   const useFolder = p => p.evaluate(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle('Excel', { create: true })); });
   const files = p => p.evaluate(async () => { const d = await InventoryFiles.current(), names = []; for await (const name of d.keys()) names.push(name.replace(/copie_.*/, 'copie')); return names.sort(); });
   await admin.reload(); await useFolder(admin); await admin.click('#chooseFolder'); await admin.waitForFunction(() => inventoriesMessage.textContent === 'Dossier choisi.');
@@ -131,14 +131,14 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await admin.evaluate(async () => { const w = await (await (await InventoryFiles.current()).getFileHandle('inventaire_2027.xlsx')).createWritable(); await w.write('modifie a la main'); await w.close(); });
   const answer = await again(); same('fichier modifie garde', [answer.includes('il est gardé sous le nom'), await files(admin)], [true, ['inventaire_2027.xlsx', 'inventaire_2027_copie']]);
 
-  // Liste a zero : proposee a l'administrateur seulement, car la liste est commune
+  // List back to zero: offered only to the administrator, because the list is shared
   const press = async p => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#exportExcelBtn')]); await d.delete(); await p.waitForTimeout(150); return p.isVisible('#modalConfirm'); };
   await one.waitForFunction(() => InventoryList.data().current === 'INV-2027-B'); await one.selectOption('#inventorySelect', 'INV-2027'); await wait(one, ['N1⚠ Inconnu=1']);
   same('pas pour un utilisateur', await press(one), false);
   const chief = await admin.context().newPage(); chief.setDefaultTimeout(6000); await chief.goto(URL_); await signIn(chief, 'marie.m'); await chief.click('#modalConfirm'); await chief.waitForSelector('#signIn', { state: 'hidden' });
   await chief.goto(`${URL_}/settings_multilingue.html`); await confirmAll(chief, seen);
   same('chef d equipe : lecture seule', [await chief.isVisible('#readOnly'), await chief.isDisabled('#newInventory button'), await chief.locator('#usersBody tr').count() > 1, await chief.evaluate(() => InventoryStore.api('PUT', 'catalog', { mode: 'off', items: [] }).catch(e => e.status))], [true, true, true, 401]);
-  // Droits d'un chef d'equipe : verifies par le serveur, quoi qu'envoie le navigateur
+  // Rights of a team leader: checked by the server, whatever the browser sends
   const put = async (route, change = () => {}) => {
     const value = await chief.evaluate(r => { const s = CONFIG.SERVER; return { users: { users: s.users, revision: s.usersRevision }, inventories: { ...s.list, revision: s.listRevision }, catalog: { ...s.catalog, revision: s.catalogRevision } }[r]; }, route);
     change(value); return chief.evaluate(([r, v]) => InventoryStore.api('PUT', r, v).then(() => 200, e => `${e.status} ${e.message}`), [route, value]);
@@ -166,7 +166,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   same('archive, rien de perdu', [kept.inventories['INV-2027'].map(r => r.article), kept.list.items.find(i => i.id === 'INV-2027').status, kept.list.current, await chief.locator('#tableBody .edit-btn').count()], [['N1', 'E1'], 'archived', 'INV-2027-B', 0]);
   await chief.close();
 
-  // Le PC qui ouvre l'ancienne page est envoye vers le serveur, ou bloque si celui-ci ne repond pas
+  // A PC that opens the old page is sent to the server, or locked if it does not answer
   const file = name => 'file://' + path.join(__dirname, '..', name).replaceAll('\\', '/');
   const local = await open(file('settings_multilingue.html'));
   await local.fill('#adminPassword', 'motdepasse1'); await local.fill('#adminPassword2', 'motdepasse1'); await local.click('#adminDialog button[type=submit]'); await local.waitForSelector('#adminDialog', { state: 'hidden' });

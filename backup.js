@@ -1,6 +1,6 @@
-/* Copie de secours (mode PC) : window.InventoryBackup. Un fichier par navigateur dans le dossier Excel, refait
-   apres chaque changement. Il contient les listes et le catalogue, jamais les comptes ni le mot de passe
-   (seulement les noms de connexion de ceux qui ont saisi). */
+/* Backup copy (PC mode): window.InventoryBackup. One file per browser in the Excel folder, rewritten
+   after each change. It holds the lists and the catalogue, never the accounts or the password
+   (only the logins of the people who entered items). */
 (() => {
   'use strict';
   const PREFIX = 'inventory_data:', LIST = 'inventory_list', CATALOG = 'inventory_catalog', DEVICE = 'inventory_device', DELAY = 500;
@@ -10,7 +10,7 @@
   const local = () => !InventoryStore.server;
   let timer = null, queue = Promise.resolve(), refused = false, onState = () => {}, state = { kind: 'none' };
 
-  // Le numero evite que deux PC qui partagent un dossier ecrasent leurs copies.
+  // The number stops two PCs that share a folder from overwriting each other's copy.
   function fileName() {
     let device = localStorage.getItem(DEVICE);
     if (!/^[0-9a-f]{8}$/.test(device || '')) {
@@ -19,15 +19,15 @@
     }
     return `sauvegarde_inventaire_${device}.json`;
   }
-  /* Dossier partage sans serveur : chaque PC y ecrit sa copie, et l'Excel reunit les copies de tous. */
+  /* Shared folder without a server: each PC writes its copy there, and the Excel file combines them all. */
   const settings = () => parse(InventoryStore.getItem('inventory_settings_v1')) || {};
   const shared = () => local() && settings().sharedFolder === true && settings().useServer !== true;
   const when = text => new Date(text).toLocaleString(InventoryI18n.getLanguage(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  async function read(handle, tries = 3) { // Un autre PC peut etre en train de remplacer le fichier.
+  async function read(handle, tries = 3) { // Another PC may be replacing the file.
     try { return JSON.parse(await (await handle.getFile()).text()); }
     catch (error) { if (tries < 2) throw error; await new Promise(done => setTimeout(done, 300)); return read(handle, tries - 1); }
   }
-  // Erreur si une copie est illisible : un Excel incomplet ne doit pas passer pour complet.
+  // Error if a copy cannot be read: an incomplete Excel file must not look complete.
   async function team() {
     const folder = shared() && await InventoryFiles.current(), found = [];
     if (!folder) return found;
@@ -36,7 +36,7 @@
       if (!FILE.test(name) || name === fileName()) continue;
       const data = await read(handle);
       if (data?.type !== 'inventory-backup' || !data.inventories || !Array.isArray(data.list?.items)) throw new Error(name);
-      if (data.shared !== true) continue; // Copie d'un PC qui ne partage pas.
+      if (data.shared !== true) continue; // Copy of a PC that does not share.
       const tabOf = id => String(data.list.items.find(item => item?.id === id)?.tab || id);
       found.push({ pc: (Array.isArray(data.users) ? data.users.map(String).join(' + ').slice(0, 200) : '') || InventoryI18n.t('sans nom'), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, tab: tabOf(data.list.current) });
     }
@@ -50,7 +50,7 @@
     return [t('Listes réunies avec celles de : {list}.').replace('{list}', () => list.map(pc => `${pc.pc} (${when(pc.saved)})`).join(', ')),
       different.length ? t('Attention, autre inventaire en cours, donc autre onglet : {list}.').replace('{list}', () => different.join(', ')) : ''].filter(Boolean).join(' ');
   }
-  // Noms de connexion de ceux qui ont rempli la liste en cours sur ce PC, sinon la personne connectee.
+  // Logins of the people who filled the current list on this PC, or the signed-in person.
   function people() {
     const { current, items } = InventoryList.data(), tab = InventoryList.tabOf(current), names = new Set();
     for (const { id } of items) if (InventoryList.tabOf(id) === tab) for (const row of rowsOf(id)) for (const login of [row.createdBy, row.modifiedBy]) if (login) names.add(String(login));
@@ -76,7 +76,7 @@
   const now = () => { clearTimeout(timer); timer = null; return local() ? queue = queue.then(write) : Promise.resolve(); };
   function schedule() {
     if (!local()) return;
-    document.dispatchEvent(new CustomEvent('inventory:changed')); // Copie de la configuration (settings_transfer.js).
+    document.dispatchEvent(new CustomEvent('inventory:changed')); // Copy of the configuration (settings_transfer.js).
     clearTimeout(timer); timer = setTimeout(now, DELAY);
   }
   function watch(action) {
@@ -85,7 +85,7 @@
     InventoryFiles.current().then(folder => tell({ kind: folder ? 'ready' : 'none' }));
   }
 
-  // La copie la plus recente qui contient un inventaire absent ou vide ici. Rien de deja saisi n'est remplace.
+  // The latest copy holding an inventory that is missing or empty here. Nothing already entered is replaced.
   async function find() {
     if (!local() || shared()) return null;
     const folder = await InventoryFiles.current(), found = [];
@@ -93,7 +93,7 @@
     for await (const [name, handle] of folder.entries()) {
       if (!FILE.test(name)) continue;
       const data = parse(await (await handle.getFile()).text());
-      if (!data || data.type !== 'inventory-backup' || data.shared === true || // Partagee : deja comptee dans l'Excel, la reprendre la compterait deux fois.
+      if (!data || data.type !== 'inventory-backup' || data.shared === true || // Shared: already counted in the Excel file, restoring it would count it twice.
          !data.inventories || !Array.isArray(data.list?.items)) continue;
       const ids = Object.keys(data.inventories).filter(id => id && id.length <= 80 && Array.isArray(data.inventories[id]) && data.inventories[id].length && !rowsOf(id).length);
       if (ids.length) found.push({ data, ids, saved: String(data.saved), count: ids.reduce((sum, id) => sum + data.inventories[id].length, 0) });
@@ -112,7 +112,7 @@
     if (Array.isArray(data.catalog?.items) && !InventoryCatalog.data().items.length) localStorage.setItem(CATALOG, JSON.stringify(data.catalog));
     InventoryList.choose(current);
   }
-  // ask(message) repond true ou false. Reponse : true si la page doit etre rechargee.
+  // ask(message) answers true or false. Returns true if the page must be reloaded.
   async function offer(ask) {
     const copy = await find();
     if (!copy) return false;
