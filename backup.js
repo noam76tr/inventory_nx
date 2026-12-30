@@ -71,7 +71,7 @@
       await InventoryFiles.write(folder, fileName(), content());
       tell({ kind: 'done', time: new Date() });
       InventorySharedUsers.pull();
-    } catch (error) { console.warn('Copie de secours :', error); tell({ kind: 'failed' }); }
+    } catch (error) { console.warn('Backup copy:', error); tell({ kind: 'failed' }); }
   }
   const now = () => { clearTimeout(timer); timer = null; return local() ? queue = queue.then(write) : Promise.resolve(); };
   function schedule() {

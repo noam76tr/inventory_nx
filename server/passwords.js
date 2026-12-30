@@ -14,10 +14,10 @@ async function ask(question) {
   const read = text => new Promise(resolve => input.question(text, resolve));
   try {
     for (;;) {
-      const first = await read(`${question} (${MIN} caracteres minimum) : `);
-      if (first.length < MIN) { console.log('Trop court.'); continue; }
-      if (await read('Encore une fois : ') === first) return first;
-      console.log('Les deux mots de passe sont differents.');
+      const first = await read(`${question} (${MIN} caracteres minimum / at least ${MIN} characters) : `);
+      if (first.length < MIN) { console.log('Trop court. / Too short.'); continue; }
+      if (await read('Encore une fois / Once more : ') === first) return first;
+      console.log('Les deux mots de passe sont differents. / The two passwords are different.');
     }
   } finally { input.close(); }
 }

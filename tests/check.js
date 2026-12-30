@@ -26,6 +26,12 @@ const confirmAll = require('./popup.js');
     if (admin) { await p.evaluate(() => { localStorage.setItem('inventory_admin', '{}'); sessionStorage.setItem('inventory_admin_session', '1'); }); await p.reload(); }
     return p;
   };
+  // French words left on an English page (language names excepted).
+  const french = p => p.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    while (walker.nextNode()) { const { nodeValue, parentElement } = walker.currentNode; if (!['SCRIPT', 'STYLE'].includes(parentElement.tagName) && /[éèàçêœ«»]|\b(le|la|les|des|une|dans|avec|pour|sur)\b/i.test(nodeValue) && nodeValue.trim() !== 'Français') found.push(nodeValue.trim()); }
+    return found;
+  });
   const text = (p, id) => p.textContent(id), count = p => p.locator('#tableBody tr').count();
   const add = async (p, article, quantity = 1) => {
     await p.fill('#articleInput', article); await p.fill('#quantityInput', String(quantity)); await p.click('#addBtn');
@@ -132,8 +138,12 @@ const confirmAll = require('./popup.js');
   same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), book.includes('s="2"><v>4</v>'), book.includes('horizontal="left"'), /Item<.*Quantity</.test(book), book.includes('Quantité')], [3, true, true, true, true, false]);
 
   // Language for the administrator
-  await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', await text(x, 'h1'), 'Settings');
+  await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', [await text(x, 'h1'), await x.title()], ['Settings', 'Settings | Inventory']);
+  same('rien en francais dans les parametres anglais', await french(x), []);
+  await x.selectOption('[name=exportLanguage]', 'fr');
   await x.evaluate(() => settingsForm.requestSubmit()); await x.waitForTimeout(50); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
+
+  await x.goto(APP); same('fichier Excel dans la langue choisie par l administrateur', /Article<.*Quantité</.test(await download(x, '#exportExcelBtn', 'fr.xlsx')), true);
 
   // One file per year
   const y = await open(APP);
@@ -420,11 +430,13 @@ const confirmAll = require('./popup.js');
   // Export and import
   const json = await download(p, '#exportBtn', 'x.json');
   same('CSV francais', await download(p, '#exportCsvBtn', 'x.csv'),
-    '\uFEFFItem;Quantity;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
+    '\uFEFFArticle;Quantité;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
   const other = await open(APP, 'en-US');
   await choose(other, json, '#modalConfirm'); await other.reload();
   same('import autre navigateur', await count(other), 3);
-  same('CSV anglais', (await download(other, '#exportCsvBtn', 'y.csv')).split('\r\n')[1], 'A1,9,Stock');
+  await other.selectOption('#languageSelect', 'en'); await add(other, 'D1'); await other.selectOption('#typeInput', 'Défectueux'); await add(other, 'D2');
+  same('rien en francais dans la page anglaise', await french(other), []);
+  same('CSV anglais', (await download(other, '#exportCsvBtn', 'y.csv')).replace('\uFEFF', '').split('\r\n').filter(l => /^(Item|A1|D2)/.test(l)), ['Item,Quantity,Type', 'A1,9,Stock', 'D2,1,Defective']);
   for (const bad of ['pas du json', 'null', { articles: [{ article: ' ', quantity: 1, type: 'Stock' }] }]) {
     await choose(p, bad); same('import refuse', await count(p), 3);
   }

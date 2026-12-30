@@ -90,6 +90,17 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "Inventaire | Saisie rapide": "Inventory | Quick entry",
+      "Paramètres | Inventaire": "Settings | Inventory",
+      "Actions sur l'inventaire": "Inventory actions",
+      "Chargement": "Loading",
+      "Navigation des paramètres": "Settings navigation",
+      "Rubriques": "Sections",
+      "http://serveur:3000": "http://server:3000",
+      "https://entreprise.sharepoint.com/sites/inventaire": "https://company.sharepoint.com/sites/inventory",
+      "Langue du fichier Excel": "Language of the Excel file",
+      "Le fichier Excel est commun : sa langue est la même pour tous. Le fichier CSV suit la langue de la personne qui l'exporte.": "The Excel file is shared: its language is the same for everyone. The CSV file uses the language of the person who exports it.",
+      "Avec le serveur, le choix de chaque personne la suit sur tous les PC. Sans serveur, il est gardé dans ce navigateur.": "With the server, each person's choice follows them on every PC. Without a server, it is kept in this browser.",
       "Rester connecté": "Stay signed in",
       "Se reconnecter": "Sign in again",
       "Fermer": "Close",
@@ -440,7 +451,7 @@
   // All French literals found in the static pages can be translated without changing layout.
   const originalText = new WeakMap();
   const originalAttributes = new WeakMap();
-  let language = 'fr';
+  let language = 'fr', pageTitle = '';
   const lookup = (key, lang = language) => translations[lang]?.[key] || translations[lang]?.[String(key).replaceAll('’', "'")] || key;
   function translateNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -469,8 +480,11 @@
     document.querySelectorAll('[data-language]').forEach(select => {
       if (select.value !== language) select.value = language;
     });
+    if (pageTitle) document.title = lookup(pageTitle);
     if (save) {
       try { localStorage.setItem('inventory_language', language); } catch {}
+      const server = window.CONFIG?.SERVER; // Kept on the server too: it follows the person on every PC.
+      if (server && (server.me || server.admin)) window.InventoryStore?.api('PUT', 'language', { language }).catch(error => console.warn('Language:', error));
     }
     document.dispatchEvent(new CustomEvent('inventory:language', {detail:{language}}));
   }
@@ -478,7 +492,8 @@
   window.InventoryI18n = {t:lookup, setLanguage, getLanguage};
   function init() {
     let saved = 'fr';
-    try { saved = localStorage.getItem('inventory_language') || window.CONFIG?.SERVER?.settings.defaultLanguage || JSON.parse(localStorage.getItem('inventory_settings_v1') || '{}').defaultLanguage || 'fr'; } catch {}
+    pageTitle = document.title;
+    try { saved = window.CONFIG?.SERVER?.language || localStorage.getItem('inventory_language') || window.CONFIG?.SERVER?.settings.defaultLanguage || JSON.parse(localStorage.getItem('inventory_settings_v1') || '{}').defaultLanguage || 'fr'; } catch {}
     setLanguage(saved, false);
     document.querySelectorAll('[data-language], [name="defaultLanguage"]').forEach(select => {
       select.addEventListener('change', () => setLanguage(select.value));

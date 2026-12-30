@@ -15,7 +15,7 @@ Version 2.6: [see what is new](NOUVEAUTES.md) (in French).
 - Save the list in the browser
 - Export to Excel: one file per year, with one tab per inventory of that year, always in English
 - Choose the folder of the Excel files (Chrome or Edge): they are saved there for each new inventory and with **Save**
-- Share between several PCs with an optional server ([server guide](server/README.md#english))
+- Share between several PCs with an optional server ([server guide](server/README.en.md))
 - Choose who can enter items: all users, or team leaders only
 - Give a team leader administration rights: regular users, inventories, catalog
 - Create users (`firstname.l`), who sign in without a password (⚙ → Users)

@@ -62,7 +62,7 @@
       reader ||= await makeReader();
     } catch (error) {
       if (mine !== session) return;
-      console.warn('Camera :', error);
+      console.warn('Camera:', error);
       stop(); say(tr(REFUSED[error.name] || 'La caméra n’a pas pu être ouverte.'));
       return;
     }

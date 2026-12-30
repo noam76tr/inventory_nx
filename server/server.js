@@ -26,8 +26,8 @@ function save(next) { // Write next to it, then rename: never a half-written fil
 async function prepare() {
   fs.mkdirSync(DATA, { recursive: true });
   if (fs.existsSync(FILE)) { db = JSON.parse(fs.readFileSync(FILE, 'utf8')); return; }
-  const password = env.ADMIN_PASSWORD || await ask('Premier demarrage. Choisissez le mot de passe administrateur');
-  if (password.length < MIN) { console.error(`Premier demarrage : definir ADMIN_PASSWORD (${MIN} caracteres minimum).`); process.exit(1); }
+  const password = env.ADMIN_PASSWORD || await ask('Premier demarrage. Choisissez le mot de passe administrateur / First start. Choose the administrator password');
+  if (password.length < MIN) { console.error(`Premier demarrage : definir ADMIN_PASSWORD (${MIN} caracteres minimum). / First start: set ADMIN_PASSWORD (at least ${MIN} characters).`); process.exit(1); }
   save({ admin: protect(password), settings: {}, users: [], inventories: {} });
 }
 
@@ -39,7 +39,7 @@ function copyTo(name) {
   fs.mkdirSync(BACKUPS, { recursive: true });
   const file = path.join(BACKUPS, name), content = JSON.stringify(db);
   fs.writeFileSync(file + '.tmp', content, { mode: 0o600 });
-  if (fs.readFileSync(file + '.tmp', 'utf8') !== content) throw new Error('copie differente');
+  if (fs.readFileSync(file + '.tmp', 'utf8') !== content) throw new Error('copy differs');
   fs.renameSync(file + '.tmp', file);
 }
 function daily() {
@@ -49,7 +49,7 @@ function daily() {
     const files = fs.readdirSync(BACKUPS).filter(file => DAILY.test(file)).sort();
     for (const file of files.slice(0, -KEPT)) fs.unlinkSync(path.join(BACKUPS, file));
     backup = { last: day(), count: Math.min(files.length, KEPT), failed: false };
-  } catch (error) { console.error('Sauvegarde automatique impossible :', error.message); backup = { ...backup, failed: true }; }
+  } catch (error) { console.error('Sauvegarde automatique impossible / Automatic backup failed:', error.message); backup = { ...backup, failed: true }; }
 }
 
 /* ---- Rules */
@@ -144,15 +144,19 @@ const secretOf = login => db.passwords && Object.hasOwn(db.passwords, login) ? d
 const passwordStates = () => Object.fromEntries(db.users.map(({ login }) => [login, !secretOf(login) ? 'none' : secretOf(login).temporary ? 'temporary' : 'chosen']));
 const NOBODY = protect(code()); // Same response time for an unknown login.
 const strong = value => { if (typeof value !== 'string' || value.length < MIN || value.length > 200) throw new Refused(400, 'weak'); return value; };
-// The password follows the person whose login changes; it disappears with them.
+// Language chosen by each person; ADMIN: administrator without a user login (a login always contains a dot).
+const ADMIN = 'admin', languageOf = login => db.languages && Object.hasOwn(db.languages, login) ? db.languages[login] : '';
+// The password and the language follow the person whose login changes; they disappear with them.
 function follow(users) {
-  const passwords = {}, logins = new Set(users.map(user => user.login)), before = new Set(db.users.map(user => user.login));
+  const passwords = {}, languages = {}, logins = new Set(users.map(user => user.login)), before = new Set(db.users.map(user => user.login));
   for (const user of users) {
     const old = before.has(user.login) ? user : db.users.find(item => !logins.has(item.login) && samePerson(item, user));
     if (old && secretOf(old.login)) passwords[user.login] = secretOf(old.login);
+    if (old && languageOf(old.login)) languages[user.login] = languageOf(old.login);
     if (old && old.login !== user.login) for (const session of sessions.values()) if (session.login === old.login) session.login = user.login;
   }
-  return passwords;
+  if (languageOf(ADMIN)) languages[ADMIN] = languageOf(ADMIN);
+  return { passwords, languages };
 }
 
 /* ---- Sessions: in memory, lost on restart. One cookie per browser, so one session for all its tabs.
@@ -239,6 +243,12 @@ const routes = {
     if (Number.isFinite(body.idle) && body.idle !== null) session.active = Math.max(session.active, Date.now() - Math.max(0, body.idle));
     return { left: session.active + idleLimit() - Date.now() };
   },
+  'PUT language'({ body, session, known }) {
+    known();
+    if (!['fr', 'en'].includes(body.language)) throw new Refused(400, 'invalid');
+    save({ ...db, languages: { ...db.languages, [session.login || ADMIN]: body.language } });
+    return {};
+  },
   'GET sessions'({ session, admin }) {
     admin();
     const now = Date.now();
@@ -288,8 +298,7 @@ const routes = {
     const all = may('users'); fresh(body.revision, revision('users'));
     const users = checkUsers(body.users);
     if (!all) onlyPlainUsers(users);
-    const passwords = follow(users);
-    save({ ...db, users, passwords, ...next('users') });
+    save({ ...db, users, ...follow(users), ...next('users') });
     for (const session of [...sessions.values()]) if (session.login && !users.some(user => user.login === session.login && user.active)) end(session, 'off');
     return { revision: revision('users'), passwords: passwordStates() };
   },
@@ -325,7 +334,7 @@ function boot(request) { // Replaces config.js: starting state of the page.
   const session = sessionOf(request), closed = !session && ended.get(tokenOf(request)), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   if (session) session.seen = Date.now();
   const manages = session?.admin || (user && rightsOf(user).includes('users'));
-  const server = { minute: MINUTE, ended: closed ? { reason: closed.reason, at: closed.at, login: ['replaced', 'idle'].includes(closed.reason) ? closed.login : '' } : null, passwords: manages ? passwordStates() : {}, backup: session?.admin ? backup : null, me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
+  const server = { language: user ? languageOf(user.login) : session?.admin ? languageOf(ADMIN) : '', minute: MINUTE, ended: closed ? { reason: closed.reason, at: closed.at, login: ['replaced', 'idle'].includes(closed.reason) ? closed.login : '' } : null, passwords: manages ? passwordStates() : {}, backup: session?.admin ? backup : null, me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
     users: session?.admin || user?.role === 'leader' ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
     catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision, usersRevision: revision('users'), listRevision: revision('list') };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;
@@ -385,6 +394,6 @@ async function handle(request, response) {
 prepare().then(() => {
   daily(); setInterval(daily, 600e3).unref(); setInterval(sweep, 60e3).unref();
   http.createServer((request, response) => handle(request, response).catch(error => { console.error(error); response.destroy(); }))
-    .listen(PORT, HOST, function () { console.log(`Inventaire : http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${this.address().port}`); })
-    .on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Le port ${PORT} est deja utilise : le serveur est peut-etre deja demarre.` : error.message); process.exit(1); });
-}).catch(error => { console.error('Demarrage impossible :', error.message); process.exit(1); });
+    .listen(PORT, HOST, function () { console.log(`Inventaire / Inventory : http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${this.address().port}`); })
+    .on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Le port ${PORT} est deja utilise : le serveur est peut-etre deja demarre. / Port ${PORT} is already in use: the server may already be running.` : error.message); process.exit(1); });
+}).catch(error => { console.error('Demarrage impossible / Cannot start:', error.message); process.exit(1); });

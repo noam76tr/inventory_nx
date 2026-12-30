@@ -35,7 +35,7 @@
       if (!data || data.version === synced()) return false;
       // First time: also keep the users already created on this PC, until the administrator sends them.
       return synced() ? await keep(data.users, data.version) : await keep(users.merge(data.users, users.list()).users);
-    } catch (error) { console.warn('Utilisateurs partages :', error); return false; }
+    } catch (error) { console.warn('Shared users:', error); return false; }
   }
   // Administrator, after choosing the folder: combine both lists and send them. Returns the changed logins, or null if nothing is shared.
   async function join() {
@@ -64,7 +64,7 @@
       localStorage.setItem(SYNC, await write(folder, list));
       return await users.save(list) ? '' : users.problem();
     } catch (error) {
-      console.warn('Utilisateurs partages :', error);
+      console.warn('Shared users:', error);
       return 'Non enregistré : le dossier partagé n’est pas accessible.';
     }
   }

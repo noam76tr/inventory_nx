@@ -17,7 +17,7 @@
   };
   const required = ['article', 'quantity', 'type', 'table', 'add'];
   if (required.some(key => !el[key])) {
-    console.error('Inventaire : elements HTML requis manquants.');
+    console.error('Inventory: required HTML elements are missing.');
     return;
   }
 
@@ -30,7 +30,7 @@
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
     defaultQuantity: '1', autoSave: true, quickSearch: true, allowEdit: true,
     confirmDelete: true, confirmReset: true, freeEntry: true,
-    defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, 
+    defaultLanguage: 'fr', exportLanguage: 'en', focusArticle: true, autoAddScan: false, 
     primaryColor: '#2563eb', stockColor: '#ecfdf3',
     defectColor: '#fff1f2', selectedColor: '#dbeafe'
   };
@@ -47,7 +47,7 @@
       const value = InventoryStore.getItem(key);
       return value === null ? fallback : JSON.parse(value);
     } catch (error) {
-      console.warn('Lecture locale impossible :', key, error);
+      console.warn('Cannot read the storage:', key, error);
       return fallback;
     }
   }
@@ -57,7 +57,7 @@
       if (key === currentStorageKey()) { InventoryBackup.schedule(); showBackup(); }
       return true;
     } catch (error) {
-      console.warn('Sauvegarde locale impossible :', error);
+      console.warn('Cannot write the storage:', error);
       showStatus('Impossible de sauvegarder localement. Vérifiez le stockage du navigateur.');
       return false;
     }
@@ -71,7 +71,7 @@
     if (!el.backup || !backup || InventoryStore.server) return;
     const saved = readJSON(EXPORTED, null), parts = [];
     if (rows.length) parts.push(tr(saved?.id === activeInventoryId && saved.mark === mark() ? 'Tout est dans Excel.' : 'Pas encore dans Excel.'));
-    if (backup.kind === 'done') parts.push(tr('Copie de secours : {time}').replace('{time}', backup.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+    if (backup.kind === 'done') parts.push(tr('Copie de secours : {time}').replace('{time}', backup.time.toLocaleTimeString(InventoryI18n.getLanguage(), { hour: '2-digit', minute: '2-digit' })));
     else if (backup.kind === 'refused') parts.push(tr('Pas de copie de secours : accès au dossier refusé. Rechargez la page pour l’autoriser.'));
     else if (backup.kind === 'failed') parts.push(tr('La copie de secours a échoué : vérifiez que le dossier existe encore.'));
     else if (backup.kind === 'none' && rows.length) parts.push(tr(InventoryFiles.supported() ? 'Pas de copie de secours : cliquez sur Dossier Excel pour choisir un dossier.' : 'Pas de copie de secours avec ce navigateur : utilisez Chrome ou Edge.'));
@@ -342,8 +342,8 @@ async function reset() {
       const text = String(value);
       return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
-    const lines = [['Article', 'Quantité', 'Type'].map(InventoryFiles.english),
-      ...rows.map(row => [csvArticle(row.article), row.quantity, InventoryFiles.english(row.type)])]; // In the language of the person who exports.
+    const lines = [['Article', 'Quantité', 'Type'].map(tr),
+      ...rows.map(row => [csvArticle(row.article), row.quantity, tr(row.type)])]; // In the language of the person who exports.
     // The leading BOM lets Excel read accents correctly.
     InventoryFiles.download('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
     showStatus('Export CSV terminé.');

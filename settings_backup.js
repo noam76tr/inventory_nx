@@ -133,7 +133,7 @@
       showCounts([['Fichier', file.counts]]); $('restoreFull').hidden = true;
       if (bad) say('Sauvegarde enregistrée dans Téléchargements : {title}. Attention, {n} élément(s) illisible(s) n’ont pas pu être copiés.', { title, n: bad });
       else say('Sauvegarde enregistrée dans Téléchargements : {title}. Cliquez maintenant sur « Vérifier une sauvegarde » et choisissez ce fichier.', { title });
-    } catch (error) { console.warn('Sauvegarde :', error); say('La sauvegarde n’a pas pu être faite.'); }
+    } catch (error) { console.warn('Backup:', error); say('La sauvegarde n’a pas pu être faite.'); }
   });
   for (const id of ['checkFull', 'chooseFull']) $(id).addEventListener('click', () => $('fullFile').click());
   $('restoreFull').addEventListener('click', restore);

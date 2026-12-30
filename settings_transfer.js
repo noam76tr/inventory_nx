@@ -23,8 +23,8 @@
     try {
       if (!await InventoryFiles.allowed(folder)) throw new Error('refused');
       await InventoryFiles.write(folder, FILE, JSON.stringify(content(), null, 2));
-      showState('Copie automatique de la configuration dans le dossier Excel : {time}', new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    } catch (error) { console.warn('Configuration :', error); showState('La configuration n’a pas pu être copiée dans le dossier Excel.'); }
+      showState('Copie automatique de la configuration dans le dossier Excel : {time}', new Date().toLocaleTimeString(InventoryI18n.getLanguage(), { hour: '2-digit', minute: '2-digit' }));
+    } catch (error) { console.warn('Configuration:', error); showState('La configuration n’a pas pu être copiée dans le dossier Excel.'); }
   }
   document.addEventListener('inventory:changed', () => { queue = queue.then(write); });
   const essence = data => JSON.stringify([InventorySettings.clean(data.settings), users.clean(data.users), data.catalog, data.inventory]);
@@ -86,7 +86,7 @@
     const data = parse(await file.text());
     $('configFile').value = '';
     if (data?.type !== 'inventory-config') { say('Ce fichier n’est pas une configuration exportée par l’application.'); return; }
-    try { const problem = await bring(data); if (problem) say(problem); else location.reload(); } catch (error) { console.warn('Configuration :', error); say('La configuration n’a pas pu être importée entièrement. Recommencez.'); }
+    try { const problem = await bring(data); if (problem) say(problem); else location.reload(); } catch (error) { console.warn('Configuration:', error); say('La configuration n’a pas pu être importée entièrement. Recommencez.'); }
   });
   document.addEventListener('inventory:language', () => say(lastMessage));
   try { say(sessionStorage.getItem(FLASH) || ''); sessionStorage.removeItem(FLASH); } catch {}

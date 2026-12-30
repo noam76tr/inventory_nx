@@ -3,7 +3,6 @@
 (() => {
   'use strict';
   const PREFIX = 'inventory_data:', WRITTEN = 'inventory_files', XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  const english = text => InventoryI18n.t(text, 'en');
   const parse = text => { try { return JSON.parse(text); } catch { return null; } };
   const valid = row => row && typeof row.article === 'string' && Number(row.quantity) > 0 && InventorySync.TYPES.includes(row.type);
   const order = (a, b) => a.localeCompare(b, undefined, { numeric: true });
@@ -40,11 +39,13 @@
   const yearShown = (live, team) => yearOf(inventories(live, team).find(item => item.id === InventoryList.tabOf(live.id)) || live);
   const years = live => [...new Set(inventories(live).filter(item => item.rows.length).map(yearOf))].sort().reverse();
   function workbook(year, live, team) {
+    const settings = parse(InventoryStore.getItem('inventory_settings_v1')) || {};
+    const word = text => InventoryI18n.t(text, settings.exportLanguage === 'fr' ? 'fr' : 'en');
     const list = inventories(live, team).filter(item => yearOf(item) === year);
-    const header = ['Article', 'Quantité', 'Type'].map(english);
-    const sheets = list.map(({ id, rows }) => ({ name: id, rows: [header, ...rows.map(row => [row.article, Number(row.quantity), english(row.type)])] }));
+    const header = ['Article', 'Quantité', 'Type'].map(word);
+    const sheets = list.map(({ id, rows }) => ({ name: id, rows: [header, ...rows.map(row => [row.article, Number(row.quantity), word(row.type)])] }));
     const shown = InventoryList.tabOf(live ? live.id : InventoryList.data().current);
-    const pattern = String(parse(InventoryStore.getItem('inventory_settings_v1'))?.excelName || 'inventaire_{annee}').replace(/\.xlsx$/i, '');
+    const pattern = String(settings.excelName || 'inventaire_{annee}').replace(/\.xlsx$/i, '');
     const name = (pattern.includes('{annee}') ? pattern : `${pattern}_{annee}`).replaceAll('{annee}', year).replace(/[\\/:*?"<>|\x00-\x1F]/g, '_');
     return { name: `${name}.xlsx`, count: sheets.length, filled: list.some(item => item.rows.length), build: () => InventoryExcel.build(sheets, Math.max(0, list.findIndex(item => item.id === shown))) };
   }
@@ -122,7 +123,7 @@
       try { localStorage.setItem(WRITTEN, JSON.stringify({ ...parse(localStorage.getItem(WRITTEN)), [book.name]: { size: file.size, time: file.lastModified } })); } catch {}
       return [copy ? '{file} enregistré dans le dossier « {folder} ». L’ancien fichier avait été modifié : il est gardé sous le nom {copy}.' : '{file} enregistré dans le dossier « {folder} ».', { file: book.name, folder: directory.name, copy }, true];
     } catch (error) {
-      console.warn('Excel :', error);
+      console.warn('Excel:', error);
       return ['{file} n’a pas pu être enregistré. Fermez-le dans Excel et vérifiez que le dossier « {folder} » existe encore, puis recommencez.', { file: book.name, folder: directory.name }];
     }
   }
@@ -131,12 +132,12 @@
   async function save(year, live, evenEmpty = false) {
     let team;
     try { team = await InventoryBackup.team(); }
-    catch (error) { console.warn('Dossier partage :', error); return { text: InventoryI18n.t('Excel non enregistré : les listes des autres PC n’ont pas pu être lues. Vérifiez l’accès au dossier partagé, puis recommencez.'), ok: false }; }
+    catch (error) { console.warn('Shared folder:', error); return { text: InventoryI18n.t('Excel non enregistré : les listes des autres PC n’ont pas pu être lues. Vérifiez l’accès au dossier partagé, puis recommencez.'), ok: false }; }
     const wanted = year || yearShown(live, team), book = workbook(wanted, live, team);
     if (!book.filled && !evenEmpty) return null;
     const reply = await toFolder(book, team), ok = reply[2] === true;
     if (ok && InventoryBackup.shared()) await InventoryBackup.now(); // The other PCs will know that this file comes from the application.
     return { text: [text(reply), ok ? InventoryBackup.describe(team) : ''].filter(Boolean).join(' '), ok, name: book.name, year: wanted };
   }
-  window.InventoryFiles = { english, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
+  window.InventoryFiles = { years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
 })();

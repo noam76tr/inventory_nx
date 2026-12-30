@@ -48,9 +48,11 @@ async function passwords() {
   same('ancien code refuse', await other.short('POST', 'sign-in', { login: 'lea.r', password: code }), '401 unknown');
   const raw = fs.readFileSync(path.join(dir, 'inventory.json'), 'utf8');
   same('jamais en clair', [raw.includes('le mien 1'), raw.includes(code), raw.includes('motdepasse1'), JSON.stringify(await admin.boot()).match(/hash|salt/)], [false, false, false, null]);
+  // Language: one per person, on every PC
+  same('langue enregistree', [await lea.short('PUT', 'language', { language: 'en' }), await lea.short('PUT', 'language', { language: 'de' }), await other.short('PUT', 'language', { language: 'en' }), await admin.short('PUT', 'language', { language: 'fr' }), (await lea.boot()).language, (await admin.boot()).language, (await other.boot()).language], [200, '400 invalid', '401 sign-in', 200, 'en', 'fr', '']);
   // Login change, team leader, deletion
   await admin('PUT', 'users', { users: [{ ...LEA, login: 'lea.roy' }, MARC, CHEF] });
-  same('le mot de passe suit le nouveau nom', [await lea.short('GET', 'rows?id=X'), (await admin.boot()).passwords['lea.roy']], [200, 'chosen']);
+  same('le mot de passe et la langue suivent le nouveau nom', [(await lea.boot()).language, await lea.short('GET', 'rows?id=X'), (await admin.boot()).passwords['lea.roy']], ['en', 200, 'chosen']);
   const chefCode = (await admin('POST', 'users/password', { login: 'eli.d' })).code; await chef('POST', 'sign-in', { login: 'eli.d', password: chefCode, newPassword: 'chef chef' });
   same('chef : seulement les simples utilisateurs', [await chef.short('POST', 'users/password', { login: 'marc.p' }), await chef.short('POST', 'users/password', { login: 'eli.d' }), await lea.short('POST', 'users/password', { login: 'marc.p' }), await chef.short('GET', 'sessions')], [200, '403 rights', '401 admin', '401 admin']);
   await admin('POST', 'users/password', { login: 'lea.roy' });
