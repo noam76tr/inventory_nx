@@ -62,5 +62,9 @@ for (const name of scripts) check(`${name} : texte sans traduction`, [...new Set
 const slots = text => (text.match(/\{\w+\}/g) || []).sort().join();
 for (const [lang, table] of Object.entries({ en, fr })) check(`${lang} : traduction vide ou valeur oubliee`, Object.entries(table || {}).filter(([key, value]) => !value.trim() || slots(key) !== slots(value)).map(([key]) => key));
 
+// Every guide exists in both languages, with the same titles, lists and tables.
+const shape = text => ['^#{1,4} ', '^\\s*(-|\\d+\\.) ', '^\\|'].map(pattern => (text.match(new RegExp(pattern, 'gm')) || []).length).join('/');
+for (const name of ['README', 'INSTALLATION', 'NOUVEAUTES', 'server/README']) check(`${name} : guides differents`, shape(read(`${name}.md`)) === shape(read(`${name}.en.md`)) ? [] : [`${shape(read(`${name}.md`))} / ${shape(read(`${name}.en.md`))}`]);
+
 console.log(failed ? `${failed} echec(s) sur ${total}` : `OK ${total}/${total}`);
 process.exit(failed ? 1 : 0);

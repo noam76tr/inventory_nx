@@ -12,7 +12,7 @@
     });
     const data = await response.json().catch(() => ({}));
     if (response.status === 401 && server && (server.me || server.admin) && (['ended', 'other', 'sign-in'].includes(data.error) || (server.admin && data.error === 'admin'))) leave();
-    if (!response.ok) throw Object.assign(new Error(data.error || 'server'), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(data.error || 'server'), { status: response.status, data });
     return data;
   }
 

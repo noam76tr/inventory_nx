@@ -19,16 +19,16 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 
 **Writing**
 - Targeted edits, never regenerate a file. Reuse existing functions. No unrelated refactoring.
-- Group independent commands in one call, and all edits of a change before running the check once.
-- Keep CSS one rule per line and avoid lines over 300 characters: one match must not print a whole file.
+- Group independent commands and edits before running the checks once.
+- CSS: one rule per line. Avoid lines over 300 characters.
 
 **Checking**
-- `node tests/check.js` (PC mode), `tests/server.js` (server) and `tests/sessions.js` (sessions, passwords, transfer)
-  print only failures: run the three in parallel. Extend them instead of writing throwaway scripts.
-- Screenshot only for a visual change: one, `deviceScaleFactor: 1`.
+- `node tests/check.js` (PC mode), `server.js`, `sessions.js` (passwords, transfer), `sources.js` (catalogue sources) and
+  `i18n.js` (missing translations, guides) print only failures: run the five in parallel. Extend them instead of writing throwaway scripts.
+- Screenshot only for a visual change: one.
 
 **Answering**
-- Result first, short. No code, no recap of earlier messages, no option list when one choice is clearly better.
+- Result first, short. No code, no recap, no option list when one choice is clearly better.
 - Keep this file under 9.5 KB: replace outdated lines, don't pile up. No history here (that is `git log`).
 
 ## File map
@@ -44,10 +44,11 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
 | `excel_files.js` | `InventoryFiles`: yearly workbook, chosen folder (IndexedDB handle, Chrome/Edge, HTTPS or `file:`), download |
 | `backup.js` | `InventoryBackup`: PC mode, JSON copy of lists + catalog in the chosen folder, offered again when the folder is chosen. Shared folder (`sharedFolder`): the Excel combines every PC's `shared` copy; those are never restored (double count) |
-| `shared_users.js` | `InventorySharedUsers`: user list in the shared folder; that file is the reference, the admin writes it |
+| `shared_users.js` | `InventorySharedUsers`: user list in the shared folder (the reference, written by the admin) |
 | `settings_transfer.js` | Export / import of the configuration (no counted items, no password), and its automatic copy in the chosen folder |
 | `camera.js` | Phone camera as barcode reader; loads `zxing.min.js` (vendored, never read it) when the browser has no `BarcodeDetector` |
-| `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes, CSV reading / its management in the settings |
+| `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes / its management in the settings. `catalog_csv.js`: CSV reading, shared with the server |
+| `settings_source.js`, `server/catalog_source.js`, `server/sources/` | Catalogue from a server file or Priority: one file per platform. `tests/fake_priority.js`: fake Priority |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
 | `config.js` | `CONFIG`: default inventory id, `SERVER` (`null` = PC mode; the server sends its own version) |
@@ -55,18 +56,17 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `popup.js` | `InventoryPopup` (`ask`, `input`, `tell`, `open`): the only popup, style in `users.css`. Never `alert`/`confirm`/`prompt` |
 | `session.js` / `settings_sessions.js` | Server mode: life signs, idle warning, closed-session message / signed-in list |
 | `transfer.js` / `settings_backup.js` | Full PC backup and its import (`plan`), shared with the server / its settings section |
-| `server/server.js`, `passwords.js` | API, sessions, static files; `server/README.md` is the IT note (FR + EN) |
-| `README.md` / `README.en.md` | User docs, FR and EN: same content, change both |
+| `server/server.js`, `passwords.js` | API, sessions, static files; `server/README.md` is the IT note |
+| `README`, `INSTALLATION`, `NOUVEAUTES`, `server/README` | `.md` = FR, `.en.md` = EN: same content, change both |
 
-`appV1_2_corrige.js`: storage `readJSON` `writeJSON` `persist` · form `validateForm` `addOrUpdate` `startEdit` `clearForm` ·
-list `render` `deleteRow` `reset` `showConfirm` · files `exportJSON` `exportCSV` `csvArticle` `exportExcel` `openFolder` `importJSON` ·
-start `applySettings` `loadInventory` `cleanRows` `bindSignIn` `init`.
+`appV1_2_corrige.js`: `readJSON` `writeJSON` `persist` · `validateForm` `addOrUpdate` `startEdit` · `render` `deleteRow` `reset` ·
+`exportCSV` `exportExcel` `importJSON` · `applySettings` `loadInventory` `cleanRows` `bindSignIn` `init`.
 
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
 - `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
 - `inventory_list`: `{ current, items: [{ id, name, status, tab? }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
-- `inventory_catalog`: `{ mode, items: [{ article, name, barcode }] }`, mode `warn` (default) / `block` / `off`
+- `inventory_catalog`: `{ mode, items: [{ article, name, barcode, inactive? }] }`, mode `warn` (default) / `block` / `off`
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
 - `inventory_users`: `[{ first, last, login, role, active, rights? }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
 - sessionStorage `inventory_session` (login) and `inventory_admin_session`: end with the tab
@@ -86,7 +86,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - `type` is stored as `Stock` or `Défectueux`; only the display is translated.
 - JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = current list only.
   Excel = one file per year (`excelName`, `{annee}`), one tab per inventory, rebuilt in full each time. Neither is re-importable.
-  Excel and CSV content is always in English. A folder file changed by someone else is copied before being replaced.
+  CSV: language of the person. Excel (shared): setting `exportLanguage` (`en` by default). A folder file changed by someone else is copied before being replaced.
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
 - Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.
@@ -105,10 +105,12 @@ Never rename a key or change the row shape without a migration: users would lose
   Forgotten password: remove `inventory_admin` from localStorage (never clear the site data: inventories are there).
 - Server mode: every rule must also be checked in `server/server.js` (never trust the browser). Quantities travel as
   differences so that two people can count the same item. A new public file must be added to `PAGES`.
+- Catalogue source: read-only (GET), never deletes (`inactive`), never touches rows, keeps the last list on failure. Credentials only in
+  `identifiants.json` (data folder): never in `db`, a reply, a log or a backup.
+- Language: `db.languages` per login (server), else `inventory_language`. Code comments in English.
 - `useServer` + `serverUrl` (PC mode): the entry page redirects to the server, or locks if it does not answer.
 
 ## Not built yet
 Company SQL database through the server: waiting for the IT answers listed in `server/README.md`.
-Shown disabled with a `<em class="soon">Bientôt</em>` badge. When building one, remove `disabled` and the badge, and
-adjust the counts in `tests/check.js`: SharePoint,
-PDF export, Spanish/German/Hebrew. Also the disabled send button (`#sendBtn`) of the entry page.
+Shown disabled with a `<em class="soon">` badge. When building one, remove both and
+adjust `tests/check.js`: SharePoint, PDF export, Spanish/German/Hebrew, send button (`#sendBtn`).

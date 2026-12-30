@@ -33,6 +33,7 @@ Then open `http://server-name:3000/settings_multilingue.html` to create the user
 | `PORT` | `3000` | Port |
 | `DATA_DIR` | `server/data` | Data folder |
 | `BACKUP_DIR` | `server/data/sauvegardes` | Daily copies (preferably on another disk) |
+| `CATALOG_DIR` | `server/data/catalogue` | Folder of the CSV catalog, if the source is "File on the server" |
 | `SECURE_COOKIE` | `false` | `true` if the site uses HTTPS |
 
 ## Before going live
@@ -45,6 +46,18 @@ Then open `http://server-name:3000/settings_multilingue.html` to create the user
 - **One instance** at a time per data folder. Designed for a small team.
 - **Sessions**: one per account, 12 hours at most, closed after inactivity (30 minutes by default), lost on restart.
 - **Forgotten administrator password**: stop the server, then double-click `server/nouveau_mot_de_passe_admin.bat` (or run `node server/reset-admin.js`). Data does not change.
+
+## Catalog from a file on the server or from Priority
+
+Settings: ⚙ → Item catalog, as administrator.
+
+- **File**: a CSV `Item ; Name ; Barcode` in `CATALOG_DIR`. Only the file name is chosen in the application.
+- **Priority**: read-only (GET requests of the OData REST API). HTTPS is required, except on the machine itself.
+- **To be prepared by IT**: service address (up to `tabula.ini`), company, access token (PAT) of an account limited to reading, form open to the API (`LOGPART` at first), field names, and network access from the server to Priority.
+- **Credentials**: in `identifiants.json`, in the data folder. They are neither hashed nor encrypted, because the server must send them to Priority: restrict access to this folder. They are not in the backups, the logs or the page. They are forgotten if the address changes.
+- **Internal certificate**: if it is not recognized, start Node.js with `NODE_EXTRA_CA_CERTS`.
+- **Refused credentials**: automatic synchronization stops at once, so that the Priority account is not locked.
+- **Size**: 50,000 items at most, inactive items included.
 
 ### Using a company database (not built yet)
 

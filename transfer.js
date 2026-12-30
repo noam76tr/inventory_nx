@@ -41,7 +41,7 @@
     const found = new Map();
     for (const item of array(object(catalog).items)) {
       const article = text(object(item).article, 200).toUpperCase();
-      if (article && !found.has(article)) found.set(article, { article, name: text(item.name, 200), barcode: text(item.barcode, 100).toUpperCase() });
+      if (article && !found.has(article)) found.set(article, { article, name: text(item.name, 200), barcode: text(item.barcode, 100).toUpperCase(), ...(item.inactive === true ? { inactive: true } : {}) });
     }
     return { mode: MODES.includes(object(catalog).mode) ? catalog.mode : 'warn', items: [...found.values()] };
   }

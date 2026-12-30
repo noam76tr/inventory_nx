@@ -1,4 +1,5 @@
 /* List of known items: window.InventoryCatalog. { mode, items: [{ article, name, barcode, inactive? }] }
+   inactive: no longer in the source; kept, not suggested, can still be counted.
    mode: an unknown number is accepted silently (off), flagged (warn) or refused (block). Without items, nothing is checked. */
 (() => {
   'use strict';
@@ -25,6 +26,7 @@
     const wanted = code(text), found = [];
     if (!wanted) return found;
     for (const item of data.items) {
+      if (item.inactive) continue;
       if (item.article.includes(wanted) || item.name.toUpperCase().includes(wanted)) found.push(item);
       if (found.length === max) break;
     }
@@ -35,8 +37,9 @@
     const next = new Map(items.map(item => [item.article, { ...item }]));
     const owner = new Map(items.filter(item => item.barcode).map(item => [item.barcode, item.article]));
     let conflicts = 0;
-    for (const { article, name, barcode } of added) {
+    for (const { article, name, barcode, inactive } of added) {
       const item = next.get(article) || { article, name: '', barcode: '' };
+      if (inactive) item.inactive = true; else delete item.inactive; // Saved or imported again by hand: in use again.
       if (name) item.name = name;
       if (barcode && barcode !== item.barcode) {
         if (owner.has(barcode)) conflicts++;
@@ -46,30 +49,12 @@
     }
     return { items: [...next.values()].sort((a, b) => a.article.localeCompare(b.article, undefined, { numeric: true })), conflicts };
   }
-  const entry = (article, name, barcode) => ({ article: code(article).slice(0, 200), name: String(name || '').trim().slice(0, 200), barcode: code(barcode).slice(0, 100) });
-
-  // CSV: Item ; Name ; Barcode (semicolon, comma or tab, optional title row).
-  function parseCSV(text) {
-    const clean = text.replace(/^\uFEFF/, ''), first = clean.split(/\r?\n/, 1)[0];
-    const separator = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
-    const lines = [[]];
-    let value = '', quoted = false;
-    const end = () => { lines[lines.length - 1].push(value.replace(/^="?|"$/g, '')); value = ''; };
-    for (let i = 0; i < clean.length; i++) {
-      const char = clean[i];
-      if (quoted) { if (char !== '"') value += char; else if (clean[i + 1] === '"') { value += '"'; i++; } else quoted = false; }
-      else if (char === '"' && !value) quoted = true;
-      else if (char === separator) end();
-      else if (char === '\n') { end(); lines.push([]); }
-      else if (char !== '\r') value += char;
-    }
-    end();
-    if (/^(article|item|r[ée]f[ée]rence|num[ée]ro|code)/i.test((lines[0][0] || '').trim()) && !/\d/.test(lines[0][0])) lines.shift();
-    return lines.map(([article, name, barcode]) => entry(article, name, barcode)).filter(item => item.article);
-  }
+  const { entry, parseCSV } = window.InventoryCatalogCsv;
   window.InventoryCatalog = {
     MODES, save, find, suggest, merge, entry, parseCSV,
     data: () => data,
+    inactive: article => articles.get(article)?.inactive === true,
+    managed: () => Boolean(server && server.catalogManaged), // Filled by the server from another source.
     unknown: article => data.items.length > 0 && data.mode !== 'off' && !articles.has(article),
     blocks: () => data.items.length > 0 && data.mode === 'block'
   };

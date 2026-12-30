@@ -5,7 +5,7 @@
 Application web de saisie rapide d'inventaire, en français et en anglais.
 Elle fonctionne directement dans le navigateur, sans rien installer.
 
-Version 2.6 : [voir les nouveautés](NOUVEAUTES.md).
+Version 2.6 : [voir les nouveautés](NOUVEAUTES.md) · [installer, transférer, revenir en arrière](INSTALLATION.md).
 
 ## Fonctions
 
@@ -13,7 +13,7 @@ Version 2.6 : [voir les nouveautés](NOUVEAUTES.md).
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, toujours en anglais
+- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, en français ou en anglais (⚙ → Exports)
 - Choisir le dossier des fichiers Excel (Chrome ou Edge) : ils y sont enregistrés à chaque nouvel inventaire et avec **Sauvegarder**
 - Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
 - Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe
@@ -25,6 +25,7 @@ Version 2.6 : [voir les nouveautés](NOUVEAUTES.md).
 - Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
 - Tenir la liste des articles connus (⚙ → Catalogue articles) : propositions pendant la saisie, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
 - Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
+- Avec le serveur : remplir le catalogue depuis un fichier du serveur ou depuis Priority, en lecture seule (⚙ → Catalogue articles)
 - Avec le serveur : mot de passe par utilisateur, une session par compte, déconnexion automatique, liste des personnes connectées et sauvegarde quotidienne
 - Faire une sauvegarde complète d'un PC, la vérifier, la restaurer et l'importer sur le serveur (⚙ → Sauvegarde et transfert)
 - Garder une copie de secours automatique des listes dans le dossier Excel (sans serveur), et la reprendre
@@ -69,7 +70,8 @@ Ils ne sont jamais envoyés sur GitHub. Avec le serveur, ils sont enregistrés d
 | `backup.js` | Copie de secours automatique dans ce dossier |
 | `users.js`, `settings_users.js`, `users.css` | Utilisateurs, administrateur et connexion |
 | `i18n.js` | Traductions français / anglais |
-| `README.md` / `README.en.md` | Présentation en français / en anglais |
+| `catalog_csv.js`, `settings_source.js` | Lecture d'un catalogue CSV, source du catalogue |
+| `README.md`, `INSTALLATION.md`, `NOUVEAUTES.md` | Présentation, installation et nouveautés (en anglais : `.en.md`) |
 | `config.js`, `store.js`, `sync.js` | Enregistrement sur ce PC ou sur le serveur |
 | `server/` | Serveur optionnel et sa notice |
 | `tests/` | Vérifications automatiques (nécessitent Playwright) |

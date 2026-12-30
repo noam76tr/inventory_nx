@@ -2,17 +2,18 @@
 'use strict';
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { TYPES, apply, capital, samePerson } = require('../sync.js'), transfer = require('../transfer.js');
-const { ask, protect, matches, code, MIN } = require('./passwords.js');
+const { ask, protect, matches, code, MIN } = require('./passwords.js'), problem = require('./sources/problem.js');
 
 const env = process.env, ROOT = path.join(__dirname, '..');
 const PORT = Number(env.PORT || 3000), HOST = env.HOST || '127.0.0.1', DATA = env.DATA_DIR || path.join(__dirname, 'data');
 const FILE = path.join(DATA, 'inventory.json'), DEFAULT_ID = 'INV-2026-12-08';
 const MAX_BODY = 5e6, MAX_IMPORT = 60e6, SESSION_MS = 12 * 3600e3;
 const MINUTE = Number(env.MINUTE_MS) || 60e3; // Shortened only by the tests.
+const source = require('./catalog_source.js')({ folder: env.CATALOG_DIR || path.join(DATA, 'catalogue'), secrets: path.join(DATA, 'identifiants.json') });
 const BACKUPS = env.BACKUP_DIR || path.join(DATA, 'sauvegardes'), KEPT = 30;
 // Only these files are public.
 const PAGES = Object.fromEntries(['index.html', 'settings_multilingue.html', 'style_statut_titre.css', 'settings.css', 'users.css', 'i18n.js', 'popup.js', 'session.js', 'settings_sessions.js', 'transfer.js', 'settings_backup.js',
-  'sync.js', 'store.js', 'excel.js', 'excel_files.js', 'backup.js', 'shared_users.js', 'settings_transfer.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'catalog.js', 'camera.js', 'zxing.min.js', 'settings_catalog.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
+  'sync.js', 'store.js', 'excel.js', 'excel_files.js', 'backup.js', 'shared_users.js', 'settings_transfer.js', 'theme.js', 'inventories.js', 'settings_inventories.js', 'catalog_csv.js', 'catalog.js', 'settings_source.js', 'camera.js', 'zxing.min.js', 'settings_catalog.js', 'users.js', 'appV1_2_corrige.js', 'settings_multilingue.js', 'settings_users.js'].map(name => ['/' + name, name]));
 PAGES['/'] = 'index.html';
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
@@ -69,11 +70,14 @@ const article = value => text(value, 200).toUpperCase();
 const type = value => { if (!TYPES.includes(value)) throw new Refused(400, 'invalid'); return value; };
 const plain = value => { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Refused(400, 'invalid'); return value; };
 const catalog = () => db.catalog || { mode: 'warn', items: [], revision: 0 };
+const managed = () => Boolean(db.source && db.source.kind !== 'local');
 function checkCatalog(value) {
   if (!['warn', 'block', 'off'].includes(value.mode) || !Array.isArray(value.items) || value.items.length > 50000) throw new Refused(400, 'invalid');
   const optional = (field, max) => { if (typeof field !== 'string' || field.length > max) throw new Refused(400, 'invalid'); return field.trim(); };
-  const items = value.items.map(item => ({ article: article(plain(item).article), name: optional(item.name, 200), barcode: optional(item.barcode, 100).toUpperCase() }));
+  const items = value.items.map(item => ({ article: article(plain(item).article), name: optional(item.name, 200), barcode: optional(item.barcode, 100).toUpperCase(), ...(item.inactive === true ? { inactive: true } : {}) }));
   if (new Set(items.map(item => item.article)).size !== items.length) throw new Refused(400, 'duplicate');
+  // Filled from another source: only the mode can be changed by hand.
+  if (managed() && !transfer.same(items, catalog().items)) throw new Refused(409, 'managed');
   return { mode: value.mode, items, revision: catalog().revision + 1 };
 }
 function checkOps(ops, login, rows) {
@@ -208,9 +212,63 @@ const stamp = () => crypto.createHash('sha256').update(JSON.stringify([list(), d
 function transferPlan(body) {
   let file;
   try { file = transfer.read(body.file); } catch (error) { throw new Refused(400, error.message === 'damaged' ? 'damaged' : 'not-backup'); }
+  if (managed()) file.data.catalog = { mode: catalog().mode, items: [] }; // The other source stays the reference.
   const state = { list: list(), untouched: !db.list, inventories: db.inventories, imported: db.imported, catalog: catalog(), users: db.users, settings: db.settings };
   return { ...transfer.plan(state, file, plain(body.choices || {})), file };
 }
+
+/* ---- Catalogue from another source: read-only, quantities and inventories are never touched. */
+let reading = false, waiting = null; // waiting: changes shown to a person, to be confirmed.
+const HOUR = 60 * MINUTE, PREVIEW_MS = 30 * 60e3;
+const sourceNow = () => db.source || { kind: 'local', every: 0 };
+function publicSource(all) {
+  const { kind, every, ...rest } = sourceNow(), state = { kind, every, last: db.sourceState?.last || null, good: db.sourceState?.good || '', stopped: Boolean(db.sourceState?.stopped), approved: Boolean(db.sourceState?.approved) };
+  if (!all) return state;
+  let stored = null, broken = false;
+  try { stored = kind !== 'local' && source.secretFor(kind, rest[kind]); } catch { broken = true; }
+  return { ...state, ...rest, stored: Boolean(stored), user: stored?.user || '', broken, folder: source.folder };
+}
+const countedItems = () => new Set(Object.values(db.inventories).flat().map(row => row.article));
+function saveState(change) { save({ ...db, sourceState: { ...db.sourceState, ...change } }); }
+// mode: 'preview' shows, 'apply' saves unless a person must look first, 'approve' saves what was shown (id).
+async function synchronise(mode, by, id) {
+  const config = sourceNow(), identity = source.identity(config);
+  if (config.kind === 'local') throw new Refused(409, 'local');
+  if (reading) throw new Refused(409, 'busy');
+  reading = true;
+  try {
+    let incoming;
+    if (mode === 'approve') {
+      if (!waiting || waiting.id !== id || waiting.identity !== identity || waiting.until < Date.now() || waiting.revision !== catalog().revision) throw new Refused(409, 'changed');
+      incoming = waiting.incoming;
+    } else incoming = await source.read(config);
+    if (source.identity(sourceNow()) !== identity) throw new Refused(409, 'changed'); // Settings changed while reading.
+    const found = source.compare(catalog().items, incoming.items, countedItems()), report = { ...found.report, skipped: incoming.skipped };
+    const review = found.many || !db.sourceState?.approved;
+    if (mode === 'preview' || (mode === 'apply' && review && !(found.same && db.sourceState?.approved))) {
+      waiting = { id: crypto.randomBytes(8).toString('hex'), identity, incoming, until: Date.now() + PREVIEW_MS, revision: catalog().revision };
+      if (mode === 'apply') saveState({ last: { at: new Date().toISOString(), by, ok: false, error: 'review' } });
+      return { review: true, many: found.many, id: waiting.id, report };
+    }
+    waiting = null;
+    const at = new Date().toISOString(), { samples, ...numbers } = report;
+    save({ ...db, ...(found.same ? {} : { catalog: { mode: catalog().mode, items: found.items, revision: catalog().revision + 1 } }),
+      sourceState: { approved: true, stopped: false, good: at, last: { at, by, ok: true, ...numbers } } });
+    return { report: numbers };
+  } catch (error) {
+    if (!problem.is(error)) throw error;
+    // The last catalogue is kept. Refused credentials stop the automatic mode: Priority locks an account after 3 attempts.
+    saveState({ last: { at: new Date().toISOString(), by, ok: false, error: error.message }, ...(['credentials', 'forbidden', 'no-credentials'].includes(error.message) ? { stopped: true } : {}) });
+    throw new Refused(502, error.message);
+  } finally { reading = false; }
+}
+function automatic() {
+  const { every, kind } = sourceNow(), state = db.sourceState || {};
+  if (kind === 'local' || !every || !state.approved || state.stopped || reading) return;
+  if (state.last && Date.now() - Date.parse(state.last.at) < every * HOUR) return;
+  synchronise('apply', 'auto').then(() => {}, error => console.error('Catalogue :', error instanceof Refused ? error.message : error)); // The code only: no address, no credentials.
+}
+const sourceProblem = error => { throw problem.is(error) ? new Refused(400, error.message) : error; };
 
 /* ---- API */
 const routes = {
@@ -307,6 +365,32 @@ const routes = {
     save({ ...db, catalog: checkCatalog(body) });
     return { revision: catalog().revision };
   },
+  'PUT catalog/source'({ body, admin }) {
+    admin();
+    try {
+      const next = source.clean(body), given = source.typed(next.kind, next[next.kind], body.secret), same = source.identity(next) === source.identity(sourceNow());
+      if (given) source.writeSecret(next.kind, given);
+      if (body.forget === true) source.writeSecret(next.kind, null);
+      if (!same) waiting = null;
+      save({ ...db, source: next, sourceState: { ...(same ? db.sourceState : { last: null }), ...(given || !same ? { stopped: false } : {}) }, ...(same ? {} : { catalog: { ...catalog(), revision: catalog().revision + 1 } }) });
+    } catch (error) { sourceProblem(error); }
+    return { source: publicSource(true), managed: managed(), revision: catalog().revision };
+  },
+  async 'POST catalog/test'({ body, admin }) {
+    admin();
+    try {
+      const next = source.clean(body);
+      if (next.kind === 'local') throw new Refused(400, 'invalid');
+      const { items } = await source.read(next, source.typed(next.kind, next[next.kind], body.secret), 3);
+      return { items: items.slice(0, 3) };
+    } catch (error) { return sourceProblem(error); }
+  },
+  async 'POST catalog/sync'({ body, may }) {
+    const all = may('catalog');
+    const mode = body.id ? 'approve' : body.preview === true ? 'preview' : 'apply';
+    try { return { ...await synchronise(mode, 'manual', body.id), source: publicSource(all), revision: catalog().revision }; }
+    catch (error) { if (error instanceof Refused) error.more = { source: publicSource(all) }; throw error; }
+  },
   'PUT inventories'({ body, may }) {
     const all = may('inventories'); fresh(body.revision, revision('list'));
     const value = checkList(body);
@@ -333,10 +417,11 @@ const routes = {
 function boot(request) { // Replaces config.js: starting state of the page.
   const session = sessionOf(request), closed = !session && ended.get(tokenOf(request)), user = session && db.users.find(item => item.login === session.login && mayEnter(item));
   if (session) session.seen = Date.now();
+  const catalogs = session?.admin || (user && rightsOf(user).includes('catalog'));
   const manages = session?.admin || (user && rightsOf(user).includes('users'));
   const server = { language: user ? languageOf(user.login) : session?.admin ? languageOf(ADMIN) : '', minute: MINUTE, ended: closed ? { reason: closed.reason, at: closed.at, login: ['replaced', 'idle'].includes(closed.reason) ? closed.login : '' } : null, passwords: manages ? passwordStates() : {}, backup: session?.admin ? backup : null, me: user ? publicUser(user) : null, admin: Boolean(session?.admin), list: list(), settings: db.settings,
     users: session?.admin || user?.role === 'leader' ? db.users.map(publicUser) : [], inventories: user || session?.admin ? db.inventories : {},
-    catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, catalogRevision: catalog().revision, usersRevision: revision('users'), listRevision: revision('list') };
+    catalog: user || session?.admin ? { mode: catalog().mode, items: catalog().items } : null, source: catalogs ? publicSource(Boolean(session?.admin)) : null, catalogManaged: managed(), catalogRevision: catalog().revision, usersRevision: revision('users'), listRevision: revision('list') };
   return `window.CONFIG = ${JSON.stringify({ INVENTORY_ID: DEFAULT_ID, SERVER: server }).replaceAll('<', '\\u003c')};`;
 }
 function readBody(request, max = MAX_BODY) {
@@ -368,7 +453,7 @@ async function handle(request, response) {
       // Other tab: someone else signed in with this browser. Save nothing under their name.
       const page = request.headers['x-user'];
       const samePage = () => { if (page !== undefined && page !== encodeURIComponent(session?.login || '')) throw new Refused(401, 'other'); };
-      const result = routes[route]({ body, request, response, session, query: url.searchParams,
+      const result = await routes[route]({ body, request, response, session, query: url.searchParams,
         known() { samePage(); if (!session || !(session.admin || db.users.some(item => item.login === session.login && mayEnter(item)))) throw new Refused(401, 'sign-in'); },
         admin() { if (!session?.admin) throw new Refused(401, 'admin'); },
         // true for the administrator, false for a team leader who has this right.
@@ -382,7 +467,7 @@ async function handle(request, response) {
       return send(200, 'application/json', JSON.stringify(result));
     } catch (error) {
       if (!(error instanceof Refused)) console.error(error);
-      return send(error.status || 500, 'application/json', JSON.stringify({ error: error instanceof Refused ? error.message : 'server' }));
+      return send(error.status || 500, 'application/json', JSON.stringify({ error: error instanceof Refused ? error.message : 'server', ...error.more }));
     }
   }
   if (request.method !== 'GET') return send(405, 'text/plain', '');
@@ -392,7 +477,7 @@ async function handle(request, response) {
   send(200, MIME[path.extname(name)], fs.readFileSync(path.join(ROOT, name)));
 }
 prepare().then(() => {
-  daily(); setInterval(daily, 600e3).unref(); setInterval(sweep, 60e3).unref();
+  daily(); setInterval(daily, 600e3).unref(); setInterval(sweep, 60e3).unref(); setInterval(automatic, MINUTE).unref();
   http.createServer((request, response) => handle(request, response).catch(error => { console.error(error); response.destroy(); }))
     .listen(PORT, HOST, function () { console.log(`Inventaire / Inventory : http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${this.address().port}`); })
     .on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Le port ${PORT} est deja utilise : le serveur est peut-etre deja demarre. / Port ${PORT} is already in use: the server may already be running.` : error.message); process.exit(1); });

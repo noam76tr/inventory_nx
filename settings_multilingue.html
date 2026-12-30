@@ -17,12 +17,14 @@
   <script src="users.js" defer></script>
   <script src="shared_users.js" defer></script>
   <script src="settings_multilingue.js" defer></script>
+  <script src="catalog_csv.js" defer></script>
   <script src="catalog.js" defer></script>
   <script src="excel.js" defer></script>
   <script src="excel_files.js" defer></script>
   <script src="backup.js" defer></script>
   <script src="settings_inventories.js" defer></script>
   <script src="settings_catalog.js" defer></script>
+  <script src="settings_source.js" defer></script>
   <script src="settings_users.js" defer></script>
   <script src="settings_transfer.js" defer></script>
   <script src="transfer.js" defer></script>
@@ -57,7 +59,7 @@
     <main class="settings-main">
       <header class="page-header">
         <div><p class="eyebrow">Configuration</p><h1>Paramètres</h1><p>Personnalisez le fonctionnement de votre application d'inventaire.</p></div>
-        <div class="page-tools"><span class="version-badge">V2.6</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
+        <div class="page-tools"><span class="version-badge">V2.7 essai</span><select data-language aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select><button type="button" class="theme-btn" data-theme-toggle title="Changer le thème" aria-label="Changer le thème">☾</button></div>
       </header>
       <div id="settingsNotice" class="notice" role="status" aria-live="polite">Les paramètres sont enregistrés localement dans ce navigateur. La synchronisation SharePoint sera ajoutée ultérieurement.</div>
       <div id="readOnly" class="read-only-notice" hidden><span id="readOnlyText">Lecture seule : seul l'administrateur peut changer les paramètres.</span><button type="button" id="unlock" class="outline-btn">Se connecter en administrateur</button></div>
@@ -158,6 +160,41 @@
         <div class="section-heading"><span class="section-icon" aria-hidden="true">▦</span><div><h2 id="catalogTitle">Catalogue articles</h2><p>La liste de vos articles connus.</p></div></div>
         <label class="field">Si un numéro n'est pas dans la liste<select id="catalogMode"><option value="warn">L'accepter et le signaler</option><option value="block">Le refuser</option><option value="off">L'accepter sans rien dire</option></select></label>
         <p class="help-text">La liste sert dès qu'elle contient un article : les numéros sont proposés pendant la saisie, et un code-barres scanné est remplacé par son numéro d'article.</p>
+        <p id="sourcePc" class="help-text">Le catalogue est géré dans ce navigateur. Un fichier sur le serveur ou Priority demandent le mode serveur.</p>
+        <div id="sourceServer" hidden>
+          <div id="sourceSettings">
+            <h3>Source du catalogue</h3>
+            <label class="field">D'où viennent les articles<select id="sourceKind"><option value="local">Fichier local ou saisie dans cette page</option><option value="file">Fichier sur le serveur</option><option value="priority">Priority (lecture seule)</option></select></label>
+            <div id="sourceFilePart" hidden>
+              <label class="field short-field">Nom du fichier CSV<input type="text" id="sourceFile" maxlength="125" autocomplete="off" value="catalogue.csv"></label>
+              <p id="sourceFolder" class="help-text"></p>
+            </div>
+            <div id="sourcePriorityPart" hidden>
+              <div class="fields-grid">
+                <label class="field field-wide">Adresse du service, jusqu'à tabula.ini<input type="url" id="priorityUrl" maxlength="300" autocomplete="off" placeholder="https://priority.exemple.com/odata/Priority/tabula.ini"></label>
+                <label class="field">Société<input type="text" id="priorityCompany" maxlength="60" autocomplete="off"></label>
+                <label class="field">Écran<input type="text" id="priorityScreen" maxlength="41" autocomplete="off" value="LOGPART"></label>
+                <label class="field">Champ du numéro d'article<input type="text" id="priorityArticle" maxlength="41" autocomplete="off" value="PARTNAME"></label>
+                <label class="field">Champ de la désignation<input type="text" id="priorityName" maxlength="41" autocomplete="off" value="PARTDES"></label>
+                <label class="field">Champ du code-barres<input type="text" id="priorityBarcode" maxlength="41" autocomplete="off" value="BARCODE"></label>
+                <label class="field">Identification<select id="sourceAuth"><option value="token">Jeton d'accès (PAT)</option><option value="user">Utilisateur API et mot de passe</option></select></label>
+                <label class="field" id="priorityUserPart" hidden>Utilisateur API<input type="text" id="priorityUser" maxlength="200" autocomplete="off"></label>
+                <label class="field"><span id="prioritySecretLabel">Jeton d’accès</span><input type="password" id="prioritySecret" maxlength="1000" autocomplete="new-password"></label>
+              </div>
+              <p id="priorityStored" class="help-text"></p>
+              <p class="help-text">Écran et champs à confirmer avec le service informatique. L'application ne fait que lire : elle n'écrit jamais dans Priority.</p>
+            </div>
+            <label class="field short-field" id="sourceEveryPart" hidden>Synchronisation<select id="sourceEvery"><option value="0">Manuelle</option><option value="1">Automatique, toutes les heures</option><option value="4">Automatique, toutes les 4 heures</option><option value="12">Automatique, toutes les 12 heures</option><option value="24">Automatique, une fois par jour</option></select></label>
+            <div class="section-actions"><button type="button" id="sourceSave" class="save-btn">Enregistrer la source</button><button type="button" id="sourceTest" class="outline-btn" hidden>Tester la connexion</button><button type="button" id="priorityForget" class="outline-btn" hidden>Effacer les identifiants</button></div>
+          </div>
+          <div id="sourceSync" hidden>
+            <div id="sourceLast" class="source-last" role="status"></div>
+            <div class="section-actions"><button type="button" id="sourceLook" class="outline-btn">Voir les changements</button><button type="button" id="sourceNow" class="save-btn">Synchroniser maintenant</button></div>
+          </div>
+          <p id="sourceMessage" class="users-message" role="status" aria-live="polite"></p>
+          <div id="sourcePreview" hidden></div>
+        </div>
+        <p id="catalogManaged" class="help-text" hidden>Les articles viennent de la source choisie : ils ne se modifient pas ici.</p>
         <form id="itemForm">
           <div class="fields-grid">
             <label class="field">Article<input type="text" id="itemArticle" maxlength="200" autocomplete="off"></label>
@@ -166,7 +203,7 @@
           </div>
           <div class="section-actions"><button type="submit" class="save-btn">Enregistrer l'article</button><button type="button" id="fromInventories" class="outline-btn">Reprendre les articles des inventaires</button><button type="button" id="catalogImport" class="outline-btn">Importer (CSV)</button><input type="file" id="catalogFile" accept=".csv,.txt,text/csv" hidden></div>
         </form>
-        <p class="help-text">Fichier CSV, une ligne par article : Article ; Désignation ; Code-barres. Dans Excel : Enregistrer sous, puis CSV.</p>
+        <p id="catalogFormat" class="help-text">Fichier CSV, une ligne par article : Article ; Désignation ; Code-barres. Dans Excel : Enregistrer sous, puis CSV.</p>
         <p id="catalogMessage" class="users-message" role="status" aria-live="polite"></p>
         <div id="catalogList" hidden>
           <label class="field">Rechercher un article<input type="search" id="catalogSearch" autocomplete="off"></label>

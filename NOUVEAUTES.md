@@ -1,5 +1,25 @@
 # Nouveautés
 
+**Français** · [English](NOUVEAUTES.en.md)
+
+## Version 2.7 (en préparation)
+
+**Français et anglais**
+- Avec le serveur, la langue choisie suit la personne sur tous les PC. Sans serveur, elle reste dans le navigateur.
+- Le fichier CSV est dans la langue de la personne. La langue du fichier Excel, commun à tous, est choisie par l'administrateur (⚙ → Exports, anglais au départ).
+- La fenêtre du serveur, les guides et les nouveautés sont dans les deux langues.
+
+**Source du catalogue, avec le serveur** (⚙ → Catalogue articles)
+- Trois choix : fichier local, fichier CSV sur le serveur, ou Priority.
+- Priority est seulement lu : l'application n'y écrit jamais. Les identifiants restent sur le serveur, dans un fichier à part, hors des sauvegardes.
+- Bouton « Tester la connexion », synchronisation manuelle ou automatique, date et résultat de la dernière.
+- Les changements sont montrés avant la première synchronisation, et quand beaucoup d'articles ont disparu.
+- Un article disparu devient inactif : il n'est plus proposé, mais peut encore être compté, avec un avertissement. Rien n'est supprimé et aucune quantité ne change.
+- En cas de panne, le dernier catalogue est gardé.
+
+**Reste à vérifier**
+- La connexion à un vrai Priority : testée seulement avec un faux serveur, d'après la documentation officielle.
+
 ## Version 2.6 (30 décembre 2026)
 
 **Avec le serveur**

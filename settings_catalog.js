@@ -27,6 +27,7 @@
     return node;
   }
   function render() {
+    $('itemForm').hidden = $('catalogFormat').hidden = catalog.managed(); $('catalogManaged').hidden = !catalog.managed();
     const { mode, items } = catalog.data(), wanted = $('catalogSearch').value.trim().toUpperCase();
     $('catalogMode').value = mode;
     const found = items.filter(item => !wanted || [item.article, item.name.toUpperCase(), item.barcode].some(text => text.includes(wanted)));
@@ -35,8 +36,9 @@
     $('catalogBody').replaceChildren(...found.slice(0, SHOWN).map(item => {
       const row = document.createElement('tr');
       for (const text of [item.article, item.name, item.barcode]) { const cell = document.createElement('td'); cell.textContent = text; row.append(cell); }
+      if (item.inactive) { const badge = document.createElement('em'); badge.className = 'badge-inactive'; badge.textContent = tr('Inactif'); row.firstChild.append(' ', badge); }
       const actions = document.createElement('td');
-      actions.append(
+      if (!catalog.managed()) actions.append(
         button('Modifier', () => { $('itemArticle').value = item.article; $('itemName').value = item.name; $('itemBarcode').value = item.barcode; $('itemName').focus(); }),
         button('Supprimer', async () => { if (await InventoryPopup.ask(`${tr('Supprimer')} ${item.article} ?`)) store({ items: catalog.data().items.filter(other => other.article !== item.article) }, 'Article retiré de la liste.'); }));
       row.append(actions);
@@ -68,9 +70,7 @@
     if (!file) return;
     const bytes = await file.arrayBuffer();
     $('catalogFile').value = '';
-    let text;
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('windows-1252').decode(bytes); } // CSV from an old Excel.
-    const items = text.includes('\0') ? [] : catalog.parseCSV(text); // An .xlsx file is not text.
+    const items = catalog.parseCSV(InventoryCatalogCsv.decode(bytes));
     if (items.length) add(items, 'Import terminé : {n} nouvel(s) article(s).');
     else say('Aucun article trouvé. Choisissez un fichier CSV : Article ; Désignation ; Code-barres.');
   });

@@ -1,0 +1,44 @@
+# What is new
+
+[Français](NOUVEAUTES.md) · **English**
+
+## Version 2.7 (in preparation)
+
+**French and English**
+- With the server, the chosen language follows the person on every PC. Without a server, it stays in the browser.
+- The CSV file is in the person's language. The language of the Excel file, shared by everyone, is chosen by the administrator (⚙ → Exports, English at first).
+- The server window, the guides and this list are in both languages.
+
+**Catalog source, with the server** (⚙ → Item catalog)
+- Three choices: local file, CSV file on the server, or Priority.
+- Priority is only read: the application never writes to it. The credentials stay on the server, in a separate file, out of the backups.
+- "Test the connection" button, manual or automatic synchronization, date and result of the last one.
+- The changes are shown before the first synchronization, and when many items are gone.
+- A missing item becomes inactive: it is no longer suggested, but can still be counted, with a warning. Nothing is deleted and no quantity changes.
+- If the source fails, the last catalog is kept.
+
+**Still to check**
+- The connection to a real Priority: only tested with a fake server, based on the official documentation.
+
+## Version 2.6 (30 December 2026)
+
+**With the server**
+- One password per user, stored hashed. The administrator gives a temporary code, to be changed at first sign-in. They can reset it, never see it.
+- One session per account: "You are already signed in elsewhere", with "Continue here" or "Cancel". Several tabs of the same browser count as one session.
+- After a session closed elsewhere or by inactivity, the login is already filled in; the password is always asked.
+- Automatic sign-out after inactivity, adjustable (30 minutes by default), with a warning 1 minute before.
+- New "Connections" section: list of signed-in people, with a button to sign them out.
+- A clear message when a session is closed. Entries not sent yet are kept, and sent the next time the same person signs in.
+- Automatic backup every day, the last 30 are kept.
+- Start on Windows with a double-click, and a tool for a forgotten administrator password.
+
+**With or without the server**
+- New "Backup and transfer" section: full backup of a PC, check, restore, and import on the server with the differences shown first.
+- All popups have the same style; those of the browser were replaced.
+
+**Still to check**
+- Manual trial no. 13: a session without any sign of life for 2 minutes is no longer considered active. Checked by the automatic tests, not yet by hand in Chrome and Edge.
+
+**Good to know**
+- Without a server: no user password and no session management.
+- Before real use of the server, an HTTPS address is needed (see `server/README.en.md`).

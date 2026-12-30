@@ -162,6 +162,12 @@
         rowElement.appendChild(td);
       });
       const known = InventoryCatalog.find(item.article), articleCell = rowElement.children[1];
+      if (InventoryCatalog.inactive(item.article)) {
+        const mark = document.createElement('span');
+        mark.className = 'unknown-item'; mark.textContent = tr('⚠ Inactif');
+        mark.title = tr('Cet article n’est plus actif dans la source du catalogue.');
+        articleCell.appendChild(mark);
+      }
       if (known?.article === item.article && known.name) {
         const name = document.createElement('small');
         name.className = 'item-name'; name.textContent = known.name;
@@ -222,6 +228,7 @@
         showStatus('Article ajouté.');
       }
     }
+    if (InventoryCatalog.inactive(data.article)) showStatus(tr('Enregistré, mais {article} est inactif dans le catalogue.').replace('{article}', () => data.article));
     if (InventoryCatalog.unknown(data.article)) showStatus(tr('Enregistré, mais {article} n’est pas dans le catalogue : vérifiez le numéro.').replace('{article}', () => data.article));
     clearForm();
 

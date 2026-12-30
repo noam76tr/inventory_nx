@@ -5,7 +5,7 @@
 A web app for quick inventory entry, in French and English.
 It runs directly in the browser, with nothing to install.
 
-Version 2.6: [see what is new](NOUVEAUTES.md) (in French).
+Version 2.6: [see what is new](NOUVEAUTES.en.md) · [install, transfer, go back](INSTALLATION.en.md).
 
 ## Features
 
@@ -13,7 +13,7 @@ Version 2.6: [see what is new](NOUVEAUTES.md) (in French).
 - Mark each item as **Stock** or **Defective**
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
-- Export to Excel: one file per year, with one tab per inventory of that year, always in English
+- Export to Excel: one file per year, with one tab per inventory of that year, in French or English (⚙ → Exports)
 - Choose the folder of the Excel files (Chrome or Edge): they are saved there for each new inventory and with **Save**
 - Share between several PCs with an optional server ([server guide](server/README.en.md))
 - Choose who can enter items: all users, or team leaders only
@@ -25,6 +25,7 @@ Version 2.6: [see what is new](NOUVEAUTES.md) (in French).
 - Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
 - Keep a list of known items (⚙ → Item catalog): suggestions while typing, unknown numbers flagged or refused, barcodes linked to items
 - After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
+- With the server: fill the catalog from a file on the server or from Priority, read-only (⚙ → Item catalog)
 - With the server: password per user, one session per account, automatic sign-out, list of signed-in people and daily backup
 - Make a full backup of a PC, check it, restore it and import it to the server (⚙ → Backup and transfer)
 - Keep an automatic backup copy of the lists in the Excel folder (without a server), and restore it
@@ -69,7 +70,8 @@ They are never sent to GitHub. With the server, they are saved on it and shared.
 | `backup.js` | Automatic backup copy in that folder |
 | `users.js`, `settings_users.js`, `users.css` | Users, administrator and sign-in |
 | `i18n.js` | French / English translations |
-| `README.md` / `README.en.md` | Overview in French / English |
+| `catalog_csv.js`, `settings_source.js` | Reading of a CSV catalog, catalog source |
+| `README.en.md`, `INSTALLATION.en.md`, `NOUVEAUTES.en.md` | Overview, installation and what is new (in French: `.md`) |
 | `config.js`, `store.js`, `sync.js` | Saving on this PC or on the server |
 | `server/` | Optional server and its guide |
 | `tests/` | Automatic checks (require Playwright) |

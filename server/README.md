@@ -33,6 +33,7 @@ Ouvrir ensuite `http://nom-du-serveur:3000/settings_multilingue.html` pour crée
 | `PORT` | `3000` | Port |
 | `DATA_DIR` | `server/data` | Dossier des données |
 | `BACKUP_DIR` | `server/data/sauvegardes` | Dossier des copies quotidiennes (de préférence sur un autre disque) |
+| `CATALOG_DIR` | `server/data/catalogue` | Dossier du catalogue CSV, si la source est « Fichier sur le serveur » |
 | `SECURE_COOKIE` | `false` | `true` si le site est en HTTPS |
 
 ## À savoir avant une mise en service
@@ -45,6 +46,18 @@ Ouvrir ensuite `http://nom-du-serveur:3000/settings_multilingue.html` pour crée
 - **Une seule instance** à la fois par dossier de données. Prévu pour une petite équipe.
 - **Sessions** : une par compte, 12 heures au plus, fermées après inactivité (30 minutes par défaut). Elles sont perdues au redémarrage : chacun se reconnecte.
 - **Mot de passe administrateur oublié** : arrêter le serveur, puis double-cliquer sur `server/nouveau_mot_de_passe_admin.bat` (ou `node server/reset-admin.js`). Les données ne changent pas.
+
+## Catalogue depuis un fichier du serveur ou depuis Priority
+
+Réglages : ⚙ → Catalogue articles, comme administrateur.
+
+- **Fichier** : un CSV `Article ; Désignation ; Code-barres` dans `CATALOG_DIR`. Seul le nom du fichier se choisit dans l'application.
+- **Priority** : lecture seule (requêtes GET de l'API REST OData). HTTPS obligatoire, sauf sur la machine elle-même.
+- **À préparer par l'informatique** : adresse du service (jusqu'à `tabula.ini`), société, jeton d'accès (PAT) d'un compte limité à la lecture, écran ouvert à l'API (`LOGPART` au départ), noms des champs, et accès réseau du serveur vers Priority.
+- **Identifiants** : dans `identifiants.json`, dans le dossier des données. Ils ne sont ni hachés ni chiffrés, car le serveur doit les envoyer à Priority : limitez l'accès à ce dossier. Ils ne sont ni dans les sauvegardes, ni dans les journaux, ni dans la page. Ils sont oubliés si l'adresse change.
+- **Certificat interne** : s'il n'est pas reconnu, démarrer Node.js avec `NODE_EXTRA_CA_CERTS`.
+- **Identifiants refusés** : la synchronisation automatique s'arrête aussitôt, pour ne pas bloquer le compte Priority.
+- **Taille** : 50 000 articles au maximum, articles inactifs compris.
 
 ### Utiliser une base de données de l'entreprise (pas encore programmé)
 
