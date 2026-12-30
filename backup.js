@@ -38,7 +38,7 @@
       if (data?.type !== 'inventory-backup' || !data.inventories || !Array.isArray(data.list?.items)) throw new Error(name);
       if (data.shared !== true) continue; // Copy of a PC that does not share.
       const tabOf = id => String(data.list.items.find(item => item?.id === id)?.tab || id);
-      found.push({ pc: (Array.isArray(data.users) ? data.users.map(String).join(' + ').slice(0, 200) : '') || InventoryI18n.t('sans nom'), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, tab: tabOf(data.list.current) });
+      found.push({ pc: (Array.isArray(data.users) ? data.users.map(String).join(' + ').slice(0, 200) : '') || InventoryI18n.t('sans nom'), saved: String(data.saved), inventories: data.inventories, written: data.written, tabOf, french: data.list.items.filter(item => item?.lang === 'fr').map(item => ({ tab: tabOf(item.id), rows: Array.isArray(data.inventories[item.id]) ? data.inventories[item.id].filter(Boolean) : [] })), tab: tabOf(data.list.current) });
     }
     return found.sort((a, b) => a.pc.localeCompare(b.pc, undefined, { numeric: true }));
   }
@@ -103,7 +103,7 @@
   function restore({ data, ids }) {
     const mine = InventoryList.data(), empty = mine.items.every(item => !rowsOf(item.id).length), known = new Set(mine.items.map(item => item.id));
     const saved = id => data.list.items.find(item => item && item.id === id);
-    const clean = id => ({ id, name: String(saved(id)?.name || '').slice(0, 120), status: Object.hasOwn(InventoryList.STATES, saved(id)?.status) ? saved(id).status : 'open', ...(typeof saved(id)?.tab === 'string' ? { tab: saved(id).tab.slice(0, 80) } : {}) });
+    const clean = id => ({ id, name: String(saved(id)?.name || '').slice(0, 120), status: Object.hasOwn(InventoryList.STATES, saved(id)?.status) ? saved(id).status : 'open', ...(saved(id)?.lang === 'fr' ? { lang: 'fr' } : {}), ...(typeof saved(id)?.tab === 'string' ? { tab: saved(id).tab.slice(0, 80) } : {}) });
     for (const id of ids) localStorage.setItem(PREFIX + id, JSON.stringify(data.inventories[id]));
     const items = [...mine.items.map(item => ids.includes(item.id) ? clean(item.id) : item), ...ids.filter(id => !known.has(id)).map(clean)];
     if (empty && saved(data.list.current) && !items.some(item => item.id === data.list.current)) items.push(clean(data.list.current));

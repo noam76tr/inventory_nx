@@ -12,7 +12,7 @@
 
   function content() {
     const { current, items } = list.data(), id = list.tabOf(current);
-    return { type: 'inventory-config', saved: new Date().toISOString(), settings: parse(InventoryStore.getItem(KEY)) || {}, users: users.list(), catalog: catalog.data(), inventory: { id, name: items.find(item => item.id === current)?.name || '' } };
+    return { type: 'inventory-config', saved: new Date().toISOString(), settings: parse(InventoryStore.getItem(KEY)) || {}, users: users.list(), catalog: catalog.data(), inventory: { id, name: items.find(item => item.id === current)?.name || '', lang: InventoryFiles.languageOf(InventoryFiles.yearOfItem(id)) } };
   }
   /* Automatic copy in the Excel folder: it stays if the browser is cleared. */
   let queue = Promise.resolve();
@@ -73,7 +73,8 @@
       const now = list.data(), empty = item => JSON.parse(InventoryStore.getItem(`inventory_data:${item.id}`) || '[]').length === 0;
       const known = now.items.filter(item => item.id === id || item.id !== CONFIG.INVENTORY_ID || !empty(item)); // Remove the empty starting inventory.
       if (!known.some(item => item.id === id)) known.push({ id, name: String(data.inventory.name || '').slice(0, 120), status: 'open' });
-      await list.save({ current: id, items: known });
+      const { lang } = data.inventory, year = InventoryFiles.yearOf({ id, rows: [] });
+      await list.save({ current: id, items: ['fr', 'en'].includes(lang) ? InventoryFiles.withLanguage(known, year, lang) : known });
       list.choose(id);
     }
     try { sessionStorage.setItem(FLASH, settings.sharedFolder ? 'Configuration importée. Choisissez maintenant le dossier partagé dans la section Inventaires.' : 'Configuration importée.'); } catch {}

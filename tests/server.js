@@ -88,7 +88,7 @@ const row = (id, article, quantity) => ({ clientRowId: id, article, quantity, ty
   await settings(() => admin.selectOption('[name=entryAccess]', 'leaders'));
   await two.waitForSelector('#signIn[open]'); await signIn(two, 'marie.mo'); await two.waitForFunction(() => loginError.textContent);
   same('chefs seulement', [await two.textContent('#loginError'), await one.isVisible('#signIn')], ['La saisie est réservée aux chefs d’équipe.', false]);
-  const statusOf = async value => { await admin.reload(); await admin.locator('#inventoriesBody tr').last().locator('select').selectOption(value); await admin.waitForFunction(() => inventoriesMessage.textContent === 'Statut changé.'); };
+  const statusOf = async value => { await admin.reload(); await admin.locator('#inventoriesBody tr').last().locator('select').first().selectOption(value); await admin.waitForFunction(() => inventoriesMessage.textContent === 'Statut changé.'); };
   await statusOf('closed');
   await one.waitForSelector('#lockNotice:not([hidden])');
   same('ferme pour tous', await one.isDisabled('#addBtn'), true);

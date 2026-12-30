@@ -111,6 +111,11 @@ async function reading() {
   const pc = transfer.pack({ list: { current: 'INV-PC', items: [{ id: 'INV-PC', name: '', status: 'open' }] }, inventories: { 'INV-PC': [row('pc1', 'Z1', 3)] }, catalog: { mode: 'off', items: [{ article: 'Z1', name: 'Du PC', barcode: '' }] }, users: [], settings: {} }, 'abcdef12');
   const held = JSON.stringify(disk(dir).catalog.items), seen = await admin('POST', 'transfer/preview', { file: pc });
   same('import d un PC : catalogue de la source garde', [(await admin('POST', 'transfer/import', { file: pc, stamp: seen.stamp })).correct, disk(dir).inventories['INV-PC'].length, JSON.stringify(disk(dir).catalog.items) === held], [true, 1, true]);
+  const list = disk(dir).list, tongue = { ...list, items: [...list.items, { id: 'INV-2040', name: '', status: 'open', lang: 'fr' }] };
+  await admin('PUT', 'inventories', { ...tongue, revision: (await admin.boot()).listRevision }); same('langue du fichier gardee par le serveur', disk(dir).list.items.map(item => item.lang || 'en'), ['en', 'en', 'fr']);
+  const other = transfer.pack({ list: { current: 'INV-2026-X', items: ['INV-2026-X', 'INV-2050'].map(id => ({ id, name: '', status: 'open', lang: 'fr' })) }, inventories: { 'INV-2026-X': [row('q1', 'Z1', 1)], 'INV-2050': [row('q2', 'Z1', 1)] }, catalog: {}, users: [], settings: {} }, 'abcdef13');
+  const plan = await admin('POST', 'transfer/preview', { file: other }); await admin('POST', 'transfer/import', { file: other, stamp: plan.stamp });
+  same('import : la langue du fichier du serveur reste', disk(dir).list.items.slice(-2).map(item => [item.id, item.lang || 'en']), [['INV-2026-X', 'en'], ['INV-2050', 'fr']]);
   same('lecture seule : que des GET', [...new Set(fake.calls.map(call => call.method))], ['GET']);
   // Back to the local list: everything stays
   const before = disk(dir).catalog.items; await admin('PUT', 'catalog/source', { kind: 'local' });

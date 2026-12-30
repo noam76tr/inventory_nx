@@ -65,7 +65,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 ## localStorage keys
 - `inventory_settings_v1`: all settings (JSON)
 - `inventory_data:<id>`: rows of one inventory. `inventory_data`: old key, read once for migration
-- `inventory_list`: `{ current, items: [{ id, name, status, tab? }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
+- `inventory_list`: `{ current, items: [{ id, name, status, tab?, lang? }] }`. sessionStorage `inventory_choice`: inventory shown in this tab
 - `inventory_catalog`: `{ mode, items: [{ article, name, barcode, inactive? }] }`, mode `warn` (default) / `block` / `off`
 - `inventory_language` (`fr`/`en`) and `inventory_theme` (`light`/`dark`): win over the settings
 - `inventory_users`: `[{ first, last, login, role, active, rights? }]`. `inventory_admin`: `{ salt, hash }` (PBKDF2)
@@ -86,7 +86,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - `type` is stored as `Stock` or `Défectueux`; only the display is translated.
 - JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = current list only.
   Excel = one file per year (`excelName`, `{annee}`), one tab per inventory, rebuilt in full each time. Neither is re-importable.
-  CSV: language of the person. Excel (shared): setting `exportLanguage` (`en` by default). A folder file changed by someone else is copied before being replaced.
+  Excel and CSV: one language per yearly file (`lang: 'fr'` on its inventories, else English), never that of the interface. A folder file changed by someone else is copied before being replaced.
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
 
 - Each inventory has its status; `closed`/`archived` = read-only (`isLocked`, `applyLock`): new editing features must respect it.

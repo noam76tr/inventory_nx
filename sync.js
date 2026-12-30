@@ -60,6 +60,13 @@
     return `${start}.${end.join('')}${number}`;
   }
   const samePerson = (a, b) => clean(a.first) === clean(b.first) && clean(a.last) === clean(b.last);
-  const api = { TYPES, diff, apply, capital, clean, makeLogin, samePerson };
+  // Year written in the id, otherwise first entry date, otherwise this year.
+  function yearOf({ id, rows }) {
+    const inId = /(?:^|\D)(20\d{2})(?!\d)/.exec(id);
+    if (inId) return inId[1];
+    const first = rows.map(row => String(row.created || '')).filter(date => /^20\d{2}-/.test(date)).sort()[0];
+    return first ? first.slice(0, 4) : String(new Date().getFullYear());
+  }
+  const api = { yearOf, TYPES, diff, apply, capital, clean, makeLogin, samePerson };
   if (typeof module !== 'undefined') module.exports = api; else root.InventorySync = api;
 })(typeof window === 'undefined' ? globalThis : window);

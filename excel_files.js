@@ -1,4 +1,4 @@
-/* Excel files by year: window.InventoryFiles. Their language is a setting (exportLanguage).
+/* Excel files by year: window.InventoryFiles. One language per file, with all its tabs: 'fr' if one inventory of that year has lang 'fr', otherwise English.
    With Chrome or Edge, a folder chosen once receives the files; otherwise they go to Downloads. */
 (() => {
   'use strict';
@@ -29,18 +29,24 @@
     return [...tabs].map(([id, lines]) => ({ id, rows: [...lines.values()] })).sort((a, b) => order(a.id, b.id))
       .filter(({ id, rows }) => rows.length || id === InventoryList.tabOf(current));
   }
-  // Year written in the id, otherwise first entry date, otherwise this year.
-  function yearOf({ id, rows }) {
-    const inId = /(?:^|\D)(20\d{2})(?!\d)/.exec(id);
-    if (inId) return inId[1];
-    const first = rows.map(row => String(row.created || '')).filter(date => /^20\d{2}-/.test(date)).sort()[0];
-    return first ? first.slice(0, 4) : String(new Date().getFullYear());
-  }
+  const { yearOf } = window.InventorySync;
   const yearShown = (live, team) => yearOf(inventories(live, team).find(item => item.id === InventoryList.tabOf(live.id)) || live);
   const years = live => [...new Set(inventories(live).filter(item => item.rows.length).map(yearOf))].sort().reverse();
+  function yearOfItem(id) {
+    const tab = InventoryList.tabOf(id);
+    return yearOf(inventories().find(item => item.id === tab) || { id: tab, rows: [] });
+  }
+  const languageOf = (year, team = []) => InventoryList.data().items.some(item => item.lang === 'fr' && yearOfItem(item.id) === year)
+    || team.some(pc => pc.french.some(({ tab, rows }) => yearOf({ id: tab, rows }) === year)) ? 'fr' : 'en';
+  // The whole file changes: every inventory of that year.
+  const withLanguage = (items, year, lang) => items.map(({ lang: old, ...item }) => {
+    const next = yearOfItem(item.id) === year ? lang : old;
+    return next === 'fr' ? { ...item, lang: 'fr' } : item;
+  });
   function workbook(year, live, team) {
     const settings = parse(InventoryStore.getItem('inventory_settings_v1')) || {};
-    const word = text => InventoryI18n.t(text, settings.exportLanguage === 'fr' ? 'fr' : 'en');
+    const language = languageOf(year, team);
+    const word = text => InventoryI18n.t(text, language);
     const list = inventories(live, team).filter(item => yearOf(item) === year);
     const header = ['Article', 'Quantité', 'Type'].map(word);
     const sheets = list.map(({ id, rows }) => ({ name: id, rows: [header, ...rows.map(row => [row.article, Number(row.quantity), word(row.type)])] }));
@@ -139,5 +145,5 @@
     if (ok && InventoryBackup.shared()) await InventoryBackup.now(); // The other PCs will know that this file comes from the application.
     return { text: [text(reply), ok ? InventoryBackup.describe(team) : ''].filter(Boolean).join(' '), ok, name: book.name, year: wanted };
   }
-  window.InventoryFiles = { years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
+  window.InventoryFiles = { yearOfItem, languageOf, withLanguage, years, yearOf, yearShown, workbook, supported, current, choose, view, allowed, write, save, download, XLSX };
 })();

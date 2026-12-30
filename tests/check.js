@@ -97,7 +97,7 @@ const confirmAll = require('./popup.js');
   // Closed or archived inventory: read-only, export possible
   const l = await open(APP); await add(l, 'L1');
   for (const [status, label] of [['closed', 'Fermé'], ['archived', 'Archivé'], ['open', 'Ouvert']]) {
-    await l.goto(SETTINGS); await line(l, 'INV-2026-12-08').locator('select').selectOption(status); await l.goto(APP);
+    await l.goto(SETTINGS); await line(l, 'INV-2026-12-08').locator('select >> nth=0').selectOption(status); await l.goto(APP);
     const locked = status !== 'open';
     same(`statut ${status}`, [await text(l, '#inventoryStatus'), await l.isVisible('#lockNotice'), await l.isDisabled('#addBtn'),
       await l.isDisabled('#articleInput'), await l.isDisabled('#resetBtn'), await l.isDisabled('#importBtn'), await count(l), await l.locator('.delete-btn').count()],
@@ -140,10 +140,24 @@ const confirmAll = require('./popup.js');
   // Language for the administrator
   await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', [await text(x, 'h1'), await x.title()], ['Settings', 'Settings | Inventory']);
   same('rien en francais dans les parametres anglais', await french(x), []);
-  await x.selectOption('[name=exportLanguage]', 'fr');
   await x.evaluate(() => settingsForm.requestSubmit()); await x.waitForTimeout(50); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
 
-  await x.goto(APP); same('fichier Excel dans la langue choisie par l administrateur', /Article<.*Quantité</.test(await download(x, '#exportExcelBtn', 'fr.xlsx')), true);
+  // Language of the Excel file: one per year, chosen with the inventory, whatever the interface
+  const heads = book => [(book.match(/>Item</g) || []).length, (book.match(/>Article</g) || []).length], langs = () => x.locator('#inventoriesBody td:nth-child(3) select').evaluateAll(all => all.map(item => item.value));
+  same('anglais par defaut', [await x.inputValue('#newLanguage'), new Set(await langs()).size, (await langs())[0]], ['en', 1, 'en']);
+  const all = (await langs()).length;
+  await x.fill('#newId', 'INV-2031-A'); await x.selectOption('#newLanguage', 'fr'); await x.click('#newInventory button'); await x.waitForFunction(() => InventoryList.data().current === 'INV-2031-A');
+  same('autre annee : autre fichier, sans question', (await langs()).sort(), [...Array(all).fill('en'), 'fr']);
+  await x.goto(APP); await add(x, 'F1'); await x.selectOption('#typeInput', 'Défectueux'); await add(x, 'F2'); await x.selectOption('#exportYear', '2031');
+  const french31 = await download(x, '#exportExcelBtn', 'fr.xlsx'); await x.waitForTimeout(50); if (await x.isVisible('#modalCancel')) await x.click('#modalCancel');
+  same('fichier francais, interface anglaise', [heads(french31), french31.includes('Défectueux'), french31.includes('Defective'), await text(x, 'h1')], [[0, 1], true, false, 'Item inventory']);
+  same('CSV dans la langue du fichier', (await download(x, '#exportCsvBtn', 'fr.csv')).split('\r\n')[0], '\uFEFFArticle;Quantité;Type');
+  await x.goto(SETTINGS); await x.fill('#newId', 'INV-2031-B'); same('nouvel onglet : langue du fichier proposee', await x.inputValue('#newLanguage'), 'fr');
+  await x.selectOption('#newLanguage', 'en'); await x.click('#newInventory button'); await x.click('#modalCancel'); same('refus : rien ne change', await x.evaluate(() => InventoryList.data().items.some(item => item.id === 'INV-2031-B')), false);
+  await x.click('#newInventory button'); await x.click('#modalConfirm'); await x.waitForFunction(() => InventoryList.data().current === 'INV-2031-B');
+  same('tous les onglets changent ensemble', [new Set(await langs()).size, await x.evaluate(() => InventoryList.data().items.some(item => item.lang))], [1, false]);
+  await line(x, 'INV-2031-B').locator('select >> nth=1').selectOption('fr'); await x.click('#modalConfirm'); await x.waitForFunction(() => InventoryFiles.languageOf('2031') === 'fr');
+  same('jamais deux langues dans un fichier', await x.evaluate(() => { const text = new TextDecoder().decode(InventoryFiles.workbook('2031').build()); return [text.split('>Article<').length, text.includes('>Item<')]; }), [3, false]);
 
   // One file per year
   const y = await open(APP);
@@ -190,7 +204,7 @@ const confirmAll = require('./popup.js');
   await m.selectOption('#inventorySelect', 'VIEUX'); await m.waitForSelector('#lockNotice:not([hidden])'); same('ferme seulement celui-ci', await m.isDisabled('#addBtn'), true);
   await m.selectOption('#inventorySelect', 'NEUF'); await m.waitForSelector('#lockNotice', { state: 'hidden' });
   same('retour, rien de perdu', [await m.isDisabled('#addBtn'), await m.locator('#tableBody td:nth-child(2)').allInnerTexts()], [false, ['N1']]);
-  await m.goto(SETTINGS); await line(m, 'AUTRE').locator('select').selectOption('archived'); await m.goto(APP);
+  await m.goto(SETTINGS); await line(m, 'AUTRE').locator('select >> nth=0').selectOption('archived'); await m.goto(APP);
   same('archive non propose', await m.locator('#inventorySelect option').count(), 2);
 
   // Catalogue
@@ -430,7 +444,7 @@ const confirmAll = require('./popup.js');
   // Export and import
   const json = await download(p, '#exportBtn', 'x.json');
   same('CSV francais', await download(p, '#exportCsvBtn', 'x.csv'),
-    '\uFEFFArticle;Quantité;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
+    '\uFEFFItem;Quantity;Type\r\nA1;9;Stock\r\n"=""00123""";1;Stock\r\nB2;1;Stock\r\n');
   const other = await open(APP, 'en-US');
   await choose(other, json, '#modalConfirm'); await other.reload();
   same('import autre navigateur', await count(other), 3);

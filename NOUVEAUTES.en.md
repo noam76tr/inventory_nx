@@ -6,7 +6,7 @@
 
 **French and English**
 - With the server, the chosen language follows the person on every PC. Without a server, it stays in the browser.
-- The CSV file is in the person's language. The language of the Excel file, shared by everyone, is chosen by the administrator (⚙ → Exports, English at first).
+- The language of the Excel file is chosen when an inventory is created (English by default), whatever the language of the interface. All the tabs of a file have the same language; so does the CSV.
 - The server window, the guides and this list are in both languages.
 
 **Catalog source, with the server** (⚙ → Item catalog)

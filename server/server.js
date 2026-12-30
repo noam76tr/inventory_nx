@@ -132,9 +132,9 @@ function checkSettings(values) {
 function checkList(value) {
   if (!Array.isArray(value.items) || !value.items.length || value.items.length > 2000) throw new Refused(400, 'invalid');
   const items = value.items.map(item => {
-    const { id, name = '', status, tab } = plain(item);
+    const { id, name = '', status, tab, lang } = plain(item);
     if (typeof name !== 'string' || name.length > 120 || !['open', 'closed', 'archived'].includes(status)) throw new Refused(400, 'invalid');
-    return { id: text(id, 80), name, status, ...(tab === undefined ? {} : { tab: text(tab, 80) }) };
+    return { id: text(id, 80), name, status, ...(tab === undefined ? {} : { tab: text(tab, 80) }), ...(lang === 'fr' ? { lang } : {}) };
   });
   const ids = new Set(items.map(item => item.id));
   if (ids.size !== items.length || ids.has('__proto__') || !ids.has(value.current)) throw new Refused(400, 'invalid');

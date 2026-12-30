@@ -1,5 +1,6 @@
-/* List of inventories: window.InventoryList. { current, items: [{ id, name, status, tab }] }
+/* List of inventories: window.InventoryList. { current, items: [{ id, name, status, tab, lang }] }
    tab (optional): this inventory continues another one and goes in the same Excel tab.
+   lang (optional): 'fr' = French Excel file, otherwise English. Always the same for a whole year (excel_files.js).
    current = inventory in progress, chosen by the administrator. Each person can show another one in their tab. */
 (() => {
   'use strict';
@@ -47,7 +48,7 @@
     let n = 2;
     while (used.has(`${tab.slice(0, 70)} (${n})`)) n++;
     const next = `${tab.slice(0, 70)} (${n})`;
-    return { id: next, list: { current: current === id ? next : current, items: [...items.map(other => other === item ? { ...item, status: 'archived' } : other), { id: next, name: item.name, status: 'open', tab }] } };
+    return { id: next, list: { current: current === id ? next : current, items: [...items.map(other => other === item ? { ...item, status: 'archived' } : other), { id: next, name: item.name, status: 'open', tab, ...(item.lang ? { lang: item.lang } : {}) }] } };
   }
   window.InventoryList = { STATES: { open: 'Ouvert', closed: 'Fermé', archived: 'Archivé' }, data, save, chosen, choose, nextId, tabOf, continued };
 })();

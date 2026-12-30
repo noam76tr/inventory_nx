@@ -30,7 +30,7 @@
     inventoryId: (typeof CONFIG !== 'undefined' && CONFIG.INVENTORY_ID) || 'INV-LOCAL',
     defaultQuantity: '1', autoSave: true, quickSearch: true, allowEdit: true,
     confirmDelete: true, confirmReset: true, freeEntry: true,
-    defaultLanguage: 'fr', exportLanguage: 'en', focusArticle: true, autoAddScan: false, 
+    defaultLanguage: 'fr', focusArticle: true, autoAddScan: false, 
     primaryColor: '#2563eb', stockColor: '#ecfdf3',
     defectColor: '#fff1f2', selectedColor: '#dbeafe'
   };
@@ -349,8 +349,9 @@ async function reset() {
       const text = String(value);
       return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
-    const lines = [['Article', 'Quantité', 'Type'].map(tr),
-      ...rows.map(row => [csvArticle(row.article), row.quantity, tr(row.type)])]; // In the language of the person who exports.
+    const language = InventoryFiles.languageOf(InventoryFiles.yearShown(live())), word = text => InventoryI18n.t(text, language);
+    const lines = [['Article', 'Quantité', 'Type'].map(word),
+      ...rows.map(row => [csvArticle(row.article), row.quantity, word(row.type)])]; // Same language as the Excel file of this inventory.
     // The leading BOM lets Excel read accents correctly.
     InventoryFiles.download('\uFEFF' + lines.map(line => line.map(cell).join(separator)).join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${safeId()}.csv`);
     showStatus('Export CSV terminé.');

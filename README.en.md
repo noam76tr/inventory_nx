@@ -13,7 +13,7 @@ Version 2.6: [see what is new](NOUVEAUTES.en.md) · [install, transfer, go back]
 - Mark each item as **Stock** or **Defective**
 - Add up quantities when the same item is entered twice with the same type
 - Save the list in the browser
-- Export to Excel: one file per year, with one tab per inventory of that year, in French or English (⚙ → Exports)
+- Export to Excel: one file per year, with one tab per inventory of that year, in English or French (choice per file)
 - Choose the folder of the Excel files (Chrome or Edge): they are saved there for each new inventory and with **Save**
 - Share between several PCs with an optional server ([server guide](server/README.en.md))
 - Choose who can enter items: all users, or team leaders only

@@ -13,7 +13,7 @@ Version 2.6 : [voir les nouveautés](NOUVEAUTES.md) · [installer, transférer, 
 - Classer chaque article en **Stock** ou **Défectueux**
 - Additionner les quantités quand le même article est ajouté deux fois avec le même type
 - Sauvegarder la liste dans le navigateur
-- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, en français ou en anglais (⚙ → Exports)
+- Exporter en Excel : un fichier par année, avec un onglet par inventaire de cette année, en anglais ou en français (choix par fichier)
 - Choisir le dossier des fichiers Excel (Chrome ou Edge) : ils y sont enregistrés à chaque nouvel inventaire et avec **Sauvegarder**
 - Partager entre plusieurs PC avec un serveur, en option ([notice du serveur](server/README.md))
 - Choisir qui peut saisir : tous les utilisateurs, ou seulement les chefs d'équipe

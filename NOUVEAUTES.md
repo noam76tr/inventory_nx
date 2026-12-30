@@ -6,7 +6,7 @@
 
 **Français et anglais**
 - Avec le serveur, la langue choisie suit la personne sur tous les PC. Sans serveur, elle reste dans le navigateur.
-- Le fichier CSV est dans la langue de la personne. La langue du fichier Excel, commun à tous, est choisie par l'administrateur (⚙ → Exports, anglais au départ).
+- La langue du fichier Excel se choisit à la création d'un inventaire (anglais par défaut), quelle que soit la langue de l'interface. Tous les onglets d'un fichier ont la même langue ; le CSV aussi.
 - La fenêtre du serveur, les guides et les nouveautés sont dans les deux langues.
 
 **Source du catalogue, avec le serveur** (⚙ → Catalogue articles)

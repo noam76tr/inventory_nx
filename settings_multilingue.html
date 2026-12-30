@@ -137,11 +137,13 @@
           <div class="fields-grid">
             <label class="field">Identifiant de l'inventaire<input type="text" id="newId" maxlength="80" autocomplete="off"></label>
             <label class="field">Nom de l'inventaire<input type="text" id="newName" maxlength="120" autocomplete="off" placeholder="Inventaire de fin d'année"></label>
+            <label class="field">Langue du fichier Excel<select id="newLanguage"><option value="en">English</option><option value="fr">Français</option></select></label>
           </div>
           <div class="section-actions"><button type="submit" class="save-btn">+ Nouvel inventaire</button></div>
         </form>
         <p id="inventoriesMessage" class="users-message" role="status" aria-live="polite"></p>
-        <div class="users-scroll"><table class="users-table"><thead><tr><th>Inventaire</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="inventoriesBody"></tbody></table></div>
+        <div class="users-scroll"><table class="users-table"><thead><tr><th>Inventaire</th><th>Statut</th><th>Langue du fichier Excel</th><th>Actions</th></tr></thead><tbody id="inventoriesBody"></tbody></table></div>
+        <p class="help-text">Un fichier Excel a une seule langue, avec tous ses onglets : changer un inventaire change tous ceux de la même année. Avec un dossier partagé, faites le même choix sur chaque PC.</p>
         <p class="help-text">Avec le statut Fermé ou Archivé, la liste reste visible et exportable, mais ne peut plus être modifiée. Un inventaire archivé n'est plus proposé dans la page de saisie.</p>
         <fieldset id="folderPart" class="read-only">
           <p class="help-text"><span>Dossier des fichiers Excel :</span> <strong id="folderName"></strong></p>
@@ -229,8 +231,7 @@
           </div>
           <label class="field">Nom du fichier Excel<input type="text" form="settingsForm" name="excelName" value="inventaire_{annee}" maxlength="80"></label>
           <p class="help-text">Un fichier Excel par année, avec un onglet par inventaire de cette année. {annee} est remplacé par l'année. L'année vient de l'identifiant de l'inventaire (INV-2026-12-08 : 2026), sinon de la date de saisie.</p>
-          <label class="field short-field">Langue du fichier Excel<select form="settingsForm" name="exportLanguage"><option value="en">English</option><option value="fr">Français</option></select></label>
-          <p class="help-text">Le fichier Excel est commun : sa langue est la même pour tous. Le fichier CSV suit la langue de la personne qui l'exporte.</p>
+          <p class="help-text">La langue du fichier se choisit dans la section Inventaires. Elle est la même pour tous, quelle que soit la langue de l'interface.</p>
         </section>
         <section class="settings-card" id="server" aria-labelledby="serverTitle">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">⇄</span><div><h2 id="serverTitle">Serveur</h2><p>Partager les inventaires entre plusieurs PC.</p></div></div>
