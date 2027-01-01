@@ -427,7 +427,7 @@ async function reset() {
   // their tab too. So the inventory is archived with its items, and its continuation starts empty.
   async function offerNewList(file) {
     if (!rows.length || isLocked() || (InventoryStore.server && !InventoryUsers.isAdmin())) return; // Shared list: administrator only.
-    const message = tr('{file} est enregistré. Mettre la liste à zéro ? Les articles déjà exportés restent dans Excel. La suite ira dans le même onglet, {id} : si un numéro y est déjà, les quantités sont ajoutées.')
+    const message = tr('{file} est enregistré. Mettre la liste à zéro ? Les articles déjà exportés restent dans Excel. La suite ira dans l’onglet du même inventaire, {id} : si un numéro y est déjà, les quantités sont ajoutées.')
       .replace('{file}', () => file).replace('{id}', () => InventoryList.tabOf(activeInventoryId));
     if (!await showConfirm(message, tr('Mettre à zéro'), tr('Garder la liste'))) { el.article.focus(); return; }
     try {

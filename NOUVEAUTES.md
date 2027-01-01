@@ -17,7 +17,11 @@
 - Un seul menu pour exporter et importer. Administrateur : tout. Chef d'équipe : Excel, dossier Excel et CSV. Utilisateur : rien. Sans utilisateur créé : tout.
 - Pour un utilisateur, « Sauvegarder » enregistre la liste, sans mettre à jour l'Excel.
 - Le bouton « Envoyer (bientôt) » est caché tant qu'il ne sert pas.
-- Excel : police taille 12 partout, colonnes plus larges.
+
+**Excel**
+- Chaque onglet a deux tableaux côte à côte : Catalogue et Hors catalogue, avec une ligne par article, le stock, les défectueux et le total. Hors catalogue, on voit aussi qui a ajouté l'article et la dernière date.
+- Les onglets portent la date de l'inventaire (2027-01-01, puis (2), (3) le même jour) et sont triés par date. Sans date dans l'identifiant, l'onglet porte l'identifiant.
+- Police taille 12 partout, colonnes larges, titres figés, impression en paysage sur une page en largeur.
 
 **Source du catalogue, avec le serveur** (⚙ → Catalogue articles)
 - Trois choix : fichier local, fichier CSV sur le serveur, ou Priority.

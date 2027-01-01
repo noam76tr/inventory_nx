@@ -10,23 +10,25 @@
   // One list per tab: an inventory and its continuations. Same item and same type: quantities are added.
   // live = { id, rows }: list on screen, newer than the storage. The current inventory has its tab even when empty.
   // team = lists of the other PCs in the shared folder (backup.js).
+  // rows: added up; every: the rows as entered, to know who added them and when.
   function inventories(live, team = []) {
     const ids = new Set(InventoryStore.keys().filter(key => key.startsWith(PREFIX)).map(key => key.slice(PREFIX.length)));
     const { current } = InventoryList.data();
     ids.add(current);
     if (live) ids.add(live.id);
-    const tabs = new Map();
+    const tabs = new Map(), every = new Map();
     const add = (tab, rows) => {
-      if (!tabs.has(tab)) tabs.set(tab, new Map());
+      if (!tabs.has(tab)) { tabs.set(tab, new Map()); every.set(tab, []); }
       const lines = tabs.get(tab);
       for (const row of Array.isArray(rows) ? rows.filter(valid) : []) {
+        every.get(tab).push(row);
         const key = JSON.stringify([row.article, row.type]), same = lines.get(key);
         lines.set(key, same ? { ...same, quantity: same.quantity + Number(row.quantity) } : { ...row, quantity: Number(row.quantity) });
       }
     };
     for (const id of [...ids].sort(order)) add(InventoryList.tabOf(id), live && live.id === id ? live.rows : parse(InventoryStore.getItem(PREFIX + id)));
     for (const pc of team) for (const id of Object.keys(pc.inventories).sort(order)) add(pc.tabOf(id), pc.inventories[id]);
-    return [...tabs].map(([id, lines]) => ({ id, rows: [...lines.values()] })).sort((a, b) => order(a.id, b.id))
+    return [...tabs].map(([id, lines]) => ({ id, rows: [...lines.values()], every: every.get(id) })).sort((a, b) => order(a.id, b.id))
       .filter(({ id, rows }) => rows.length || id === InventoryList.tabOf(current));
   }
   const { yearOf } = window.InventorySync;
@@ -40,13 +42,47 @@
     if (mine.length) choices.push({ lang: InventoryList.languageOf(tab), first: first(mine.flatMap(item => rowsOf(item.id))) });
     return choices.sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : a.lang < b.lang ? -1 : 1)[0]?.lang || 'en';
   }
+  // One line per item number: its quantities, who counted it and the last date.
+  function byArticle(rows) {
+    const found = new Map(), people = new Map((window.InventoryUsers?.list() || []).map(user => [user.login, `${user.first} ${user.last}`]));
+    for (const row of rows) {
+      if (!found.has(row.article)) found.set(row.article, { article: row.article, 'Stock': 0, 'Défectueux': 0, names: new Set(), date: '' });
+      const line = found.get(row.article);
+      line[row.type] += Number(row.quantity);
+      for (const login of [row.createdBy, row.modifiedBy]) if (login) line.names.add(people.get(login) || login);
+      for (const date of [row.created, row.modified]) if (!Number.isNaN(Date.parse(date)) && (!line.date || Date.parse(date) > Date.parse(line.date))) line.date = date;
+    }
+    return [...found.values()].sort((a, b) => order(a.article, b.article) || (a.article < b.article ? -1 : 1));
+  }
+  // Name of a tab: the date written in the id (excel.js adds (2), (3) on the same day), otherwise the id.
+  function dateOf(id) {
+    const [, year, month, day] = /(?:^|\D)(20\d{2})-(\d{2})-(\d{2})(?!\d)/.exec(id) || [], date = `${year}-${month}-${day}`;
+    return year && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date) ? date : '';
+  }
+  // Tabs by date; those without a date come last.
+  const byDate = (a, b) => (dateOf(a.id) || '~') < (dateOf(b.id) || '~') ? -1 : (dateOf(a.id) || '~') > (dateOf(b.id) || '~') ? 1 : order(a.id, b.id);
+  // Two tables side by side: the items of the catalogue, and the others. Without a catalogue, everything is in the first one.
+  function sheet(id, rows, language) {
+    const word = text => InventoryI18n.t(text, language), { items } = InventoryCatalog.data(), known = new Map(items.map(item => [item.article, item]));
+    const inside = line => !items.length || known.has(line.article), lines = byArticle(rows);
+    const table = (title, color, list, more, values) => ({
+      title: word(title), color, empty: word('Aucun article'),
+      columns: [['Article', 'text'], ['Désignation', 'names'], ['Stock', 'number'], ['Défectueux', 'red'], ['Total', 'number'], ...more].map(([name, kind]) => ({ title: word(name), kind })),
+      rows: list.map(line => [line.article, known.get(line.article)?.name, line['Stock'], line['Défectueux'], line['Stock'] + line['Défectueux'], ...values(line)]),
+      total: [word('Total'), '', ...[['Stock'], ['Défectueux'], ['Stock', 'Défectueux']].map(types => list.reduce((sum, line) => types.reduce((all, type) => all + line[type], sum), 0))]
+    });
+    return {
+      name: dateOf(id) || id,
+      top: [[word('Inventaire'), InventoryList.data().items.find(item => item.id === id)?.name || '–'], [word('Identifiant'), id],
+        [word('Date d’export'), new Date().toLocaleString(language === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' })]],
+      tables: [table('Catalogue', 'blue', lines.filter(inside), [], () => []),
+        table('Hors catalogue', 'yellow', lines.filter(line => !inside(line)), [['Ajouté par', 'names'], ['Date', 'date']], line => [[...line.names].sort(order).join(', '), line.date ? new Date(line.date) : ''])]
+    };
+  }
   function workbook(year, live, team) {
     const settings = parse(InventoryStore.getItem('inventory_settings_v1')) || {};
-    const list = inventories(live, team).filter(item => yearOf(item) === year);
-    const sheets = list.map(({ id, rows }) => {
-      const language = languageIn(id, live, team), word = text => InventoryI18n.t(text, language);
-      return { name: id, rows: [['Article', 'Quantité', 'Type'].map(word), ...rows.map(row => [row.article, Number(row.quantity), word(row.type)])] };
-    });
+    const list = inventories(live, team).filter(item => yearOf(item) === year).sort(byDate);
+    const sheets = list.map(({ id, every }) => sheet(id, every, languageIn(id, live, team)));
     const shown = InventoryList.tabOf(live ? live.id : InventoryList.data().current);
     const pattern = String(settings.excelName || 'inventaire_{annee}').replace(/\.xlsx$/i, '');
     const name = (pattern.includes('{annee}') ? pattern : `${pattern}_{annee}`).replaceAll('{annee}', year).replace(/[\\/:*?"<>|\x00-\x1F]/g, '_');

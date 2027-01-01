@@ -26,30 +26,34 @@ for (const name of pages) {
 // String literals of a script, comments left out.
 function strings(code) {
   const found = [];
-  let last = '';
-  for (let i = 0; i < code.length;) {
-    if (code.startsWith('/*', i)) { i = code.indexOf('*/', i) + 2; continue; }
-    if (code.startsWith('//', i)) { i = (code.indexOf('\n', i) + 1) || code.length; continue; }
-    const char = code[i];
-    if (char === "'" || char === '"' || char === '`' || (char === '/' && (/[(,=:[!&|?{};+>]|^$/.test(last) || /\breturn\s*$/.test(code.slice(0, i))))) {
-      let j = i + 1, set = false, text = '';
-      while (set || code[j] !== char) {
-        if (j >= code.length) throw new Error(`unfinished text: ${code.slice(i, i + 80)}`);
-        if (code[j] === '\\') { text += code[j + 1] === 'n' ? '\n' : code[j + 1]; j += 2; continue; }
-        if (char === '/' && code[j] === '[') set = true; else if (code[j] === ']') set = false;
-        if (char === '`' && code.startsWith('${', j)) {
-          let depth = 1, k = j + 2;
-          for (; depth; k++) { if (code[k] === '{') depth++; else if (code[k] === '}') depth--; else if (code[k] === "'" || code[k] === '`') { const quote = code[k]; k++; while (code[k] !== quote) k += code[k] === '\\' ? 2 : 1; } }
-          found.push(...strings(code.slice(j + 2, k - 1))); text += '\u0000'; j = k; continue;
+  // Reads from i to the end, or to the } that closes a ${ of a template. Returns where it stopped.
+  function read(i, inside) {
+    let last = '', depth = 0;
+    while (i < code.length) {
+      if (code.startsWith('/*', i)) { i = code.indexOf('*/', i) + 2; continue; }
+      if (code.startsWith('//', i)) { i = (code.indexOf('\n', i) + 1) || code.length; continue; }
+      const char = code[i];
+      if (inside && char === '}' && !depth--) return i;
+      if (char === '{') depth++; else if (char === '}' && !inside) depth--;
+      if (char === "'" || char === '"' || char === '`' || (char === '/' && (/[(,=:[!&|?{};+>]|^$/.test(last) || /\breturn\s*$/.test(code.slice(Math.max(0, i - 20), i))))) {
+        let j = i + 1, set = false, text = '';
+        while (set || code[j] !== char) {
+          if (j >= code.length) throw new Error(`unfinished text: ${code.slice(i, i + 80)}`);
+          if (code[j] === '\\') { text += code[j + 1] === 'n' ? '\n' : code[j + 1]; j += 2; continue; }
+          if (char === '/' && code[j] === '[') set = true; else if (code[j] === ']') set = false;
+          if (char === '`' && code.startsWith('${', j)) { text += '\u0000'; j = read(j + 2, true) + 1; continue; }
+          text += code[j++];
         }
-        text += code[j++];
+        if (char !== '/') found.push(text);
+        last = char; i = j + 1; continue;
       }
-      if (char !== '/') found.push(text);
-      last = char; i = j + 1; continue;
+      if (!/\s/.test(char)) last = char;
+      i++;
     }
-    if (!/\s/.test(char)) last = char;
-    i++;
+    if (inside) throw new Error('unfinished template');
+    return i;
   }
+  read(0, false);
   return found;
 }
 // A text for people: French letters, or a capital followed by several words.

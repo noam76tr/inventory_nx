@@ -17,7 +17,11 @@
 - A single menu to export and import. Administrator: everything. Team leader: Excel, Excel folder and CSV. User: nothing. No user created: everything.
 - For a user, "Save" stores the list, without updating the Excel file.
 - The "Send (soon)" button is hidden as long as it does nothing.
-- Excel: font size 12 everywhere, wider columns.
+
+**Excel**
+- Each tab has two tables side by side: Catalog and Not in the catalog, with one line per item, the stock, the defective and the total. Outside the catalog, you also see who added the item and the last date.
+- The tabs are named by the date of the inventory (2027-01-01, then (2), (3) on the same day) and sorted by date. Without a date in the ID, the tab has the ID as its name.
+- Font size 12 everywhere, wide columns, frozen titles, landscape printing one page wide.
 
 **Catalog source, with the server** (⚙ → Item catalog)
 - Three choices: local file, CSV file on the server, or Priority.

@@ -11,7 +11,7 @@ function same(name, actual, expected) {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
   if (a !== e) { failed++; console.log(`ECHEC ${name}\n  obtenu  ${a}\n  attendu ${e}`); }
 }
-const confirmAll = require('./popup.js'), { tool } = confirmAll;
+const confirmAll = require('./popup.js'), { tool } = confirmAll, sheetsOf = require('./xlsx.js');
 (async () => {
   same('aucun popup du navigateur', fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.js') && /(?<![.\w])(alert|confirm|prompt)\(/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')) && f !== 'zxing.min.js' && f !== 'popup.js'), []);
   const browser = await chromium.launch();
@@ -135,7 +135,7 @@ const confirmAll = require('./popup.js'), { tool } = confirmAll;
   same('une seule annee : pas de choix', await x.isVisible('#exportYear'), false);
   const book = await download(x, '#exportExcelBtn', 'x.xlsx');
   same('onglets', [...book.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), ['INV-2-A', 'INV-10', 'INV-10 vide']);
-  same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), book.includes('s="2"><v>4</v>'), book.includes('horizontal="left"'), /Item<.*Quantity</.test(book), book.includes('Quantité')], [3, true, true, true, true, false]);
+  same('cellules', [book.split('<t xml:space="preserve">00123</t>').length, book.includes('=1+1 &lt;&amp;&quot;É'), sheetsOf(book)[1].left.find(row => row[0] === '00123'), sheetsOf(book)[1].left[1]], [3, true, ['00123', '–', 4, '–', 4], ['Item', 'Description', 'Stock', 'Defective', 'Total']]);
 
   // Language for the administrator
   await x.goto(SETTINGS); await x.selectOption('.page-tools [data-language]', 'en'); same('parametres en anglais', [await text(x, 'h1'), await x.title()], ['Settings', 'Settings | Inventory']);
@@ -143,7 +143,7 @@ const confirmAll = require('./popup.js'), { tool } = confirmAll;
   await x.evaluate(() => settingsForm.requestSubmit()); await x.waitForTimeout(50); await x.reload(); same('langue gardee apres enregistrement', await text(x, 'h1'), 'Settings');
 
   // Language of the Excel tab and CSV: one per inventory, chosen when it is created, locked once it holds items
-  const tongue = id => line(x, id).locator('select >> nth=1'), sheet = (book, n) => book.split('<sheetData>')[n + 1].split('</sheetData>')[0];
+  const tongue = id => line(x, id).locator('select >> nth=1');
   same('anglais par defaut', [await x.inputValue('#newLanguage'), await tongue('INV-10').inputValue(), await tongue('INV-10').isDisabled()], ['en', 'en', true]);
   await create(x, 'INV-2031-A'); await x.goto(APP); await add(x, 'E1'); await x.goto(SETTINGS);
   await x.selectOption('#newLanguage', 'fr'); await create(x, 'INV-2031-B');
@@ -151,8 +151,8 @@ const confirmAll = require('./popup.js'), { tool } = confirmAll;
   await tongue('INV-2031-B').selectOption('en'); await x.waitForFunction(() => InventoryList.languageOf('INV-2031-B') === 'en'); await tongue('INV-2031-B').selectOption('fr'); await x.waitForFunction(() => InventoryList.languageOf('INV-2031-B') === 'fr');
   await x.goto(APP); await add(x, 'F1'); await x.selectOption('#typeInput', 'Défectueux'); await add(x, 'F2'); await x.click('#filesBtn'); await x.selectOption('#exportYear', '2031');
   const mixed = await download(x, '#exportExcelBtn', 'fr.xlsx'); await x.waitForSelector('#modalCancel'); await x.click('#modalCancel');
-  same('une langue par onglet', [/Item<.*Quantity</.test(sheet(mixed, 0)), /Article<.*Quantité</.test(sheet(mixed, 1)), sheet(mixed, 1).includes('Défectueux'), sheet(mixed, 1).includes('Defective'), await text(x, 'h1')], [true, true, true, false, 'Item inventory']);
-  same('police 12 et colonnes larges', [[...mixed.matchAll(/<sz val="(\d+)"/g)].map(m => m[1]), [...mixed.matchAll(/ width="(\d+)"/g)].every(m => +m[1] >= 16)], [['12', '12'], true]);
+  same('une langue par onglet', [...sheetsOf(mixed).map(tab => [tab.top[0][0], tab.left[1][3], tab.right[0][0], tab.right[2][0]]), await text(x, 'h1')], [['Inventory', 'Defective', 'Not in the catalog', 'No item'], ['Inventaire', 'Défectueux', 'Hors catalogue', 'Aucun article'], 'Item inventory']);
+  same('police 12 et colonnes larges', [[...mixed.matchAll(/<sz val="(\d+)"/g)].map(m => m[1]), [...mixed.matchAll(/ width="(\d+)"/g)].filter(m => +m[1] < 11).length], [['12', '12', '12'], 2]);
   same('CSV dans la langue de l inventaire', (await download(x, '#exportCsvBtn', 'fr.csv')).split('\r\n')[0], '\uFEFFArticle;Quantité;Type');
   await x.goto(SETTINGS); same('langue bloquee avec des articles', await tongue('INV-2031-B').isDisabled(), true);
   await x.goto(APP); await x.click('#filesBtn'); await x.selectOption('#exportYear', '2031'); await tool(x, '#exportExcelBtn'); await x.waitForSelector('#modalConfirm'); await Promise.all([x.waitForEvent('load'), x.click('#modalConfirm')]);
@@ -172,9 +172,9 @@ const confirmAll = require('./popup.js'), { tool } = confirmAll;
     await y.goto(APP); await add(y, 'A');
     if (id === 'INV-2026-03-01') same('annee de l inventaire affiche', (await yearFile())[0], 'Usine 2026.xlsx');
   }
-  same('fichier 2026', await yearFile(), ['Usine 2026.xlsx', ['INV-2026-03-01', 'INV-2026-12-08']]);
+  same('fichier 2026', await yearFile(), ['Usine 2026.xlsx', ['2026-03-01', '2026-12-08']]);
   await y.click('#filesBtn'); await y.selectOption('#exportYear', '2025');
-  same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['INV-2025-06-01']]);
+  same('fichier 2025', await yearFile(), ['Usine 2025.xlsx', ['2025-06-01']]);
 
   // List back to zero after the export: nothing leaves the Excel file
   const zero = await open(APP), rowsOf = () => zero.evaluate(() => JSON.parse(localStorage.getItem('inventory_data:INV-2026-12-08')).length);
@@ -186,7 +186,7 @@ const confirmAll = require('./popup.js'), { tool } = confirmAll;
   const now = await zero.evaluate(() => InventoryList.chosen().id);
   same('liste a zero', [await count(zero), await zero.isDisabled('#addBtn'), await rowsOf(), await zero.evaluate(() => InventoryList.data().items.map(i => i.status))], [0, false, 1, ['archived', 'open']]);
   await add(zero, 'Z2'); await add(zero, 'Z1', 4); const both = await download(zero, '#exportExcelBtn', 'z.xlsx');
-  same('suite dans le meme onglet', [now, [...both.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), both.split('>Z1<').length, both.includes('>Z2<'), both.includes('<v>9</v>')], ['INV-2026-12-08 (2)', ['INV-2026-12-08'], 2, true, true]);
+  same('suite dans le meme onglet', [now, [...both.matchAll(/<sheet name="([^"]*)"/g)].map(m => m[1]), sheetsOf(both)[0].left.slice(2).map(row => [row[0], row[4]])], ['INV-2026-12-08 (2)', ['2026-12-08'], [['Z1', 9], ['Z2', 1], ['Total', 10]]]);
   await zero.waitForSelector('#modalConfirm'); await Promise.all([zero.waitForEvent('load'), zero.click('#modalConfirm')]); await add(zero, 'Z1', 1);
   const third = await download(zero, '#exportExcelBtn', 'z.xlsx'); same('troisieme jour', [await zero.evaluate(() => InventoryList.chosen().id), third.split('<sheet name=').length, third.includes('<v>10</v>')], ['INV-2026-12-08 (3)', 2, true]);
 
@@ -247,7 +247,7 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   await add(j, 'A1', 10); await said('Pas de copie de secours'); await tool(j, '#folderBtn'); await said('Copie de secours :');
   await add(j, 'B1', 3); await said('Pas encore dans Excel'); await tool(j, '#exportExcelBtn'); await j.click('#modalCancel'); await said('Tout est dans Excel');
   await j.reload(); await add(j, 'A1', 5); await add(j, 'C1', 1); await said('Pas encore dans Excel'); await tool(j, '#exportExcelBtn'); await j.click('#modalCancel');
-  const day2 = await sheet(); same('deux jours, meme onglet, quantites reunies', [await list(), [...day2.matchAll(/<sheet name=/g)].length, day2.split('>A1<').length, day2.includes('<v>15</v>')], [['A1=15', 'B1=3', 'C1=1'], 1, 2, true]);
+  const day2 = await sheet(); same('deux jours, meme onglet, quantites reunies', [await list(), [...day2.matchAll(/<sheet name=/g)].length, sheetsOf(day2)[0].left.slice(2, -1).map(row => [row[0], row[4]])], [['A1=15', 'B1=3', 'C1=1'], 1, [['A1', 15], ['B1', 3], ['C1', 1]]]);
   await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]);
   await add(j, 'D1', 2); await j.waitForTimeout(700);
   await j.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('inventory_files'); }); await j.reload();
@@ -260,15 +260,15 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   const pc = async name => { await j.evaluate(n => { const all = JSON.parse(sessionStorage.pcs || '{}'), old = sessionStorage.pc; if (old) all[old] = { ...localStorage }; localStorage.clear(); for (const [k, v] of Object.entries(all[n] || {})) localStorage.setItem(k, v); sessionStorage.pcs = JSON.stringify(all); sessionStorage.pc = n; sessionStorage.removeItem('inventory_choice'); }, name); await j.reload(); };
   const enter = async login => { await j.fill('#loginInput', login); await j.click('#signIn button[type=submit]'); await j.waitForSelector('#signIn', { state: 'hidden' }); };
   const share = async login => { await j.evaluate(l => { sessionStorage.removeItem('inventory_session'); localStorage.setItem('inventory_settings_v1', JSON.stringify({ sharedFolder: true })); localStorage.setItem('inventory_users', JSON.stringify([{ login: l, first: 'A', last: 'B', role: 'leader', active: true }])); }, login); await j.reload(); await enter(login); };
-  const send = async () => { await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalCancel'); await j.click('#modalCancel'); return [...(await sheet()).matchAll(/<v>(\d+)<\/v>/g)].map(m => +m[1]); };
+  const send = async () => { await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalCancel'); await j.click('#modalCancel'); return sheetsOf(await sheet())[0].left.slice(2, -1).map(row => row[4]); };
   const names = () => j.evaluate(async () => { const out = []; for await (const n of (await InventoryFiles.current()).keys()) if (n.includes('copie_')) out.push(n); return out.length; });
   await j.evaluate(async () => { const d = await InventoryFiles.current(); for await (const n of d.keys()) await d.removeEntry(n); });
   await pc('un'); await share('marie.m'); await add(j, 'A1', 10); await add(j, 'B1', 3); await j.waitForTimeout(700);
   await pc('deux'); await share('dan.l'); await add(j, 'A1', 5); await add(j, 'C1', 1);
-  same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Listes réunies avec celles de : marie.m (')], [[15, 1, 3], ['A1=5', 'C1=1'], true]);
+  same('listes de deux PC reunies', [await send(), await list(), (await text(j, '#statusMessage')).includes('Listes réunies avec celles de : marie.m (')], [[15, 3, 1], ['A1=5', 'C1=1'], true]);
   await pc('un'); await enter('marie.m'); await add(j, 'A1', 1); same('export depuis l autre PC', [await send(), await names()], [[16, 3, 1], 0]);
   await tool(j, '#exportExcelBtn'); await j.waitForSelector('#modalConfirm'); await Promise.all([j.waitForEvent('load'), j.click('#modalConfirm')]); await add(j, 'A1', 2); await j.waitForTimeout(700);
-  await pc('deux'); await enter('dan.l'); same('un PC remis a zero reste compte', [await send(), await names()], [[18, 1, 3], 0]);
+  await pc('deux'); await enter('dan.l'); same('un PC remis a zero reste compte', [await send(), await names()], [[18, 3, 1], 0]);
   same('copie partagee jamais reprise', await j.evaluate(() => { localStorage.clear(); return InventoryBackup.offer(async () => true); }), false);
   await pc('un'); await enter('marie.m'); await j.evaluate(async () => { await InventoryBackup.now(); const d = await InventoryFiles.current(), w = await (await d.getFileHandle('sauvegarde_inventaire_00000000.json', { create: true })).createWritable(); await w.write('{abime'); await w.close(); });
   const before = await sheet(); await tool(j, '#exportExcelBtn'); await j.waitForFunction(() => statusMessage.textContent.includes('n’ont pas pu être lues')); same('copie illisible : Excel non touche', await sheet() === before, true);
@@ -304,7 +304,7 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   same('navigateur vide : rien', await j.evaluate(() => [localStorage.inventory_settings_v1, InventoryUsers.list().length]), [null, 0]);
   await Promise.all([j.waitForEvent('load'), j.click('#chooseFolder')]);
   same('tout est repris', await j.evaluate(() => [JSON.parse(localStorage.inventory_settings_v1).excelName, InventoryUsers.list().map(x => x.login), InventoryList.data().current, JSON.parse(localStorage['inventory_data:INV-2026-W']).map(r => r.article + r.quantity)]), ['Depot_{annee}', ['lea.r'], 'INV-2026-W', ['W17']]);
-  await j.setInputFiles('#configFile', path.join(tmp, 'c.csv')); await j.waitForTimeout(80); same('mauvais fichier refuse', (await text(j, '#transferMessage')).startsWith('Ce fichier'), true);
+  fs.writeFileSync(path.join(tmp, 'autre.csv'), 'A;B'); await j.setInputFiles('#configFile', path.join(tmp, 'autre.csv')); await j.waitForTimeout(80); same('mauvais fichier refuse', (await text(j, '#transferMessage')).startsWith('Ce fichier'), true);
   web.close();
 
   })(), (async () => {
@@ -464,8 +464,8 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   const w0 = await open(APP); same('langues avec un dossier partage', await w0.evaluate(() => {
     const pc = (languages, inventories) => ({ languages, inventories, tabOf: id => id }), row = created => [{ article: 'Q', quantity: 1, type: 'Stock', created }];
     const team = [pc({ 'INV-2044-A': { lang: 'en', first: '2044-02-01' }, 'INV-2044-B': { lang: 'fr', first: '2044-01-01' } }, { 'INV-2044-A': row('2044-02-01'), 'INV-2044-B': row('2044-01-01') }), pc({ 'INV-2044-A': { lang: 'fr', first: '2044-01-01' } }, { 'INV-2044-A': row('2044-01-01') })];
-    return ['ab', 'ba'].map(order => new TextDecoder().decode(InventoryFiles.workbook('2044', undefined, order === 'ab' ? team : [...team].reverse()).build()).split('>Quantité<').length - 1);
-  }), [2, 2]);
+    return ['ab', 'ba'].map(order => new TextDecoder().decode(InventoryFiles.workbook('2044', undefined, order === 'ab' ? team : [...team].reverse()).build()).split('>Défectueux<').length - 1);
+  }), [4, 4]);
 
   // Item field: list of the catalogue, with 50,000 items
   const g = await open(APP);
@@ -505,7 +505,7 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   for (const end of ['', 'Enter', 'Tab']) { await empty(); same(`lecteur, code-barres, fin ${end}`, await keys('3760000000011', 3, end), ['P-10', 'Vis courte', 'quantityInput', true, 0]); }
   await empty(); same('lecteur, numero plus court qu un autre', await keys('P-10', 3), ['P-10', 'Vis courte', 'quantityInput', true, 0]);
   await empty(); await e1.focus('#articleInput'); await e1.keyboard.type('3760000000011', { delay: 3 }); await e1.waitForTimeout(200); await e1.keyboard.press('Enter'); same('Entree tardive du lecteur : rien d ajoute', await state(), ['P-10', 'Vis courte', 'quantityInput', true, 0]);
-  await e1.waitForTimeout(100); await e1.keyboard.type('3760000000028', { delay: 3 }); await e1.keyboard.press('Enter');
+  await e1.waitForTimeout(100); await Promise.all([...'3760000000028'].map(key => e1.keyboard.press(key)).concat(e1.keyboard.press('Enter')));
   same('code scanne dans la quantite : refuse', [await e1.inputValue('#quantityInput'), (await e1.textContent('#quantityError')).startsWith('Code scanné dans la quantité'), (await state())[4]], ['1', true, 0]);
   await e1.waitForTimeout(250); await e1.keyboard.press('Enter'); same('puis Entree ajoute l article en cours', (await state())[4], 1);
   await empty(); same('numero inconnu : comme avant', await keys('ZZ9', 70), ['ZZ9', '', 'articleInput', true, 1]);
@@ -528,6 +528,52 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   await enter('zoe.p'); same('utilisateur : aucun', await tools(), []); await w.click('#signOut');
   await enter('eli.d'); same('chef : Excel, dossier et CSV', await tools(), IDS.slice(0, 3));
   await w.evaluate(() => sessionStorage.setItem('inventory_admin_session', '1')); await w.reload(); same('administrateur : tout', await tools(), IDS);
+
+  // Excel: two tables side by side
+  const v = await open(APP); let nth = 0;
+  const entry = (article, quantity, type, createdBy, created, more) => ({ article, quantity, type, clientRowId: `v${nth++}`, created, createdBy, ...more });
+  const excel = async (items, rows, lang) => {
+    await v.evaluate(([list, all, language]) => {
+      localStorage.setItem('inventory_catalog', JSON.stringify({ mode: 'warn', items: list }));
+      localStorage.setItem('inventory_users', JSON.stringify([{ first: 'Léa', last: 'Roy', login: 'lea.r', role: 'leader', active: false }]));
+      localStorage.setItem('inventory_list', JSON.stringify({ current: 'INV-V', items: [{ id: 'INV-V', name: 'Dépôt <1>', status: 'open', ...(language ? { lang: language } : {}) }] }));
+      localStorage.setItem('inventory_data:INV-V', JSON.stringify(all));
+    }, [items, rows, lang]);
+    await v.reload(); const stored = await v.evaluate(() => JSON.stringify(localStorage));
+    const book = await v.evaluate(() => new TextDecoder().decode(InventoryFiles.workbook('2026', { id: 'INV-V', rows: JSON.parse(localStorage.getItem('inventory_data:INV-V')) }).build()));
+    same('export : donnees inchangees', await v.evaluate(() => JSON.stringify(localStorage)) === stored, true);
+    return book;
+  };
+  const day = date => Math.round(Date.parse(date) / 864e5) + 25569, D1 = '2026-12-05T10:00:00.000Z', D2 = '2026-12-09T10:00:00.000Z';
+  const stock = [{ article: '00123', name: 'Vis', barcode: '' }, { article: 'P-10', name: 'Écrou', barcode: '' }, { article: 'P-9', name: '', barcode: '', inactive: true }];
+  const counted = [entry('P-10', 3, 'Défectueux', 'lea.r', D1), entry('P-9', 1, 'Stock', 'lea.r', D1), entry('00123', 4, 'Stock', 'lea.r', D1), entry('00123', 2, 'Stock', 'dan.l', D2), entry('00123', 1, 'Défectueux', 'dan.l', D2),
+    entry('0077', 5, 'Stock', 'lea.r', D2), entry('0077', 2, 'Défectueux', 'dan.l', D1, { modified: D1, modifiedBy: 'zoe.p' }), entry('77', 1, 'Stock')];
+  const two = await excel(stock, counted, 'fr'), [tab] = sheetsOf(two);
+  same('en haut : nom, identifiant, date', [tab.top.slice(0, 2), tab.top[2][0], new RegExp(`${new Date().getFullYear()}`).test(tab.top[2][1])], [[['Inventaire', 'Dépôt <1>'], ['Identifiant', 'INV-V']], 'Date d’export', true]);
+  same('tableau Catalogue', tab.left, [['Catalogue', '', '', '', ''], ['Article', 'Désignation', 'Stock', 'Défectueux', 'Total'], ['00123', 'Vis', 6, 1, 7], ['P-9', '–', 1, '–', 1], ['P-10', 'Écrou', '–', 3, 3], ['Total', '', 7, 4, 11]]);
+  same('tableau Hors catalogue', tab.right, [['Hors catalogue', '', '', '', '', '', ''], ['Article', 'Désignation', 'Stock', 'Défectueux', 'Total', 'Ajouté par', 'Date'],
+    ['0077', '–', 5, 2, 7, 'dan.l, Léa Roy, zoe.p', day('2026-12-09')], ['77', '–', 1, '–', 1, '–', '–'], ['Total', '', 6, 2, 8, '', '']]);
+  const xml = two.slice(two.indexOf('<worksheet'), two.indexOf('</worksheet>') + 12), css = two.slice(two.indexOf('<styleSheet'), two.indexOf('</styleSheet>') + 13);
+  const formats = [...css.split('<cellXfs')[1].matchAll(/<xf (.*?)(?:\/>|<\/xf>)/g)].map(found => found[1]), fills = [...css.split('<fills')[1].split('</fills>')[0].matchAll(/<fill>(.*?)<\/fill>/g)].map(found => /fgColor rgb="FF(\w+)"/.exec(found[1])?.[1] || '');
+  const at = ref => { const text = formats[Number(new RegExp(`<c r="${ref}" s="(\\d+)"`).exec(xml)[1])]; return { fill: fills[/fillId="(\d+)"/.exec(text)[1]], bold: !text.includes('fontId="0"'), align: /horizontal="(\w+)"/.exec(text)[1], border: text.includes('borderId="1"') }; };
+  same('couleurs des titres', ['A5', 'B6', 'D6', 'G5', 'H6', 'J6'].map(ref => [at(ref).fill, at(ref).bold, at(ref).border]), [['2F75B5', true, true], ['BDD7EE', true, true], ['F4B9B9', true, true], ['FFC000', true, true], ['FFE699', true, true], ['F4B9B9', true, true]]);
+  same('une ligne sur deux, Defectueux en rouge', ['A7', 'A8', 'A9', 'D7', 'D8', 'J7'].map(ref => at(ref).fill), ['', 'F2F2F2', '', 'FCE4E4', 'F5D5D5', 'FCE4E4']);
+  same('quantites a droite, total en gras', [at('C7').align, at('D8').align, at('E7').align, at('A7').align, at('A10').bold, at('E10').bold, at('G9').bold, at('C7').bold], ['right', 'right', 'right', 'left', true, true, true, false]);
+  same('numeros en texte, sans filtre', [xml.includes('t="inlineStr"><is><t xml:space="preserve">0077</t>'), xml.includes('autoFilter')], [true, false]);
+  same('titres figes et impression', [/<pane ySplit="6" topLeftCell="A7"[^>]*state="frozen"/.test(xml), /<pageSetup [^>]*orientation="landscape" fitToWidth="1" fitToHeight="0"/.test(xml), xml.includes('fitToPage="1"'), two.includes(`<definedName name="_xlnm.Print_Titles" localSheetId="0">'INV-V'!$5:$6</definedName>`)], [true, true, true, true]);
+  same('XML valide', await v.evaluate(parts => parts.map(part => new DOMParser().parseFromString(part, 'application/xml').querySelector('parsererror')?.textContent || ''), [xml, css, two.slice(two.indexOf('<workbook'), two.indexOf('</workbook>') + 11)]), ['', '', '']);
+  const [none] = sheetsOf(await excel([], counted.slice(0, 2), 'fr'));
+  same('sans catalogue : tout a gauche', [none.left.slice(2).map(row => row[0]), none.right.slice(2)], [['P-9', 'P-10', 'Total'], [['Aucun article', '', '', '', '', '', ''], ['Total', '', 0, 0, 0, '', '']]]);
+  const [outside] = sheetsOf(await excel(stock, [entry('X1', 1, 'Stock', 'lea.r', D1)]));
+  // Tabs: one per inventory, named by its date and sorted by date
+  await v.evaluate(() => {
+    const ids = ['INV-2027-02-03', 'INV-2027-01-01-2', 'Dépôt 2027', 'INV-2027-01-01', 'INV-2027-01-01-10', 'INV-2027-13-45', 'INV-2026-12-31'];
+    localStorage.setItem('inventory_list', JSON.stringify({ current: ids[0], items: [...ids.map(id => ({ id, name: '', status: 'open' })), { id: 'INV-2027-01-01 (2)', name: '', status: 'open', tab: 'INV-2027-01-01' }] }));
+    for (const id of [...ids, 'INV-2027-01-01 (2)']) localStorage.setItem(`inventory_data:${id}`, JSON.stringify([{ article: 'T', quantity: 1, type: 'Stock', clientRowId: id }]));
+  });
+  const dated = sheetsOf(await v.evaluate(() => new TextDecoder().decode(InventoryFiles.workbook('2027').build())));
+  same('onglets nommes et tries par date', dated.map(item => [item.name, item.top[1][1], item.left.at(-1)[4] + item.right.at(-1)[4]]), [['2027-01-01', 'INV-2027-01-01', 2], ['2027-01-01 (2)', 'INV-2027-01-01-2', 1], ['2027-01-01 (3)', 'INV-2027-01-01-10', 1], ['2027-02-03', 'INV-2027-02-03', 1], ['Dépôt 2027', 'Dépôt 2027', 1], ['INV-2027-13-45', 'INV-2027-13-45', 1]]);
+  same('tableau Catalogue vide, en anglais', [outside.left, outside.right[1]], [[['Catalog', '', '', '', ''], ['Item', 'Description', 'Stock', 'Defective', 'Total'], ['No item', '', '', '', ''], ['Total', '', 0, 0, 0]], ['Item', 'Description', 'Stock', 'Defective', 'Total', 'Added by', 'Date']]);
 
   // Storage failure: never a success message
   await breakStorage(p);

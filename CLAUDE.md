@@ -24,7 +24,6 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 **Checking**
 - `node tests/check.js` (PC mode), `server.js`, `sessions.js` (passwords, transfer), `sources.js` (catalogue sources) and
   `i18n.js` (missing translations, guides) print only failures: run the five in parallel.
-- Screenshot only for a visual change: one.
 
 **Answering**
 - Result first, short. No code, no recap, no option list when one choice is clearly better.
@@ -37,7 +36,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `appV1_2_corrige.js` | Entry logic, one IIFE |
 | `settings_multilingue.html` / `.js` | Settings: `apply`, `collect`, `validate`, `load` |
 | `i18n.js` | Translations; `window.InventoryI18n` (`t`, `setLanguage`, `getLanguage`), event `inventory:language` |
-| `excel.js` | `.xlsx` writer without dependency: `InventoryExcel.build(sheets, active)` |
+| `excel.js` | `.xlsx` writer without dependency: `InventoryExcel.build(sheets, active)`. |
 | `users.js` | Users and admin rules: `window.InventoryUsers` (`makeLogin`, `signIn`, `setAdminPassword`…) |
 | `settings_users.js` / `users.css` | Admin lock and user list of the settings page / sign-in windows |
 | `inventories.js` / `settings_inventories.js` | `InventoryList`: ids, names, status, current one / its management in the settings |
@@ -82,7 +81,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - Show user input with `textContent`, never `innerHTML`.
 - `type` is stored as `Stock` or `Défectueux`; only the display is translated.
 - JSON = full backup `{ inventaireId, articles }`, import **replaces** the list. CSV = current list only.
-  Excel = one file per year (`excelName`, `{annee}`), one tab per inventory, rebuilt in full each time. Neither is re-importable.
+  Excel = one file per year (`excelName`, `{annee}`), one tab per inventory (`dateOf`: named by its date), two tables (`sheet`: catalogue / others), rebuilt in full each time. Neither is re-importable.
   Excel and CSV language: per tab (`lang: 'fr'`, else English; `InventoryList.languageOf`), never that of the interface; locked once the tab holds items (server too). A folder file changed by someone else is copied before being replaced.
 - Export/import menu (`#filesMenu`): `role()` in `appV1_2_corrige.js` (admin or no user: all; leader: Excel, folder, CSV; user: none).
 - Keep the HTML `id`s used by the JS. UTF-8 files. Load `i18n.js` before the page script.
@@ -93,7 +92,6 @@ Never rename a key or change the row shape without a migration: users would lose
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`).
-- After each merge, send the user a zip.
 - New version: badge in `settings_multilingue.html`, first line of `i18n.js`, `style_statut_titre.css`, `appV1_2_corrige.js`, and `NOUVEAUTES.md`.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Server sessions: in memory, one per account (`only`), `seen` (2 min) / `active` (`idleMinutes`), end reasons in `ended`. Unsent rows wait in `inventory_unsent`.
