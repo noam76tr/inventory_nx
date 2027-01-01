@@ -476,17 +476,45 @@ await k.fill('#articleInput', 'ecr'); await k.waitForSelector('.picker-line'); s
   await g.evaluate(() => { articleList.scrollTop = articleList.scrollHeight; }); await g.waitForFunction(() => document.querySelector('.picker-line:last-child').innerText.includes('N49999'));
   await g.keyboard.press('Escape'); same('Echap ferme', [await shown(), await value()], [false, '']);
   const find = async words => { await g.fill('#articleInput', words); await g.waitForTimeout(220); return await shown() ? lines() : []; };
-  same('filtre : numero, designation, code-barres, inactif', [await find('n4999'), (await find('piece 123'))[0], await find('3760000000042'), await find('vieux')].map(r => Array.isArray(r) ? r.slice(0, 2) : r), [['N49990', 'N49991'], 'N00123', ['N00042'], []]);
+  same('filtre : numero, designation, code-barres, inactif', [await find('n4999'), (await find('piece 123'))[0], await find('376000000004'), await find('vieux')].map(r => Array.isArray(r) ? r.slice(0, 2) : r), [['N49990', 'N49991'], 'N00123', ['N00040', 'N00041'], []]);
   const speed = await g.evaluate(() => { let worst = 0; for (const words of ['', '7', 'piece', 'n4', '49999', 'zzz']) { const from = performance.now(); InventoryPicker.search(words); worst = Math.max(worst, performance.now() - from); } return worst; });
   same('recherche rapide dans 50 000 articles', speed < 150 || speed, true);
   await g.fill('#articleInput', ''); await g.keyboard.press('Escape'); await g.keyboard.press('ArrowDown'); await g.keyboard.press('ArrowDown'); await g.keyboard.press('ArrowDown'); await g.keyboard.press('Enter');
   same('fleches et Entree : choisi, pas encore ajoute', [await value(), await shown(), await count(g)], ['N00002', false, 0]);
   await g.keyboard.press('Enter'); same('Entree ajoute', [await count(g), await value(), await shown()], [1, '', false]);
-  await g.click('#articleInput'); await g.locator('.picker-line').nth(4).click(); same('choix a la souris', [await value(), await g.evaluate(() => document.activeElement.id)], ['N00004', 'articleInput']);
+  await g.click('#articleInput'); await g.locator('.picker-line').nth(4).click(); same('choix a la souris', [await value(), await g.evaluate(() => document.activeElement.id)], ['N00004', 'quantityInput']);
   await g.fill('#articleInput', 'N0000'); await g.keyboard.press('Enter'); same('Entree sans choix : le texte saisi', [await count(g), (await text(g, '#tableBody tr:first-child td:nth-child(2)')).includes('N0000')], [2, true]);
   await g.waitForTimeout(200); same('la liste ne se rouvre pas apres l ajout', await shown(), false);
-  await g.keyboard.type('3760000000042', { delay: 3 }); await g.keyboard.press('Enter'); await g.waitForTimeout(200);
+  await g.keyboard.type('3760000000042', { delay: 3 }); await g.keyboard.press('Enter'); await g.keyboard.press('Enter'); await g.waitForTimeout(200);
   same('lecteur de codes-barres', [await count(g), await shown(), (await g.locator('#tableBody').innerText()).includes('N00042')], [3, false, true]);
+
+  // Exact number or barcode: chosen at once, without the list
+  const e1 = await open(APP), put = extra => e1.evaluate(more => { localStorage.setItem('inventory_settings_v1', JSON.stringify(more)); localStorage.removeItem(`inventory_data:${InventoryList.chosen().id}`); localStorage.setItem('inventory_catalog', JSON.stringify({ mode: 'warn', items: [{ article: 'P-10', name: 'Vis courte', barcode: '3760000000011' }, { article: 'P-100', name: 'Vis longue', barcode: '3760000000028' }, { article: 'P-20', name: 'Joint', barcode: '40123' }, { article: 'P-30', name: 'Ancien', barcode: '', inactive: true }] })); }, extra).then(() => e1.reload());
+  const state = () => e1.evaluate(() => [articleInput.value, articleName.textContent, document.activeElement.id, articleList.hidden, document.querySelectorAll('#tableBody .edit-btn').length]);
+  const keys = async (words, delay, end) => { await e1.focus('#articleInput'); await e1.keyboard.type(words, { delay }); if (end) await e1.keyboard.press(end); await e1.waitForTimeout(260); return state(); };
+  const empty = async () => { await e1.fill('#articleInput', ''); await e1.keyboard.press('Escape'); await e1.fill('#quantityInput', '1'); await e1.waitForTimeout(420); };
+  await put({});
+  same('numero exact au clavier', await keys('p-20', 70), ['P-20', 'Joint', 'quantityInput', true, 0]);
+  await e1.keyboard.type('7', { delay: 70 }); await e1.waitForTimeout(450); await e1.keyboard.press('Enter');
+  same('la quantite remplace le 1, puis Entree ajoute', [(await e1.textContent('#tableBody tr td:nth-child(3)')).trim(), (await state())[1], (await state())[4]], ['7', '', 1]);
+  await put({}); same('code-barres exact au clavier', await keys('40123', 70), ['P-20', 'Joint', 'quantityInput', true, 0]);
+  await empty(); same('P-10 au clavier : attendre, car P-100 existe', [await keys('P-10', 70), await e1.locator('.picker-line strong').allInnerTexts()], [['P-10', '', 'articleInput', false, 0], ['P-10', 'P-100']]);
+  await e1.keyboard.press('Enter'); same('P-10 puis Entree', await state(), ['P-10', 'Vis courte', 'quantityInput', true, 0]);
+  await empty(); await keys('P-10', 70); await e1.locator('.picker-line').nth(1).click(); same('P-10 puis choix dans la liste', await state(), ['P-100', 'Vis longue', 'quantityInput', true, 0]);
+  await empty(); same('P-100 au clavier', await keys('P-100', 70), ['P-100', 'Vis longue', 'quantityInput', true, 0]);
+  for (const end of ['', 'Enter', 'Tab']) { await empty(); same(`lecteur, code-barres, fin ${end}`, await keys('3760000000011', 3, end), ['P-10', 'Vis courte', 'quantityInput', true, 0]); }
+  await empty(); same('lecteur, numero plus court qu un autre', await keys('P-10', 3), ['P-10', 'Vis courte', 'quantityInput', true, 0]);
+  await empty(); await e1.focus('#articleInput'); await e1.keyboard.type('3760000000011', { delay: 3 }); await e1.waitForTimeout(200); await e1.keyboard.press('Enter'); same('Entree tardive du lecteur : rien d ajoute', await state(), ['P-10', 'Vis courte', 'quantityInput', true, 0]);
+  await e1.waitForTimeout(100); await e1.keyboard.type('3760000000028', { delay: 3 }); await e1.keyboard.press('Enter');
+  same('code scanne dans la quantite : refuse', [await e1.inputValue('#quantityInput'), (await e1.textContent('#quantityError')).startsWith('Code scanné dans la quantité'), (await state())[4]], ['1', true, 0]);
+  await e1.waitForTimeout(250); await e1.keyboard.press('Enter'); same('puis Entree ajoute l article en cours', (await state())[4], 1);
+  await empty(); same('numero inconnu : comme avant', await keys('ZZ9', 70), ['ZZ9', '', 'articleInput', true, 1]);
+  await empty(); same('article inactif signale', (await keys('P-30', 70)).slice(0, 3), ['P-30', 'Ancien · Inactif', 'quantityInput']);
+  await put({ autoAddScan: true }); same('ajout automatique : inchange', [await keys('3760000000011', 3), await keys('3760000000028', 3, 'Enter'), await keys('P-10', 3)], [['', '', 'articleInput', true, 1], ['', '', 'articleInput', true, 2], ['', '', 'articleInput', true, 2]]);
+  const film = code => e1.evaluate(value => { InventoryCamera.open = found => { window.answer = found(value); }; cameraBtn.hidden = false; cameraBtn.click(); return new Promise(done => setTimeout(() => done(window.answer.more), 50)); }, code);
+  same('camera avec ajout automatique : inchange', [await film('3760000000011'), await state()], [true, ['', '', 'articleInput', true, 2]]);
+  await put({}); same('camera : code-barres, puis numero plus court qu un autre', [await film('3760000000028'), await state(), await film('P-10'), await state()], [false, ['P-100', 'Vis longue', 'quantityInput', true, 0], false, ['P-10', 'Vis courte', 'quantityInput', true, 0]]);
+
   const touch = await (await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })).newPage(); touch.on('pageerror', e => errors.push(e.message)); touch.setDefaultTimeout(4000);
   await touch.goto(APP); await touch.evaluate(() => localStorage.setItem('inventory_catalog', JSON.stringify({ mode: 'warn', items: [{ article: 'T1', name: 'Un', barcode: '' }, { article: 'T2', name: 'Deux', barcode: '' }] }))); await touch.reload();
   await touch.tap('#articleInput'); await touch.locator('.picker-line').nth(1).tap(); same('choix au doigt', await touch.inputValue('#articleInput'), 'T2');

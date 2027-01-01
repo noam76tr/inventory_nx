@@ -22,6 +22,8 @@
   }
   // An item number wins over an identical barcode.
   const find = text => articles.get(code(text)) || barcodes.get(code(text)) || null;
+  // True when a longer number or barcode of another item starts with this text: the person may still be typing.
+  const longer = text => { const start = code(text), own = find(start); return data.items.some(item => item !== own && [item.article, item.barcode].some(value => value && value.length > start.length && value.startsWith(start))); };
   // Adds or updates; a barcode already used by another item is ignored.
   function merge(items, added) {
     const next = new Map(items.map(item => [item.article, { ...item }]));
@@ -41,7 +43,7 @@
   }
   const { entry, parseCSV } = window.InventoryCatalogCsv;
   window.InventoryCatalog = {
-    MODES, save, find, merge, entry, parseCSV,
+    MODES, save, find, longer, merge, entry, parseCSV,
     data: () => data,
     inactive: article => articles.get(article)?.inactive === true,
     managed: () => Boolean(server && server.catalogManaged), // Filled by the server from another source.

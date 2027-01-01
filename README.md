@@ -23,7 +23,7 @@ Version 2.6 : [voir les nouveautés](NOUVEAUTES.md) · [installer, transférer, 
 - Exporter la liste affichée en JSON (sauvegarde) ou en CSV, par le menu **Exporter et importer**
 - Limiter ce menu selon le rôle : tout pour l'administrateur ; Excel, dossier Excel et CSV pour un chef d'équipe ; rien pour un utilisateur
 - Importer une sauvegarde JSON
-- Scanner des codes-barres avec un lecteur USB ou Bluetooth (à activer : ⚙ → Scan code-barres → Ajout automatique après scan)
+- Scanner des codes-barres avec un lecteur USB ou Bluetooth : l'article est choisi et le curseur va sur la quantité. Pour l'ajouter sans rien toucher : ⚙ → Scan code-barres → Ajout automatique après scan
 - Tenir la liste des articles connus (⚙ → Catalogue articles) : liste à choisir dans le champ Article, numéros inconnus signalés ou refusés, codes-barres reliés aux articles
 - Après l'export Excel, remettre la liste à zéro : la suite s'ajoute dans le même onglet, et les quantités d'un même numéro sont additionnées
 - Avec le serveur : remplir le catalogue depuis un fichier du serveur ou depuis Priority, en lecture seule (⚙ → Catalogue articles)

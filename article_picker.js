@@ -1,4 +1,5 @@
-/* List of the catalogue under the Item field: window.InventoryPicker.bind(input, list, onChoose).
+/* List of the catalogue under the Item field: window.InventoryPicker.bind(input, list, onChoose, onPause).
+   onPause: called when the typing stops; it returns true if it has chosen the item itself, and the list stays closed.
    Only the visible lines exist in the page, so that 50,000 items stay fluid. Nothing is chosen without a click or an arrow:
    Enter without a chosen line keeps its usual role, and a barcode scanner works as before. */
 (() => {
@@ -20,7 +21,7 @@
     for (const entry of all) if (entry.article.startsWith(wanted)) first.push(entry); else if (entry.all.includes(wanted)) others.push(entry);
     return first.concat(others);
   }
-  function bind(input, list, onChoose) {
+  function bind(input, list, onChoose, onPause = () => false) {
     const space = document.createElement('div'); space.className = 'picker-space'; space.setAttribute('role', 'presentation'); list.append(space);
     let found = [], active = -1, timer = 0;
     const isOpen = () => !list.hidden;
@@ -54,9 +55,9 @@
       if (top < list.scrollTop) list.scrollTop = top; else if (top + HEIGHT > list.scrollTop + list.clientHeight) list.scrollTop = top + HEIGHT - list.clientHeight;
       draw();
     }
-    function choose(at) { const entry = found[at]; if (!entry) return; input.value = entry.item.article; close(); onChoose(); }
+    function choose(at) { const entry = found[at]; if (!entry) return; close(); onChoose(entry.item); }
     input.addEventListener('click', () => { if (!isOpen()) open(); });
-    input.addEventListener('input', () => { active = -1; clearTimeout(timer); timer = setTimeout(open, DELAY); }); // After the last key: a scanner is never slowed down.
+    input.addEventListener('input', () => { active = -1; clearTimeout(timer); timer = setTimeout(() => { if (onPause()) close(); else open(); }, DELAY); }); // After the last key: a scanner is never slowed down.
     input.addEventListener('keydown', event => {
       if (event.isComposing) return;
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) {

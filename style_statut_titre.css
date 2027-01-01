@@ -234,6 +234,8 @@ body{gap:24px}
 .entry-panel:has(.picker:not([hidden])){z-index:30}
 .picker{position:absolute;top:88px;left:0;right:0;z-index:30;height:auto;max-height:min(348px,45vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:12px;background:var(--card-bg);box-shadow:0 12px 34px rgba(15,23,42,.24)}
 .picker[hidden]{display:none}
+.field-name{margin-top:6px;color:var(--text);font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.field-name:empty{display:none}
 .picker-space{position:relative}
 .picker-line{position:absolute;left:0;right:0;height:58px;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;border-bottom:1px solid var(--border)}
 .picker-line :is(strong,span){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.35}

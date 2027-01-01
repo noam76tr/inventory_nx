@@ -12,6 +12,8 @@
 
 **Page de saisie**
 - Champ Article : un clic ou une flèche ouvre la liste du catalogue. Elle se filtre pendant la saisie, par numéro, désignation ou code-barres. Choix à la souris, au doigt ou au clavier (flèches, Entrée, Échap).
+- Un numéro ou un code-barres exact choisit l'article tout de suite : sa désignation s'affiche et le curseur va sur la quantité. Au clavier, si un numéro plus long existe (P-10 et P-100), l'application attend Entrée ou un choix. Même chose avec un lecteur et avec la caméra ; l'ajout automatique après scan ne change pas.
+- Un code scanné par erreur dans la quantité est refusé.
 - Un seul menu pour exporter et importer. Administrateur : tout. Chef d'équipe : Excel, dossier Excel et CSV. Utilisateur : rien. Sans utilisateur créé : tout.
 - Pour un utilisateur, « Sauvegarder » enregistre la liste, sans mettre à jour l'Excel.
 - Le bouton « Envoyer (bientôt) » est caché tant qu'il ne sert pas.

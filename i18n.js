@@ -90,6 +90,7 @@
       "Importer (JSON)": "Import (JSON)",
       "Exporter (JSON)": "Export (JSON)",
       "Exporter (Excel)": "Export (Excel)",
+      "Code scanné dans la quantité : il est ignoré. Ajoutez d'abord l'article en cours.": "Code scanned in the quantity: it is ignored. Add the current item first.",
       "La langue de l'Excel et du CSV se choisit pour chaque inventaire, dans la section Inventaires. Elle ne dépend pas de la langue de l'interface.": "The language of the Excel tab and the CSV is chosen for each inventory, in the Inventories section. It does not depend on the language of the interface.",
       "Chaque inventaire a sa langue, pour son onglet Excel et son CSV. Elle peut changer tant que l'inventaire est vide, puis elle est bloquée. Avec un dossier partagé, faites le même choix sur chaque PC.": "Each inventory has its language, for its Excel tab and its CSV. It can change while the inventory is empty, then it is locked. With a shared folder, make the same choice on each PC.",
       "Langue de l'Excel": "Excel language",

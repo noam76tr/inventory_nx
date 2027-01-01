@@ -23,7 +23,7 @@ Version 2.6: [see what is new](NOUVEAUTES.en.md) · [install, transfer, go back]
 - Export the displayed list as JSON (backup) or CSV, with the **Export and import** menu
 - Limit this menu by role: everything for the administrator; Excel, Excel folder and CSV for a team leader; nothing for a user
 - Import a JSON backup
-- Scan barcodes with a USB or Bluetooth scanner (to turn on: ⚙ → Barcode scanning → Auto-add after scan)
+- Scan barcodes with a USB or Bluetooth scanner: the item is chosen and the cursor goes to the quantity. To add it without touching anything: ⚙ → Barcode scanning → Auto-add after scan
 - Keep a list of known items (⚙ → Item catalog): a list to choose from in the Item field, unknown numbers flagged or refused, barcodes linked to items
 - After the Excel export, reset the list to zero: the rest is added to the same tab, and quantities of the same number are summed
 - With the server: fill the catalog from a file on the server or from Priority, read-only (⚙ → Item catalog)

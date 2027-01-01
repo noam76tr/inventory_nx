@@ -12,6 +12,8 @@
 
 **Entry page**
 - Item field: a click or an arrow opens the catalog list. It is filtered while typing, by number, description or barcode. Choose with the mouse, a finger or the keyboard (arrows, Enter, Escape).
+- An exact number or barcode chooses the item at once: its description is shown and the cursor goes to the quantity. On the keyboard, if a longer number exists (P-10 and P-100), the application waits for Enter or a choice. Same with a scanner and with the camera; auto-add after scan does not change.
+- A code scanned by mistake in the quantity is refused.
 - A single menu to export and import. Administrator: everything. Team leader: Excel, Excel folder and CSV. User: nothing. No user created: everything.
 - For a user, "Save" stores the list, without updating the Excel file.
 - The "Send (soon)" button is hidden as long as it does nothing.

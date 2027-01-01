@@ -11,7 +11,7 @@
     exportCsv: $('exportCsvBtn'), exportExcel: $('exportExcelBtn'), import: $('importBtn'), importFile: $('importFile'),
     count: $('articleCount'), total: $('totalQuantity'), status: $('inventoryStatus'),
     message: $('statusMessage'), backup: $('backupState'), settingsLink: $('settingsBtn'),
-    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), filesMenu: $('filesMenu'), filesBtn: $('filesBtn'), camera: $('cameraBtn'), year: $('exportYear'), folder: $('folderBtn'),
+    inventoryId: $('inventoryId'), inventorySelect: $('inventorySelect'), lockNotice: $('lockNotice'), serverNotice: $('serverNotice'), editNote: $('editNote'), hint: $('entryHint'), articleList: $('articleList'), articleName: $('articleName'), filesMenu: $('filesMenu'), filesBtn: $('filesBtn'), camera: $('cameraBtn'), year: $('exportYear'), folder: $('folderBtn'),
     signIn: $('signIn'), login: $('loginInput'), loginError: $('loginError'),
     userBox: $('userBox'), userName: $('userName'), signOut: $('signOut')
   };
@@ -182,7 +182,7 @@
   let closePicker = () => {};
   function clearForm() {
     closePicker();
-    el.article.value = '';
+    el.article.value = ''; showChosen(null);
     el.quantity.value = String(settings.defaultQuantity || '1');
     el.type.value = 'Stock';
     editId = null;
@@ -289,7 +289,7 @@
     const item = rows.find(row => row.clientRowId === id);
     if (!item || settings.allowEdit === false) return;
     editId = id;
-    el.article.value = item.article;
+    el.article.value = item.article; showChosen(InventoryCatalog.find(item.article), item.article);
     el.quantity.value = String(item.quantity);
     el.type.value = item.type;
     el.add.textContent = tr('Enregistrer modification');
@@ -483,15 +483,64 @@ async function reset() {
   function showHint() {
     if (el.hint) el.hint.textContent = tr(settings.autoAddScan === true ? '▥ Scan activé' : '↵ Entrée pour ajouter');
   }
+  /* Item chosen in the catalogue: its number in the field, its name below, then the quantity. */
+  let chosen = '', chosenAt = -Infinity; // chosen: number already confirmed. Enter then adds it.
+  const adds = () => settings.autoAddScan === true && editId === null; // "Auto-add after scan": nothing changes for a scan or Enter.
+  function showChosen(item, article = item?.article || '') {
+    chosen = article;
+    if (el.articleName) el.articleName.textContent = item ? [item.name, item.inactive && tr('Inactif')].filter(Boolean).join(' · ') : '';
+  }
+  function chooseItem(item) {
+    closePicker();
+    el.article.value = item.article; showChosen(item); setError(el.article, '');
+    if (!el.quantity.value.trim()) el.quantity.value = String(settings.defaultQuantity || 1);
+    el.quantity.focus(); el.quantity.select();
+  }
+  // Counts the characters typed in a row less than 50 ms apart.
+  function meter() { let count = 0, last = -Infinity; return (event, typed) => { count = typed && event.timeStamp - last < 50 ? count + 1 : 1; last = event.timeStamp; return count; }; }
+  // An exact number or barcode is chosen without the list. By hand, not while a longer number is possible; a scan is always complete.
+  function bindExact() {
+    const speed = meter(); let scanned = false;
+    el.article.addEventListener('input', event => { const count = speed(event, event.inputType === 'insertText'); scanned = count >= 4 && count === el.article.value.length; chosenAt = -Infinity; showChosen(null); });
+    const pause = () => {
+      const item = InventoryCatalog.find(el.article.value);
+      if (!item || document.activeElement !== el.article || (scanned && adds()) || (!scanned && InventoryCatalog.longer(el.article.value))) return false;
+      chooseItem(item); chosenAt = performance.now();
+      return true;
+    };
+    const picker = el.articleList && InventoryPicker.bind(el.article, el.articleList, chooseItem, pause);
+    closePicker = () => picker?.close();
+    el.article.addEventListener('keydown', event => {
+      if (event.isComposing || adds() || !(event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey))) return;
+      const item = InventoryCatalog.find(el.article.value);
+      if (!item || chosen === normalizeArticle(el.article.value)) return;
+      event.preventDefault(); event.stopImmediatePropagation(); chooseItem(item);
+    });
+  }
+  // A code scanned while the cursor is on the quantity must never become a quantity.
+  function bindQuantity() {
+    const speed = meter(); let before = '', blocked = -Infinity;
+    el.quantity.addEventListener('keydown', event => {
+      const end = ['Enter', 'Tab'].includes(event.key), now = performance.now();
+      // End key of the scanner, received after the item was chosen: nothing is added yet.
+      if (end && (now - blocked < 200 || (now - chosenAt < 400 && !adds()))) { chosenAt = -Infinity; event.preventDefault(); event.stopImmediatePropagation(); return; }
+      if (event.key.length !== 1 || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const count = speed(event, true);
+      if (count === 1) before = el.quantity.value;
+      if (count < 4) return;
+      event.preventDefault(); blocked = now;
+      el.quantity.value = before; el.quantity.select();
+      setError(el.quantity, 'Code scanné dans la quantité : il est ignoré. Ajoutez d’abord l’article en cours.');
+    });
+  }
   // A scanner types much faster than a person: at least 4 characters, less than 50 ms apart.
   // It may end with Enter, Tab or nothing: the code is added only once in every case.
   function bindScanner() {
     if (settings.autoAddScan !== true) return;
-    let count = 0, last = 0, timer = 0, addedAt = -Infinity;
+    const speed = meter(); let timer = 0, addedAt = -Infinity;
     el.article.addEventListener('input', event => {
       clearTimeout(timer);
-      count = event.inputType === 'insertText' && event.timeStamp - last < 50 ? count + 1 : 1;
-      last = event.timeStamp;
+      const count = speed(event, event.inputType === 'insertText');
       if (count < 4 || count !== el.article.value.length || editId !== null) return;
       timer = setTimeout(() => { addedAt = performance.now(); addOrUpdate(); }, 120);
     });
@@ -507,8 +556,9 @@ async function reset() {
     InventoryCamera.open(code => {
       const automatic = settings.autoAddScan === true && editId === null;
       if (el.quantity.value.trim() === '') el.quantity.value = String(settings.defaultQuantity || 1);
-      el.article.value = code;
-      if (!automatic) { clearErrors(); showStatus('Code scanné : vérifiez la quantité, puis ajoutez.'); setTimeout(() => el.quantity.focus()); return { more: false }; }
+      el.article.value = code; showChosen(null);
+      const item = InventoryCatalog.find(code);
+      if (!automatic) { clearErrors(); showStatus('Code scanné : vérifiez la quantité, puis ajoutez.'); if (item) chooseItem(item); setTimeout(() => { el.quantity.focus(); el.quantity.select(); }); return { more: false }; }
       const before = JSON.stringify(rows);
       addOrUpdate();
       if (JSON.stringify(rows) === before) return { more: false }; // Refused: the error is shown in the page.
@@ -590,10 +640,9 @@ async function reset() {
       el.camera.addEventListener('click', scanWithCamera);
     }
     bindHeader(); bindFiles();
-    const picker = el.articleList && InventoryPicker.bind(el.article, el.articleList, () => { setError(el.article, ''); });
+    bindExact(); bindQuantity();
     bindScanner(); // Before the Enter listener below.
     el.add.addEventListener('click', addOrUpdate);
-    closePicker = () => picker?.close();
     for (const input of [el.article, el.quantity, el.type]) {
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); addOrUpdate(); }
@@ -619,6 +668,7 @@ async function reset() {
     });
     document.addEventListener('inventory:language', () => {
       showInventories(); showBackup(); showTools();
+      if (chosen) showChosen(InventoryCatalog.find(chosen), chosen);
       el.add.textContent = tr(editId !== null ? 'Enregistrer modification' : '＋ Ajouter');
       showHint();
       showStatus('Langue mémorisée. La traduction complète sera ajoutée ultérieurement.');

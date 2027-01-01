@@ -18,12 +18,12 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 - Limit output: `head`, `cut`.
 
 **Writing**
-- Targeted edits. Reuse existing functions. No unrelated refactoring.
+- Targeted edits. Reuse existing functions.
 - CSS: one rule per line.
 
 **Checking**
 - `node tests/check.js` (PC mode), `server.js`, `sessions.js` (passwords, transfer), `sources.js` (catalogue sources) and
-  `i18n.js` (missing translations, guides) print only failures: run the five in parallel. Extend them.
+  `i18n.js` (missing translations, guides) print only failures: run the five in parallel.
 - Screenshot only for a visual change: one.
 
 **Answering**
@@ -47,7 +47,7 @@ no dependency. Two modes: **PC** (data in the browser) or **server** (`server/se
 | `settings_transfer.js` | Export / import of the configuration (no counted items, no password), and its automatic copy in the chosen folder |
 | `camera.js` | Phone camera as barcode reader; loads `zxing.min.js` (vendored, never read it) when the browser has no `BarcodeDetector` |
 | `catalog.js` / `settings_catalog.js` | `InventoryCatalog`: known items, barcodes / its management in the settings. `catalog_csv.js`: CSV reading, shared with the server |
-| `article_picker.js` | `InventoryPicker`: catalogue list under the Item field, only visible lines drawn |
+| `article_picker.js` | `InventoryPicker`: catalogue list under the Item field, only visible lines drawn. Exact code: `bindExact`, `bindQuantity` in the app |
 | `settings_source.js`, `server/catalog_source.js`, `server/sources/` | Catalogue from a server file or Priority: one file per platform. `tests/fake_priority.js`: fake Priority |
 | `theme.js` | Light/dark for both pages and sign-in windows (`data-theme-toggle` buttons); choice per device |
 | `style_statut_titre.css` / `settings.css` | Styles of the entry / settings page |
@@ -93,7 +93,7 @@ Never rename a key or change the row shape without a migration: users would lose
 - "Reset to zero" after export archives the inventory and starts its continuation (`tab` = same Excel tab, quantities added). Server: admin only.
 - PC mode: every change is written at once; other tabs follow through the `storage` event. Never write the list on page exit.
 - Settings: admin (password) changes them, a `user` has no access, a signed-in `leader` sees them read-only except their `rights` (`users`: plain users only, `inventories`: no deletion, `catalog`), given by the admin and checked by the server (`may`).
-- After each merge, send the user a zip of the site files.
+- After each merge, send the user a zip.
 - New version: badge in `settings_multilingue.html`, first line of `i18n.js`, `style_statut_titre.css`, `appV1_2_corrige.js`, and `NOUVEAUTES.md`.
 - `role` `leader`/`user`; setting `entryAccess` `all`/`leaders` decides who may enter items.
 - Server sessions: in memory, one per account (`only`), `seen` (2 min) / `active` (`idleMinutes`), end reasons in `ended`. Unsent rows wait in `inventory_unsent`.
